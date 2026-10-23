@@ -55,9 +55,9 @@ export const articles: Record<Lang, Record<ArticleKey, ArticleContent>> = {
       title: 'Lower back pain in Upward Facing Dog: what to change',
       intro: 'Upward Facing Dog should not feel like all the movement is being compressed into your lower back. When discomfort appears specifically in this pose, the first technical thing I look at is trunk and pelvic control.',
       readTime: '4 min read',
-      image: '/assets/resource1-v04.webp',
-      ogImage: '/assets/og-updog-v08.jpg',
-      alt: 'Domenica practicing a controlled yoga transition by the Atlantic Ocean',
+      image: '/assets/updog-v10.png',
+      ogImage: '/assets/updog-v10.png',
+      alt: 'Domenica demonstrating Upward Facing Dog in a studio',
       keyPoint: 'Think: exhale → engage the abdomen → control the pelvis → create length through the lower back instead of chasing a deeper backbend.',
       sections: [
         {
@@ -220,7 +220,7 @@ export const articles: Record<Lang, Record<ArticleKey, ArticleContent>> = {
       eyebrow: 'Technique de yoga',
       title: 'Douleur lombaire en Chien tête en haut : quoi changer',
       intro: 'Le Chien tête en haut ne devrait pas donner l’impression que tout le mouvement se concentre dans les lombaires. Si l’inconfort apparaît surtout dans cette posture, la première chose technique que je regarde est le contrôle du tronc et du bassin.',
-      readTime: '4 min de lecture', image: '/assets/resource1-v04.webp', ogImage: '/assets/og-updog-v08.jpg', alt: 'Domenica pratique un mouvement de yoga contrôlé au bord de l’Atlantique',
+      readTime: '4 min de lecture', image: '/assets/updog-v10.png', ogImage: '/assets/updog-v10.png', alt: 'Domenica montre la posture du Chien tête en haut dans un studio',
       keyPoint: 'Pensez : expirer → engager les abdominaux → contrôler le bassin → créer de la longueur dans le bas du dos plutôt que chercher une flexion arrière plus profonde.',
       sections: [
         { heading: 'L’idée technique principale', paragraphs: ['Dans ma pratique, le problème le plus fréquent est la perte du soutien abdominal actif : le bassin bascule et la colonne lombaire prend l’essentiel de l’extension.','Le but n’est pas simplement de monter la poitrine plus haut. Pendant la transition, expirez, engagez fortement le bas de l’abdomen et l’ensemble du tronc, puis gardez le bassin sous contrôle. Cherchez la sensation d’allonger les lombaires en allant vers l’extension, plutôt que de vous y écraser.'] },
@@ -283,7 +283,7 @@ export const articles: Record<Lang, Record<ArticleKey, ArticleContent>> = {
       description: 'Чому поперек може перевантажуватися в Upward Facing Dog і як видих, активний прес та контроль таза допомагають зробити перехід комфортнішим.',
       eyebrow: 'Техніка йоги', title: 'Біль у попереку в Upward Facing Dog: що змінити',
       intro: 'Upward Facing Dog не повинен відчуватися так, ніби весь рух збирається в попереку. Якщо дискомфорт виникає саме в цій позі, перше, що я перевіряю в техніці, — активність корпусу й контроль таза.',
-      readTime: '4 хв читання', image: '/assets/resource1-v04.webp', ogImage: '/assets/og-updog-v08.jpg', alt: 'Доменіка виконує контрольований рух у практиці йоги біля Атлантичного океану',
+      readTime: '4 хв читання', image: '/assets/updog-v10.png', ogImage: '/assets/updog-v10.png', alt: 'Доменіка показує позу Upward Facing Dog у студії',
       keyPoint: 'Схема проста: видих → активний прес → контроль таза → відчуття довгого попереку замість спроби прогнутися ще глибше.',
       sections: [
         { heading: 'Головна технічна ідея', paragraphs: ['У моїй практиці найчастіше проблема з’являється тоді, коли губиться активна підтримка м’язів живота, таз іде в неконтрольований нахил, а більша частина розгинання концентрується в поперековому відділі.','Завдання — не просто підняти грудну клітку вище. Під час переходу зробіть видих, сильно включіть нижню частину живота й увесь корпус та контролюйте положення таза. Думайте не про більший прогин, а ніби намагаєтеся подовжити поперек у момент розгинання.'] },

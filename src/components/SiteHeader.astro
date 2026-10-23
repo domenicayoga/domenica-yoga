@@ -5,19 +5,34 @@ import { homePath, aboutPath, groupPath, coursePath, resourcesPath, contactPath,
 const { lang, active = 'home' } = Astro.props as { lang: Lang; active?: PageKey };
 const c = content[lang];
 const languageTarget = (l: Lang) => pathForPage(l, active);
+const links = [
+  [aboutPath(lang), c.nav.about, active==='about'],
+  [groupPath(lang), c.nav.training, active==='group'||active==='individual'],
+  [coursePath(lang), c.nav.course, active==='course'],
+  [resourcesPath(lang), c.nav.resources, active==='resources'],
+  [contactPath(lang), c.nav.contact, active==='contact']
+] as const;
 ---
-<header class="site-header">
-  <div class="shell"><nav>
-    <a class="brand" href={homePath(lang)}>DOMENICA YOGA</a>
-    <div class="navlinks">
-      <a class:list={[active==='about' && 'active']} href={aboutPath(lang)}>{c.nav.about}</a>
-      <a class:list={[(active==='group'||active==='individual') && 'active']} href={groupPath(lang)}>{c.nav.training}</a>
-      <a class:list={[active==='course' && 'active']} href={coursePath(lang)}>{c.nav.course}</a>
-      <a class:list={[active==='resources' && 'active']} href={resourcesPath(lang)}>{c.nav.resources}</a>
-      <a class:list={[active==='contact' && 'active']} href={contactPath(lang)}>{c.nav.contact}</a>
+<header class="site-header brand-header">
+  <div class="shell brand-nav-wrap">
+    <a class="brand brand-wordmark" href={homePath(lang)} aria-label="Domenica Yoga home">
+      <span>DOMENIC</span><span class="brand-a">A</span><span class="brand-yoga">YOGA</span>
+    </a>
+
+    <nav class="desktop-nav" aria-label="Primary navigation">
+      {links.map(([href,label,isActive]) => <a class:list={[isActive && 'active']} href={href}>{label}</a>)}
+    </nav>
+
+    <div class="header-tools">
+      <div class="lang" aria-label="Language switcher">
+        {(['en','fr','ua'] as Lang[]).map((l) => <a class:list={[l===lang && 'active']} href={languageTarget(l)}>{l==='ua'?'UA':l.toUpperCase()}</a>)}
+      </div>
+      <details class="mobile-menu">
+        <summary aria-label="Open menu"><span></span><span></span><span></span></summary>
+        <div class="mobile-menu-panel">
+          {links.map(([href,label,isActive]) => <a class:list={[isActive && 'active']} href={href}>{label}</a>)}
+        </div>
+      </details>
     </div>
-    <div class="lang" aria-label="Language switcher">
-      {(['en','fr','ua'] as Lang[]).map((l) => <a class:list={[l===lang && 'active']} href={languageTarget(l)}>{l==='ua'?'UA':l.toUpperCase()}</a>)}
-    </div>
-  </nav></div>
+  </div>
 </header>

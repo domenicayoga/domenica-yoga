@@ -15,6 +15,12 @@ const primaryHref = product === 'course' ? courseWaitlistHref : (lang === 'ua' ?
 const secondaryHref = lang === 'ua' ? socials.instagram : socials.telegram;
 const canonicalPath = pathForPage(lang, product);
 const serviceType = product === 'group' ? 'Group yoga classes' : product === 'individual' ? 'Individual yoga and movement sessions' : 'Recorded yoga and movement course';
+const euroPaymentNote = {
+  en: 'Prices shown in EUR are charged in Ukrainian hryvnia (UAH) at the exchange-equivalent amount at the time of payment. Your bank or payment provider may apply its own rate or fees.',
+  fr: 'Les prix affichés en euros sont débités en hryvnias ukrainiennes (UAH), selon l’équivalent au moment du paiement. Votre banque ou votre prestataire de paiement peut appliquer son propre taux ou ses propres frais.',
+  ua: 'Ціни, зазначені в євро, оплачуються в гривні за еквівалентом на момент оплати. Банк або платіжний сервіс може застосовувати власний курс чи комісію.'
+}[lang];
+const showEuroPaymentNote = p.price.includes('€') || p.plans.some((plan) => plan.price.includes('€'));
 const currency = product === 'group' && lang === 'ua' ? 'UAH' : 'EUR';
 const numericPrice = product === 'group' ? (lang === 'ua' ? '1500' : '50') : product === 'individual' ? '40' : '49';
 const serviceSchema = {
@@ -38,6 +44,7 @@ const alt = lang === 'fr' ? 'Domenica en pratique de yoga au bord de l’océan 
           <h1>{p.hero}</h1>
           <p class="lead">{p.lead}</p>
           <div class="product-price-line"><strong>{p.price}</strong><span>{p.priceNote}</span></div>
+          {showEuroPaymentNote && <p class="pricing-disclaimer inline">{euroPaymentNote}</p>}
           <div class="actions"><a class="btn primary" href={primaryHref} target="_blank" rel="noopener">{p.ctaPrimary} ↗</a><a class="btn" href="#details">{lang==='fr'?'Voir les détails':lang==='ua'?'Подивитися деталі':'See details'}</a></div>
         </div>
         <div class="product-hero-image"><img src={p.heroImage} alt={alt} /></div>

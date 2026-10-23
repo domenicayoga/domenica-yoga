@@ -1,41 +1,37 @@
-# Domenica Yoga — Astro v0.8
+# Domenica Yoga — Astro v1.0
 
-Production-oriented static Astro website for `domenicayoga.com` with EN / FR / UA versions.
+Compact mobile-first redesign aligned to the current Domenica Yoga brand system.
 
-## v0.8
+## Brand system applied
 
-- three SEO resource articles in EN / FR / UA
-- direct PubMed research references
-- real Resources library with article links
-- new workday/neck article photography
-- Article structured data, canonical URLs and hreflang alternates
-- compact “How to start” section on the homepage
-- course waitlist CTA with a prefilled WhatsApp message in EN / FR
-- all v0.7 legal/privacy/terms pages retained
+- Manrope 800 for display typography
+- Manrope 400/600 for body and UI
+- Caveat 500 only for short handwritten accents
+- Ink Navy `#242B38`
+- Raincoat Yellow `#F2B500`
+- Warm Chalk `#F4F1EA`
+- Atlantic Blue `#607C91`
+- Soft Concrete `#B9B5AF`
+- Coral Pink `#E58C7C` kept as a reserve accent
+- parallel equal-weight navy/white wave motif
+- yellow inverted `A` in the DOMENICA wordmark treatment
 
-## Local preview
+## UX changes
 
-```bash
-npm install
-npm run dev
-```
+- homepage reduced substantially in vertical length
+- sticky compact navigation with a real mobile menu
+- training formats moved directly after the hero
+- horizontal swipe cards on mobile for services and resources
+- duplicated landing-page sections removed from the homepage
+- tighter spacing across product, article, legal and utility pages
+- compact footer
+- preserved multilingual routes, SEO structure, sitemap support and legal pages
+- preserved UAH payment clarification and the updated Upward Facing Dog article image
 
-## Build
-
-```bash
-SITE_URL=https://domenicayoga.com npm run build
-```
-
-## Cloudflare Workers deployment
+## Deploy
 
 ```bash
 npm install
 SITE_URL=https://domenicayoga.com npm run build
 npx wrangler deploy
 ```
-
-For Git-based Workers Builds:
-
-- Build command: `npm run build`
-- Deploy command: `npx wrangler deploy`
-- Environment variable: `SITE_URL=https://domenicayoga.com`
