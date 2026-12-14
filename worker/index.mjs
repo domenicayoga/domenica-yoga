@@ -1,0 +1,74 @@
+import { createClerkClient, verifyToken } from '@clerk/backend';
+import { DAY, ORIGIN, epoch, access, canWatch, publicLesson, clerkIssuer } from './policy.mjs';
+const headers={'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'};
+const json=(data,status=200)=>Response.json(data,{status,headers});
+const err=(code,status)=>Object.assign(new Error(code),{status,code});
+const need=(condition,code,status=400)=>{if(!condition)throw err(code,status)};
+const langOf=x=>['en','fr','ua'].includes(x)?x:'en';
+const enabled=e=>e.CABINET_ENABLED==='true' && !!e.DB && !!e.CLERK_SECRET_KEY && !!e.CLERK_PUBLISHABLE_KEY;
+const emailOf=u=>u.emailAddresses.find(e=>e.id===u.primaryEmailAddressId && e.verification?.status==='verified')?.emailAddress?.trim().toLowerCase();
+const isAdmin=(e,id)=>String(e.ADMIN_USER_IDS||'').split(',').map(s=>s.trim()).includes(id);
+async function authenticate(req,env){
+ const token=req.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1]; need(token,'login',401);
+ const clerk=createClerkClient({secretKey:env.CLERK_SECRET_KEY});
+ let claims; try { claims=await verifyToken(token,{secretKey:env.CLERK_SECRET_KEY,authorizedParties:[ORIGIN],issuer:clerkIssuer(env.CLERK_PUBLISHABLE_KEY)}); } catch {throw err('login',401)}
+ need(claims.sub&&claims.sid&&claims.azp===ORIGIN&&claims.iss===clerkIssuer(env.CLERK_PUBLISHABLE_KEY)&&(!claims.sts||claims.sts==='active'),'login',401);
+ const user=await clerk.users.getUser(claims.sub); const email=emailOf(user); need(email&&!user.banned&&!user.locked,'verify_email',403);
+ return {id:claims.sub,email,clerk,admin:isAdmin(env,claims.sub)};
+}
+async function enrollment(env,a){
+ let e=await env.DB.prepare('SELECT * FROM enrollments WHERE user_id=?').bind(a.id).first();
+ if(!e){await env.DB.prepare('UPDATE enrollments SET user_id=? WHERE email=? AND user_id IS NULL AND revoked=0').bind(a.id,a.email).run(); e=await env.DB.prepare('SELECT * FROM enrollments WHERE user_id=?').bind(a.id).first();} return e;
+}
+async function body(req){need(req.headers.get('Content-Type')?.includes('application/json'),'invalid'); const t=await req.text();need(t.length<30000,'invalid'); try{return JSON.parse(t)}catch{throw err('invalid',400)}}
+async function stream(env,uid,issue=false,endsAt=null){
+ need(/^[a-f0-9]{32}$/i.test(uid||''),'invalid_video'); need(env.CF_ACCOUNT_ID&&env.CF_STREAM_TOKEN,'stream_setup',503);
+ const root=`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CF_ACCOUNT_ID)}/stream/${uid}`;
+ const auth={Authorization:`Bearer ${env.CF_STREAM_TOKEN}`};
+ const res=await fetch(root,{headers:auth}); const info=await res.json();
+ need(res.ok&&info.success&&info.result?.readyToStream&&info.result?.requireSignedURLs===true,'private_video_required',409);
+ need(Array.isArray(info.result.allowedOrigins)&&info.result.allowedOrigins.length===1&&info.result.allowedOrigins[0]==='domenicayoga.com','private_video_required',409);
+ const host=new URL(info.result.playback?.hls||info.result.preview).hostname; need(/^customer-[a-z0-9]+\.cloudflarestream\.com$/.test(host),'stream_setup',503);
+ if(!issue)return true;
+ const exp=Math.min(epoch()+3600,endsAt||Infinity); need(exp>epoch(),'locked',403);
+ const result=await fetch(root+'/token',{method:'POST',headers:{...auth,'Content-Type':'application/json'},body:JSON.stringify({exp,downloadable:false})});const data=await result.json();need(result.ok&&data.success&&typeof data.result?.token==='string','stream_setup',503);
+ return {url:`https://${host}/${encodeURIComponent(data.result.token)}/iframe`,expires:exp};
+}
+async function api(req,env,url){
+ const path=url.pathname.replace(/\/$/,'');
+ need(url.origin===ORIGIN,'invalid_origin',403);
+ if(path==='/api/cabinet/config'&&req.method==='GET')return json({enabled:!!enabled(env),...(enabled(env)?{key:env.CLERK_PUBLISHABLE_KEY,issuer:clerkIssuer(env.CLERK_PUBLISHABLE_KEY)}:{})});
+ need(enabled(env),'setup',503);
+ if(req.method!=='GET')need(req.headers.get('Origin')===ORIGIN,'invalid_origin',403);
+ const a=await authenticate(req,env); const now=epoch(); const lang=langOf(url.searchParams.get('lang'));
+ if(path==='/api/cabinet/me'&&req.method==='GET'){
+ const e=await enrollment(env,a); const active=access(e,now); const state=!e?'none':e.revoked?'revoked':now<e.starts_at?'upcoming':now>=e.ends_at?'expired':'active';
+ const {results:lessons}=active||a.admin?await env.DB.prepare('SELECT * FROM lessons ORDER BY id').all():{results:[]};
+ const {results:progress}=active?await env.DB.prepare('SELECT lesson_id FROM progress WHERE user_id=? AND completed_at>=?').bind(a.id,e.starts_at).all():{results:[]};
+ const done=new Set(progress.map(x=>x.lesson_id));return json({admin:a.admin,email:a.email,state,start:e?.starts_at??null,end:e?.ends_at??null,lessons:lessons.map(l=>publicLesson(l,e,now,done,lang,a.admin)),completed:done.size});
+ }
+ const lessonMatch=path.match(/^\/api\/cabinet\/lesson\/(\d+)\/(play|complete)$/);
+ if(lessonMatch&&req.method==='POST'){
+ const id=Number(lessonMatch[1]); const l=await env.DB.prepare('SELECT * FROM lessons WHERE id=?').bind(id).first();need(l,'not_found',404);const e=await enrollment(env,a);
+ if(lessonMatch[2]==='play'){need(a.admin||canWatch(e,l,now),'locked',403);need(l.video_uid,'unpublished',409);return json(await stream(env,l.video_uid,true,a.admin?null:e.ends_at));}
+ need(canWatch(e,l,now),'locked',403);await env.DB.prepare('INSERT INTO progress(user_id,lesson_id,completed_at) VALUES(?,?,?) ON CONFLICT(user_id,lesson_id) DO UPDATE SET completed_at=excluded.completed_at').bind(a.id,id,now).run();return json({ok:true});
+ }
+ if(path.startsWith('/api/cabinet/admin/'))need(a.admin,'forbidden',403);
+ if(path==='/api/cabinet/admin/overview'&&req.method==='GET'){
+ const {results:lessons}=await env.DB.prepare('SELECT * FROM lessons ORDER BY id').all();const {results:students}=await env.DB.prepare('SELECT email,starts_at,ends_at,revoked FROM enrollments ORDER BY created_at DESC LIMIT 200').all();return json({lessons,students});}
+ if(path==='/api/cabinet/admin/grant'&&req.method==='POST'){
+ const b=await body(req);const email=String(b.email||'').trim().toLowerCase();need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&email.length<=254,'invalid');const start=Number(b.start);const days=Number(b.days);need(Number.isInteger(start)&&Math.abs(start-now)<365*DAY&&Number.isInteger(days)&&days>=56&&days<=365,'invalid');
+ const existing=await env.DB.prepare('SELECT * FROM enrollments WHERE email=?').bind(email).first();need(!existing,'already_enrolled',409);
+ await env.DB.prepare('INSERT INTO enrollments(email,starts_at,ends_at,created_at) VALUES(?,?,?,?)').bind(email,start,start+days*DAY,now).run();return json({ok:true});}
+ if(path==='/api/cabinet/admin/revoke'&&req.method==='POST'){
+ const b=await body(req);await env.DB.prepare('UPDATE enrollments SET revoked=? WHERE email=?').bind(b.revoked===false?0:1,String(b.email||'').trim().toLowerCase()).run();return json({ok:true});}
+ if(path==='/api/cabinet/admin/invite'&&req.method==='POST'){
+ const b=await body(req);const email=String(b.email||'').trim().toLowerCase();const e=await env.DB.prepare('SELECT email FROM enrollments WHERE email=? AND revoked=0').bind(email).first();need(e,'invalid');
+ try{await a.clerk.invitations.createInvitation({emailAddress:email,notify:true});}catch{throw err('invite_failed',409)}return json({ok:true});}
+ if(path==='/api/cabinet/admin/lesson'&&req.method==='POST'){
+ const b=await body(req);const id=Number(b.id),day=Number(b.unlock_day),duration=Number(b.duration);need(Number.isInteger(id)&&id>=1&&id<=40&&Number.isInteger(day)&&day>=0&&day<=55&&Number.isInteger(duration)&&duration>=1&&duration<=180,'invalid');
+ const uid=String(b.video_uid||'').trim();if(uid)await stream(env,uid);const fields=['title_en','title_fr','title_ua','text_en','text_fr','text_ua'].map(k=>String(b[k]||'').trim());need(fields.every((x,i)=>x.length<=(i<3?140:4000)),'invalid');
+ await env.DB.prepare('UPDATE lessons SET unlock_day=?,duration=?,video_uid=?,title_en=?,title_fr=?,title_ua=?,text_en=?,text_fr=?,text_ua=? WHERE id=?').bind(day,duration,uid||null,...fields,id).run();return json({ok:true});}
+ throw err('not_found',404);
+}
+export default {async fetch(req,env){const url=new URL(req.url); if(url.pathname.startsWith('/api/cabinet/')){try{return await api(req,env,url)}catch(e){if(!e.status)console.error('Cabinet API internal failure',e.name);return json({error:e.code||'server'},e.status||500)}}return env.ASSETS.fetch(req)}};

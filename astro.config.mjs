@@ -3,7 +3,7 @@ import sitemap from '@astrojs/sitemap';
 
 const site = process.env.SITE_URL || 'https://example.com';
 const noIndexPaths = [
-  '/legal-information/', '/privacy-policy/', '/terms-of-service/',
+  '/account/', '/legal-information/', '/privacy-policy/', '/terms-of-service/',
   '/informations-legales/', '/politique-confidentialite/', '/conditions-de-service/',
   '/yurydychna-informatsiia/', '/polityka-konfidentsiinosti/', '/umovy-nadannia-posluh/'
 ];

@@ -3,6 +3,22 @@
   "compatibility_date": "2026-09-11",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "404-page"
-  }
+    "not_found_handling": "404-page",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/cabinet/*"
+    ]
+  },
+  "main": "worker/index.mjs",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "keep_vars": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "domenica-students",
+      "database_id": "1e694320-cd25-47bd-9904-85973d455c43"
+    }
+  ]
 }

@@ -82,6 +82,10 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
       updated: commonUpdated,
       sections: [
         {
+          title: 'Особистий кабінет',
+          paragraphs: ['Після активації кабінету Clerk обробляє дані авторизації, підтвердження email та службові cookies сесії. Cloudflare D1 зберігає email, ідентифікатор акаунта, період доступу та позначки виконання уроків; Cloudflare Stream забезпечує приватне відтворення відео та обробляє технічні дані перегляду. Ці дані потрібні для виконання договору та захисту доступу. Паролі не зберігаються у базі сайту. Для видалення акаунта та даних кабінету зверніться на контактний email.'],
+        },
+        {
           title: 'Хто є володільцем даних',
           paragraphs: [
             `${business.legalNameUa} є володільцем персональних даних, які обробляються у зв’язку з використанням цього сайту та замовленням послуг. Для питань щодо приватності: ${business.email}, ${business.phone}.`,
@@ -273,6 +277,7 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
       intro: 'We collect only the information reasonably needed to answer your request, arrange a booking, process payment and provide the service.',
       updated: commonUpdated,
       sections: [
+        { title: 'Student account', paragraphs: ['When the cabinet is activated, Clerk handles authentication, email verification and essential session cookies. Cloudflare D1 stores email, account identifier, access period and lesson completion records; Cloudflare Stream provides private video playback and processes technical viewing data. We use this information to provide the service and protect access. Passwords are not stored in our website database. Contact our privacy email to request account and data deletion.'] },
         { title: 'Data controller', paragraphs: [`${business.legalNameLatin}, a sole proprietor registered in Ukraine, controls personal data processed in connection with this website and the services. Privacy contact: ${business.email}, ${business.phone}.`] },
         { title: 'Data we may receive', bullets: [
           'your name, username or other identifier you use to contact us;',
@@ -354,6 +359,7 @@ export const legalDocs: Record<Lang, Record<LegalDocKey, LegalDoc>> = {
       intro: 'Nous collectons uniquement les informations raisonnablement nécessaires pour répondre à votre demande, organiser une réservation, traiter le paiement et fournir le service.',
       updated: commonUpdated,
       sections: [
+        { title: 'Espace élève', paragraphs: ['Lorsque l’espace élève est activé, Clerk gère l’authentification, la vérification de l’adresse e-mail et les cookies de session nécessaires. Cloudflare D1 conserve l’adresse e-mail, l’identifiant du compte, la période d’accès et les séances terminées ; Cloudflare Stream assure la diffusion privée et traite les données techniques de visionnage. Ces données servent à fournir le service et à protéger les accès. Les mots de passe ne sont pas conservés dans la base du site. Pour demander la suppression du compte et de ses données, contactez notre adresse e-mail de confidentialité.'] },
         { title: 'Responsable du traitement', paragraphs: [`${business.legalNameLatin}, entrepreneure individuelle enregistrée en Ukraine, est responsable des données personnelles traitées dans le cadre de ce site et des services. Contact confidentialité : ${business.email}, ${business.phone}.`] },
         { title: 'Données susceptibles d’être reçues', bullets: ['nom, pseudo ou autre identifiant utilisé pour nous contacter ;', 'numéro de téléphone, email, contact Telegram / WhatsApp / Instagram ;', 'messages, demandes, informations de réservation et service choisi ;', 'informations nécessaires au paiement et à la comptabilité ; les données de carte sont traitées par le prestataire de paiement et non par ce site ;', 'données techniques nécessaires à la diffusion et à la sécurité du site, par exemple l’adresse IP et les journaux techniques de base des prestataires d’infrastructure ;', 'informations sur la douleur, les limitations, les blessures antérieures ou l’historique de mouvement uniquement si vous les communiquez volontairement afin d’adapter la pratique.'] },
         { title: 'Finalités', bullets: ['répondre aux demandes et vous aider à choisir un format ;', 'organiser et fournir les cours collectifs, séances 1:1 et accès au programme ;', 'traiter les paiements, la comptabilité et les obligations légales ;', 'protéger le site et prévenir les abus ;', 'adapter la pratique lorsque vous fournissez volontairement des informations pertinentes.'] },

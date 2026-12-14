@@ -1,0 +1,18 @@
+CREATE TABLE IF NOT EXISTS lessons (
+  id INTEGER PRIMARY KEY CHECK(id BETWEEN 1 AND 40),
+  unlock_day INTEGER NOT NULL CHECK(unlock_day BETWEEN 0 AND 55),
+  video_uid TEXT, duration INTEGER NOT NULL DEFAULT 30 CHECK(duration BETWEEN 1 AND 180),
+  title_en TEXT NOT NULL DEFAULT '', title_fr TEXT NOT NULL DEFAULT '', title_ua TEXT NOT NULL DEFAULT '',
+  text_en TEXT NOT NULL DEFAULT '', text_fr TEXT NOT NULL DEFAULT '', text_ua TEXT NOT NULL DEFAULT ''
+);
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<40)
+INSERT OR IGNORE INTO lessons(id,unlock_day) SELECT i, ((i-1)/5)*7 + ((i-1)%5) FROM n;
+CREATE TABLE IF NOT EXISTS enrollments (
+  email TEXT PRIMARY KEY COLLATE NOCASE, user_id TEXT UNIQUE,
+  starts_at INTEGER NOT NULL, ends_at INTEGER NOT NULL CHECK(ends_at>starts_at),
+  revoked INTEGER NOT NULL DEFAULT 0 CHECK(revoked IN (0,1)), created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS progress (
+  user_id TEXT NOT NULL, lesson_id INTEGER NOT NULL REFERENCES lessons(id), completed_at INTEGER NOT NULL,
+  PRIMARY KEY(user_id,lesson_id)
+);

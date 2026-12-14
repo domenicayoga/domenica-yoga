@@ -429,3 +429,9 @@ footer{background:var(--bg);padding:20px 0 14px;border-top:1px solid rgba(185,18
 .article-key-point span{color:var(--atlantic)}.article-key-point p{color:var(--ink)}
 .article-side-cta{background:var(--ink)}
 .service-tag{background:transparent!important}
+
+/* Student cabinet navigation */
+.cabinet-login{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 12px;border:1px solid var(--ink);border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap;color:var(--ink);text-decoration:none}.cabinet-login:hover{background:var(--yellow)}
+@media(max-width:1100px){.brand-nav-wrap{gap:14px}.desktop-nav{gap:13px}}
+@media(max-width:600px){.brand-nav-wrap{grid-template-columns:1fr auto;gap:6px}.header-tools{gap:6px}.cabinet-login{padding:5px 8px;font-size:11px}.brand-wordmark{letter-spacing:.06em;font-size:12px}.header-tools .lang{gap:4px}}
+@media(max-width:365px){.brand-wordmark{font-size:10px}.header-tools .lang{font-size:9px}.header-tools{gap:4px}.cabinet-login{padding:4px 6px}}

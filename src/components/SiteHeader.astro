@@ -24,6 +24,7 @@ const links = [
     </nav>
 
     <div class="header-tools">
+      <a class="cabinet-login" href={`/${lang}/account/`}>{({en:"Log in",fr:"Connexion",ua:"Кабінет"})[lang]}</a>
       <div class="lang" aria-label="Language switcher">
         {(['en','fr','ua'] as Lang[]).map((l) => <a class:list={[l===lang && 'active']} href={languageTarget(l)}>{l==='ua'?'UA':l.toUpperCase()}</a>)}
       </div>
