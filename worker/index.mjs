@@ -1,5 +1,5 @@
 import { createClerkClient, verifyToken } from '@clerk/backend';
-import { DAY, ORIGIN, epoch, access, canWatch, publicLesson, clerkIssuer } from './policy.mjs';
+import { DAY, ORIGIN, epoch, access, canWatch, publicLesson, clerkIssuer, isStudioAdmin } from './policy.mjs';
 const headers={'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'};
 const json=(data,status=200)=>Response.json(data,{status,headers});
 const err=(code,status)=>Object.assign(new Error(code),{status,code});
@@ -7,14 +7,13 @@ const need=(condition,code,status=400)=>{if(!condition)throw err(code,status)};
 const langOf=x=>['en','fr','ua'].includes(x)?x:'en';
 const enabled=e=>e.CABINET_ENABLED==='true' && !!e.DB && !!e.CLERK_SECRET_KEY && !!e.CLERK_PUBLISHABLE_KEY;
 const emailOf=u=>u.emailAddresses.find(e=>e.id===u.primaryEmailAddressId && e.verification?.status==='verified')?.emailAddress?.trim().toLowerCase();
-const isAdmin=(e,id)=>String(e.ADMIN_USER_IDS||'').split(',').map(s=>s.trim()).includes(id);
 async function authenticate(req,env){
  const token=req.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1]; need(token,'login',401);
  const clerk=createClerkClient({secretKey:env.CLERK_SECRET_KEY});
  let claims; try { claims=await verifyToken(token,{secretKey:env.CLERK_SECRET_KEY,authorizedParties:[ORIGIN],issuer:clerkIssuer(env.CLERK_PUBLISHABLE_KEY)}); } catch {throw err('login',401)}
  need(claims.sub&&claims.sid&&claims.azp===ORIGIN&&claims.iss===clerkIssuer(env.CLERK_PUBLISHABLE_KEY)&&(!claims.sts||claims.sts==='active'),'login',401);
  const user=await clerk.users.getUser(claims.sub); const email=emailOf(user); need(email&&!user.banned&&!user.locked,'verify_email',403);
- return {id:claims.sub,email,clerk,admin:isAdmin(env,claims.sub)};
+ return {id:claims.sub,email,clerk,admin:isStudioAdmin(user)};
 }
 async function enrollment(env,a){
  let e=await env.DB.prepare('SELECT * FROM enrollments WHERE user_id=?').bind(a.id).first();
@@ -55,7 +54,7 @@ async function api(req,env,url){
  }
  if(path.startsWith('/api/cabinet/admin/'))need(a.admin,'forbidden',403);
  if(path==='/api/cabinet/admin/overview'&&req.method==='GET'){
- const {results:lessons}=await env.DB.prepare('SELECT * FROM lessons ORDER BY id').all();const {results:students}=await env.DB.prepare('SELECT email,starts_at,ends_at,revoked FROM enrollments ORDER BY created_at DESC LIMIT 200').all();return json({lessons,students});}
+ const {results:lessons}=await env.DB.prepare('SELECT * FROM lessons ORDER BY id').all();const {results:students}=await env.DB.prepare('SELECT email,starts_at,ends_at,revoked FROM enrollments ORDER BY created_at DESC LIMIT 200').all();const counts=await env.DB.prepare('SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN revoked=0 AND starts_at<=? AND ends_at>? THEN 1 ELSE 0 END),0) AS active FROM enrollments').bind(now,now).first();return json({lessons,students,counts});}
  if(path==='/api/cabinet/admin/grant'&&req.method==='POST'){
  const b=await body(req);const email=String(b.email||'').trim().toLowerCase();need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&email.length<=254,'invalid');const start=Number(b.start);const days=Number(b.days);need(Number.isInteger(start)&&Math.abs(start-now)<365*DAY&&Number.isInteger(days)&&days>=56&&days<=365,'invalid');
  const existing=await env.DB.prepare('SELECT * FROM enrollments WHERE email=?').bind(email).first();need(!existing,'already_enrolled',409);

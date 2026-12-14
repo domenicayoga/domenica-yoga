@@ -16,3 +16,5 @@ export function clerkIssuer(pk) {
  if(!/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}$/i.test(host)) throw Error('Invalid Clerk issuer');
  return 'https://'+host;
 }
+
+export function isStudioAdmin(user) { return user?.privateMetadata?.role === 'admin'; }
