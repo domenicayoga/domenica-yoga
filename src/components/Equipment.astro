@@ -1,0 +1,12 @@
+---
+import type {Lang} from '../data/locales';
+import {inventory,equipmentLang} from '../data/equipment.mjs';
+const {lang}=Astro.props as {lang:Lang};
+const k=equipmentLang(lang);
+const title=['Підготуйся до практики.','Prepare for your practice.','Préparez votre pratique.'][k];
+const intro=['Обов’язкові лише килимок і рол. Решту можна адаптувати.','Only a mat and roller are required. The rest can be adapted.','Seuls le tapis et le rouleau sont indispensables. Le reste peut être adapté.'][k];
+---
+<section class="dy-inventory-public"><div class="shell"><div class="eyebrow">DOMENICA / STUDIO</div><h2>{title}</h2><p>{intro}</p><div class="dy-inventory-grid">{inventory.map(([id,names,notes])=><article><img src={`/assets/equipment/${id}.webp`} alt={names[k]} loading="lazy" decoding="async"/><div><h3>{names[k]}</h3><p>{notes[k]}</p></div></article>)}</div></div></section>
+<style>
+.dy-inventory-public{padding:clamp(28px,5vw,70px) 0;background:#F4F1EA}.dy-inventory-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}.dy-inventory-grid article{min-width:0;background:#fff;border-radius:14px;overflow:hidden}.dy-inventory-grid img{display:block;width:100%;height:auto;aspect-ratio:1.618;object-fit:contain;background:#f3e7d9}.dy-inventory-grid article>div{padding:12px}.dy-inventory-grid h3{margin:0 0 6px;font-size:16px}.dy-inventory-grid p{margin:0;font-size:13px;line-height:1.45;color:#45596a}@media(max-width:850px){.dy-inventory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>

@@ -309,7 +309,7 @@ section{padding:64px 0}
 
 /* wordmark */
 .brand-wordmark{display:inline-flex;align-items:center;gap:0;letter-spacing:.13em;color:var(--ink);font-weight:800}
-.brand-wordmark .brand-a{display:inline-block;color:var(--yellow);transform:rotate(180deg);transform-origin:center;letter-spacing:0}
+.brand-wordmark .brand-a{display:inline-block;color:var(--yellow);transform:none;transform-origin:center;letter-spacing:0}
 .brand-wordmark .brand-yoga{margin-left:.48em}
 
 /* sticky compact navigation */

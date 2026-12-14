@@ -19,7 +19,7 @@ async function enrollment(env,a){
  let e=await env.DB.prepare('SELECT * FROM enrollments WHERE user_id=?').bind(a.id).first();
  if(!e){await env.DB.prepare('UPDATE enrollments SET user_id=? WHERE email=? AND user_id IS NULL AND revoked=0').bind(a.id,a.email).run(); e=await env.DB.prepare('SELECT * FROM enrollments WHERE user_id=?').bind(a.id).first();} return e;
 }
-async function body(req){need(req.headers.get('Content-Type')?.includes('application/json'),'invalid'); const t=await req.text();need(t.length<30000,'invalid'); try{return JSON.parse(t)}catch{throw err('invalid',400)}}
+async function body(req){need(req.headers.get('Content-Type')?.includes('application/json'),'invalid'); const t=await req.text();need(t.length<70000,'invalid'); try{return JSON.parse(t)}catch{throw err('invalid',400)}}
 async function stream(env,uid,issue=false,endsAt=null){
  need(/^[a-f0-9]{32}$/i.test(uid||''),'invalid_video'); need(env.CF_ACCOUNT_ID&&env.CF_STREAM_TOKEN,'stream_setup',503);
  const root=`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CF_ACCOUNT_ID)}/stream/${uid}`;
@@ -44,15 +44,33 @@ async function api(req,env,url){
  const e=await enrollment(env,a); const active=access(e,now); const state=!e?'none':e.revoked?'revoked':now<e.starts_at?'upcoming':now>=e.ends_at?'expired':'active';
  const {results:lessons}=active||a.admin?await env.DB.prepare('SELECT * FROM lessons ORDER BY id').all():{results:[]};
  const {results:progress}=active?await env.DB.prepare('SELECT lesson_id FROM progress WHERE user_id=? AND completed_at>=?').bind(a.id,e.starts_at).all():{results:[]};
- const done=new Set(progress.map(x=>x.lesson_id));return json({admin:a.admin,email:a.email,state,start:e?.starts_at??null,end:e?.ends_at??null,lessons:lessons.map(l=>publicLesson(l,e,now,done,lang,a.admin)),completed:done.size});
+ const materials=active||a.admin?(await env.DB.prepare('SELECT * FROM course_materials WHERE published=1 ORDER BY section,sort_order,id').all()).results:[];
+ const prepDone=active?(await env.DB.prepare('SELECT material_id FROM prep_progress WHERE user_id=? AND completed_at>=?').bind(a.id,e.starts_at).all()).results.map(x=>x.material_id):[];
+ const safeMaterials=materials.map(m=>({id:m.id,section:m.section,title:m['title_'+lang]||m.title_ua||m.title_en||m.title_fr,text:m['text_'+lang]||m.text_ua||m.text_en||m.text_fr,hasVideo:!!m.video_uid,completed:prepDone.includes(m.id)}));
+ const done=new Set(progress.map(x=>x.lesson_id));return json({materials:safeMaterials,admin:a.admin,email:a.email,state,start:e?.starts_at??null,end:e?.ends_at??null,lessons:lessons.map(l=>publicLesson(l,e,now,done,lang,a.admin)),completed:done.size});
  }
- const lessonMatch=path.match(/^\/api\/cabinet\/lesson\/(\d+)\/(play|complete)$/);
+ const lessonMatch=path.match(/^\/api\/cabinet\/lesson\/(\d+)\/(play|complete|bonus)$/);
  if(lessonMatch&&req.method==='POST'){
  const id=Number(lessonMatch[1]); const l=await env.DB.prepare('SELECT * FROM lessons WHERE id=?').bind(id).first();need(l,'not_found',404);const e=await enrollment(env,a);
+ if(lessonMatch[2]==='bonus'){need(a.admin||canWatch(e,l,now),'locked',403);const playback=youtubePlayback(l.bonus_video_uid);need(playback,'unpublished',409);return json(playback);}
  if(lessonMatch[2]==='play'){need(a.admin||canWatch(e,l,now),'locked',403);need(l.video_uid,'unpublished',409);return json(youtubePlayback(l.video_uid) || await stream(env,l.video_uid,true,a.admin?null:e.ends_at));}
  need(canWatch(e,l,now),'locked',403);await env.DB.prepare('INSERT INTO progress(user_id,lesson_id,completed_at) VALUES(?,?,?) ON CONFLICT(user_id,lesson_id) DO UPDATE SET completed_at=excluded.completed_at').bind(a.id,id,now).run();return json({ok:true});
  }
+ const materialMatch=path.match(/^\/api\/cabinet\/material\/(\d+)\/(play|complete)$/);
+ if(materialMatch&&req.method==='POST'){
+ const e=await enrollment(env,a);need(access(e,now)||a.admin,'locked',403);const m=await env.DB.prepare('SELECT * FROM course_materials WHERE id=? AND published=1').bind(Number(materialMatch[1])).first();need(m,'not_found',404);
+ if(materialMatch[2]==='play'){const playback=youtubePlayback(m.video_uid);need(playback,'unpublished',409);return json(playback);}
+ need(access(e,now)&&m.section==='prep','locked',403);const b=await body(req);if(b.completed===false){await env.DB.prepare('DELETE FROM prep_progress WHERE user_id=? AND material_id=?').bind(a.id,m.id).run()}else{await env.DB.prepare('INSERT INTO prep_progress(user_id,material_id,completed_at) VALUES(?,?,?) ON CONFLICT(user_id,material_id) DO UPDATE SET completed_at=excluded.completed_at').bind(a.id,m.id,now).run()}return json({ok:true});
+ }
  if(path.startsWith('/api/cabinet/admin/'))need(a.admin,'forbidden',403);
+ if(path==='/api/cabinet/admin/materials'&&req.method==='GET'){return json({materials:(await env.DB.prepare('SELECT * FROM course_materials ORDER BY section,sort_order,id').all()).results});}
+ if(path==='/api/cabinet/admin/material'&&req.method==='POST'){
+ const b=await body(req),id=Number(b.id),section=b.section,order=Number(b.sort_order);need(['prep','library'].includes(section)&&Number.isInteger(order)&&order>=0&&order<=9999,'invalid');
+ const fields=['title_ua','title_en','title_fr','text_ua','text_en','text_fr'].map(k=>String(b[k]||'').trim());need(fields.some((x,i)=>i<3&&x)&&fields.every((x,i)=>x.length<=(i<3?140:7000)),'invalid');
+ const raw=String(b.video_uid||'').trim(),uid=youtubeId(raw);need(!raw||uid,'invalid_video');const published=b.published===true||b.published==='1'?1:0;
+ if(id){need(Number.isInteger(id)&&id>0,'invalid');await env.DB.prepare('UPDATE course_materials SET section=?,sort_order=?,title_ua=?,title_en=?,title_fr=?,text_ua=?,text_en=?,text_fr=?,video_uid=?,published=? WHERE id=?').bind(section,order,...fields,uid,published,id).run()}else{await env.DB.prepare('INSERT INTO course_materials(section,sort_order,title_ua,title_en,title_fr,text_ua,text_en,text_fr,video_uid,published) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(section,order,...fields,uid,published).run()}return json({ok:true});
+ }
+
  if(path==='/api/cabinet/admin/overview'&&req.method==='GET'){
  const {results:lessons}=await env.DB.prepare('SELECT * FROM lessons ORDER BY id').all();const {results:students}=await env.DB.prepare('SELECT email,starts_at,ends_at,revoked FROM enrollments ORDER BY created_at DESC LIMIT 200').all();const counts=await env.DB.prepare('SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN revoked=0 AND starts_at<=? AND ends_at>? THEN 1 ELSE 0 END),0) AS active FROM enrollments').bind(now,now).first();return json({lessons,students,counts});}
  if(path==='/api/cabinet/admin/grant'&&req.method==='POST'){
@@ -67,7 +85,8 @@ async function api(req,env,url){
  if(path==='/api/cabinet/admin/lesson'&&req.method==='POST'){
  const b=await body(req);const id=Number(b.id),day=Number(b.unlock_day),duration=Number(b.duration);need(Number.isInteger(id)&&id>=1&&id<=40&&Number.isInteger(day)&&day>=0&&day<=55&&Number.isInteger(duration)&&duration>=1&&duration<=180,'invalid');
  const raw=String(b.video_uid||'').trim();const uid=youtubeId(raw)||raw;if(uid&&!youtubeId(raw)){need(/^[a-f0-9]{32}$/i.test(uid),'invalid_video');await stream(env,uid);}const fields=['title_en','title_fr','title_ua','text_en','text_fr','text_ua'].map(k=>String(b[k]||'').trim());need(fields.every((x,i)=>x.length<=(i<3?140:4000)),'invalid');
- await env.DB.prepare('UPDATE lessons SET unlock_day=?,duration=?,video_uid=?,title_en=?,title_fr=?,title_ua=?,text_en=?,text_fr=?,text_ua=? WHERE id=?').bind(day,duration,uid||null,...fields,id).run();return json({ok:true});}
+ const extra=['equipment_ua','equipment_en','equipment_fr','bonus_ua','bonus_en','bonus_fr'].map(k=>String(b[k]||'').trim());need(extra.every((x,i)=>x.length<=(i<3?400:4000)),'invalid');const bonusRaw=String(b.bonus_video_uid||'').trim(),bonusUid=youtubeId(bonusRaw);need(!bonusRaw||bonusUid,'invalid_video');
+ await env.DB.prepare('UPDATE lessons SET unlock_day=?,duration=?,video_uid=?,title_en=?,title_fr=?,title_ua=?,text_en=?,text_fr=?,text_ua=?,equipment_ua=?,equipment_en=?,equipment_fr=?,bonus_ua=?,bonus_en=?,bonus_fr=?,bonus_video_uid=? WHERE id=?').bind(day,duration,uid||null,...fields,...extra,bonusUid,id).run();return json({ok:true});}
  throw err('not_found',404);
 }
 export default {async fetch(req,env){const url=new URL(req.url); if(url.pathname.startsWith('/api/cabinet/')){try{return await api(req,env,url)}catch(e){if(!e.status)console.error('Cabinet API internal failure',e.name);return json({error:e.code||'server'},e.status||500)}}return env.ASSETS.fetch(req)}};
