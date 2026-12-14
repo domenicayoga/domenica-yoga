@@ -1,3 +1,4 @@
+import {ensureStudioTables,importStudio} from './studio.mjs';
 import { createClerkClient, verifyToken } from '@clerk/backend';
 import { DAY, ORIGIN, epoch, access, canWatch, publicLesson, clerkIssuer, isStudioAdmin, youtubeId, youtubePlayback } from './policy.mjs';
 const headers={'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'};
@@ -19,7 +20,7 @@ async function enrollment(env,a){
  let e=await env.DB.prepare('SELECT * FROM enrollments WHERE user_id=?').bind(a.id).first();
  if(!e){await env.DB.prepare('UPDATE enrollments SET user_id=? WHERE email=? AND user_id IS NULL AND revoked=0').bind(a.id,a.email).run(); e=await env.DB.prepare('SELECT * FROM enrollments WHERE user_id=?').bind(a.id).first();} return e;
 }
-async function body(req){need(req.headers.get('Content-Type')?.includes('application/json'),'invalid'); const t=await req.text();need(t.length<70000,'invalid'); try{return JSON.parse(t)}catch{throw err('invalid',400)}}
+async function body(req,limit=70000){need(req.headers.get('Content-Type')?.includes('application/json'),'invalid'); const t=await req.text();need(t.length<limit,'invalid'); try{return JSON.parse(t)}catch{throw err('invalid',400)}}
 async function stream(env,uid,issue=false,endsAt=null){
  need(/^[a-f0-9]{32}$/i.test(uid||''),'invalid_video'); need(env.CF_ACCOUNT_ID&&env.CF_STREAM_TOKEN,'stream_setup',503);
  const root=`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CF_ACCOUNT_ID)}/stream/${uid}`;
@@ -47,7 +48,7 @@ async function api(req,env,url){
  const materials=active||a.admin?(await env.DB.prepare('SELECT * FROM course_materials WHERE published=1 ORDER BY section,sort_order,id').all()).results:[];
  const prepDone=active?(await env.DB.prepare('SELECT material_id FROM prep_progress WHERE user_id=? AND completed_at>=?').bind(a.id,e.starts_at).all()).results.map(x=>x.material_id):[];
  const safeMaterials=materials.map(m=>({id:m.id,section:m.section,title:m['title_'+lang]||m.title_ua||m.title_en||m.title_fr,text:m['text_'+lang]||m.text_ua||m.text_en||m.text_fr,hasVideo:!!m.video_uid,completed:prepDone.includes(m.id)}));
- const done=new Set(progress.map(x=>x.lesson_id));return json({materials:safeMaterials,admin:a.admin,email:a.email,state,start:e?.starts_at??null,end:e?.ends_at??null,lessons:lessons.map(l=>publicLesson(l,e,now,done,lang,a.admin)),completed:done.size});
+ const done=new Set(progress.map(x=>x.lesson_id));return json({materials:safeMaterials,admin:a.admin,email:a.email,state,start:e?.starts_at??null,end:e?.ends_at??null,lessons:lessons.map(l=>publicLesson(l,e,now,done,lang,a.admin&&!active)),completed:done.size});
  }
  const lessonMatch=path.match(/^\/api\/cabinet\/lesson\/(\d+)\/(play|complete|bonus)$/);
  if(lessonMatch&&req.method==='POST'){
@@ -63,6 +64,10 @@ async function api(req,env,url){
  need(access(e,now)&&m.section==='prep','locked',403);const b=await body(req);if(b.completed===false){await env.DB.prepare('DELETE FROM prep_progress WHERE user_id=? AND material_id=?').bind(a.id,m.id).run()}else{await env.DB.prepare('INSERT INTO prep_progress(user_id,material_id,completed_at) VALUES(?,?,?) ON CONFLICT(user_id,material_id) DO UPDATE SET completed_at=excluded.completed_at').bind(a.id,m.id,now).run()}return json({ok:true});
  }
  if(path.startsWith('/api/cabinet/admin/'))need(a.admin,'forbidden',403);
+ if(path==='/api/cabinet/admin/drafts'&&req.method==='GET'){
+ await ensureStudioTables(env.DB);const source=(await env.DB.prepare("SELECT payload FROM studio_source_drafts WHERE source_key<>'manifest' ORDER BY source_key").all()).results.map(r=>JSON.parse(r.payload));const lessonDrafts=(await env.DB.prepare('SELECT payload FROM studio_lesson_drafts ORDER BY lesson_id').all()).results.map(r=>JSON.parse(r.payload));const imported=!!(await env.DB.prepare("SELECT source_key FROM studio_source_drafts WHERE source_key='manifest'").first());return json({source,lessonDrafts,imported});}
+ if(path==='/api/cabinet/admin/import'&&req.method==='POST'){
+ const b=await body(req,2000000);try{return json(await importStudio(env.DB,b))}catch(e){if(e.message==='invalid')throw err('invalid',400);throw e}}
  if(path==='/api/cabinet/admin/materials'&&req.method==='GET'){return json({materials:(await env.DB.prepare('SELECT * FROM course_materials ORDER BY section,sort_order,id').all()).results});}
  if(path==='/api/cabinet/admin/material'&&req.method==='POST'){
  const b=await body(req),id=Number(b.id),section=b.section,order=Number(b.sort_order);need(['prep','library'].includes(section)&&Number.isInteger(order)&&order>=0&&order<=9999,'invalid');
@@ -82,11 +87,13 @@ async function api(req,env,url){
  if(path==='/api/cabinet/admin/invite'&&req.method==='POST'){
  const b=await body(req);const email=String(b.email||'').trim().toLowerCase();const e=await env.DB.prepare('SELECT email FROM enrollments WHERE email=? AND revoked=0').bind(email).first();need(e,'invalid');
  try{await a.clerk.invitations.createInvitation({emailAddress:email,notify:true});}catch{throw err('invite_failed',409)}return json({ok:true});}
- if(path==='/api/cabinet/admin/lesson'&&req.method==='POST'){
+ if(['/api/cabinet/admin/lesson','/api/cabinet/admin/lesson-draft'].includes(path)&&req.method==='POST'){
  const b=await body(req);const id=Number(b.id),day=Number(b.unlock_day),duration=Number(b.duration);need(Number.isInteger(id)&&id>=1&&id<=40&&Number.isInteger(day)&&day>=0&&day<=55&&Number.isInteger(duration)&&duration>=1&&duration<=180,'invalid');
- const raw=String(b.video_uid||'').trim();const uid=youtubeId(raw)||raw;if(uid&&!youtubeId(raw)){need(/^[a-f0-9]{32}$/i.test(uid),'invalid_video');await stream(env,uid);}const fields=['title_en','title_fr','title_ua','text_en','text_fr','text_ua'].map(k=>String(b[k]||'').trim());need(fields.every((x,i)=>x.length<=(i<3?140:4000)),'invalid');
+ const raw=String(b.video_uid||'').trim();const uid=youtubeId(raw)||raw;if(uid&&!youtubeId(raw)){need(/^[a-f0-9]{32}$/i.test(uid),'invalid_video');if(path.endsWith('/lesson'))await stream(env,uid);}const fields=['title_en','title_fr','title_ua','text_en','text_fr','text_ua'].map(k=>String(b[k]||'').trim());need(fields.every((x,i)=>x.length<=(i<3?140:4000)),'invalid');
  const extra=['equipment_ua','equipment_en','equipment_fr','bonus_ua','bonus_en','bonus_fr'].map(k=>String(b[k]||'').trim());need(extra.every((x,i)=>x.length<=(i<3?400:4000)),'invalid');const bonusRaw=String(b.bonus_video_uid||'').trim(),bonusUid=youtubeId(bonusRaw);need(!bonusRaw||bonusUid,'invalid_video');
- await env.DB.prepare('UPDATE lessons SET unlock_day=?,duration=?,video_uid=?,title_en=?,title_fr=?,title_ua=?,text_en=?,text_fr=?,text_ua=?,equipment_ua=?,equipment_en=?,equipment_fr=?,bonus_ua=?,bonus_en=?,bonus_fr=?,bonus_video_uid=? WHERE id=?').bind(day,duration,uid||null,...fields,...extra,bonusUid,id).run();return json({ok:true});}
+ await ensureStudioTables(env.DB);
+ if(path.endsWith('/lesson-draft')){const draft={id,unlock_day:day,duration,video_uid:uid||'',bonus_video_uid:bonusUid||''};['title_en','title_fr','title_ua','text_en','text_fr','text_ua','equipment_ua','equipment_en','equipment_fr','bonus_ua','bonus_en','bonus_fr'].forEach((k,i)=>draft[k]=[...fields,...extra][i]);await env.DB.prepare('INSERT INTO studio_lesson_drafts(lesson_id,payload) VALUES(?,?) ON CONFLICT(lesson_id) DO UPDATE SET payload=excluded.payload').bind(id,JSON.stringify(draft)).run();return json({ok:true});}
+ await env.DB.batch([env.DB.prepare('UPDATE lessons SET unlock_day=?,duration=?,video_uid=?,title_en=?,title_fr=?,title_ua=?,text_en=?,text_fr=?,text_ua=?,equipment_ua=?,equipment_en=?,equipment_fr=?,bonus_ua=?,bonus_en=?,bonus_fr=?,bonus_video_uid=? WHERE id=?').bind(day,duration,uid||null,...fields,...extra,bonusUid,id),env.DB.prepare('DELETE FROM studio_lesson_drafts WHERE lesson_id=?').bind(id)]);return json({ok:true});}
  throw err('not_found',404);
 }
 export default {async fetch(req,env){const url=new URL(req.url); if(url.pathname.startsWith('/api/cabinet/')){try{return await api(req,env,url)}catch(e){if(!e.status)console.error('Cabinet API internal failure',e.name);return json({error:e.code||'server'},e.status||500)}}return env.ASSETS.fetch(req)}};
