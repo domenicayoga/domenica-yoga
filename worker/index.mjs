@@ -1,5 +1,5 @@
 import { createClerkClient, verifyToken } from '@clerk/backend';
-import { DAY, ORIGIN, epoch, access, canWatch, publicLesson, clerkIssuer, isStudioAdmin } from './policy.mjs';
+import { DAY, ORIGIN, epoch, access, canWatch, publicLesson, clerkIssuer, isStudioAdmin, youtubeId, youtubePlayback } from './policy.mjs';
 const headers={'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'};
 const json=(data,status=200)=>Response.json(data,{status,headers});
 const err=(code,status)=>Object.assign(new Error(code),{status,code});
@@ -49,7 +49,7 @@ async function api(req,env,url){
  const lessonMatch=path.match(/^\/api\/cabinet\/lesson\/(\d+)\/(play|complete)$/);
  if(lessonMatch&&req.method==='POST'){
  const id=Number(lessonMatch[1]); const l=await env.DB.prepare('SELECT * FROM lessons WHERE id=?').bind(id).first();need(l,'not_found',404);const e=await enrollment(env,a);
- if(lessonMatch[2]==='play'){need(a.admin||canWatch(e,l,now),'locked',403);need(l.video_uid,'unpublished',409);return json(await stream(env,l.video_uid,true,a.admin?null:e.ends_at));}
+ if(lessonMatch[2]==='play'){need(a.admin||canWatch(e,l,now),'locked',403);need(l.video_uid,'unpublished',409);return json(youtubePlayback(l.video_uid) || await stream(env,l.video_uid,true,a.admin?null:e.ends_at));}
  need(canWatch(e,l,now),'locked',403);await env.DB.prepare('INSERT INTO progress(user_id,lesson_id,completed_at) VALUES(?,?,?) ON CONFLICT(user_id,lesson_id) DO UPDATE SET completed_at=excluded.completed_at').bind(a.id,id,now).run();return json({ok:true});
  }
  if(path.startsWith('/api/cabinet/admin/'))need(a.admin,'forbidden',403);
@@ -66,7 +66,7 @@ async function api(req,env,url){
  try{await a.clerk.invitations.createInvitation({emailAddress:email,notify:true});}catch{throw err('invite_failed',409)}return json({ok:true});}
  if(path==='/api/cabinet/admin/lesson'&&req.method==='POST'){
  const b=await body(req);const id=Number(b.id),day=Number(b.unlock_day),duration=Number(b.duration);need(Number.isInteger(id)&&id>=1&&id<=40&&Number.isInteger(day)&&day>=0&&day<=55&&Number.isInteger(duration)&&duration>=1&&duration<=180,'invalid');
- const uid=String(b.video_uid||'').trim();if(uid)await stream(env,uid);const fields=['title_en','title_fr','title_ua','text_en','text_fr','text_ua'].map(k=>String(b[k]||'').trim());need(fields.every((x,i)=>x.length<=(i<3?140:4000)),'invalid');
+ const raw=String(b.video_uid||'').trim();const uid=youtubeId(raw)||raw;if(uid&&!youtubeId(raw)){need(/^[a-f0-9]{32}$/i.test(uid),'invalid_video');await stream(env,uid);}const fields=['title_en','title_fr','title_ua','text_en','text_fr','text_ua'].map(k=>String(b[k]||'').trim());need(fields.every((x,i)=>x.length<=(i<3?140:4000)),'invalid');
  await env.DB.prepare('UPDATE lessons SET unlock_day=?,duration=?,video_uid=?,title_en=?,title_fr=?,title_ua=?,text_en=?,text_fr=?,text_ua=? WHERE id=?').bind(day,duration,uid||null,...fields,id).run();return json({ok:true});}
  throw err('not_found',404);
 }

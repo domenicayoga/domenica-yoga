@@ -18,3 +18,20 @@ export function clerkIssuer(pk) {
 }
 
 export function isStudioAdmin(user) { return user?.privateMetadata?.role === 'admin'; }
+
+// Keep the existing video_uid column; YouTube IDs are 11 chars, Stream IDs 32 hex chars.
+export function youtubeId(value) {
+ const s=String(value??'').trim();
+ const valid=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{11}$/.test(x);
+ if(valid(s))return s;
+ let u;try{u=new URL(s)}catch{return null}
+ if(u.protocol!=='https:'||u.username||u.password||u.port)return null;
+ const parts=u.pathname.split('/').filter(Boolean);let id;
+ if(u.hostname==='youtu.be'&&parts.length===1)id=parts[0];
+ else if(['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname)){
+  if(u.pathname==='/watch')id=u.searchParams.get('v');
+  else if(parts.length===2&&['embed','shorts','live'].includes(parts[0]))id=parts[1];
+ }else if(['youtube-nocookie.com','www.youtube-nocookie.com'].includes(u.hostname)&&parts.length===2&&parts[0]==='embed')id=parts[1];
+ return valid(id)?id:null;
+}
+export function youtubePlayback(id){return /^[A-Za-z0-9_-]{11}$/.test(id||'')?{url:`https://www.youtube-nocookie.com/embed/${id}`,provider:'youtube'}:null;}

@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {access,canWatch,publicLesson,clerkIssuer,DAY,isStudioAdmin} from '../worker/policy.mjs';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {access,canWatch,publicLesson,clerkIssuer,DAY,isStudioAdmin,youtubeId,youtubePlayback} from '../worker/policy.mjs';
 const e={starts_at:100,ends_at:100+90*DAY,revoked:0},l={id:6,unlock_day:7,video_uid:'secret',duration:30,title_en:'Lesson',text_en:'private text'};
 test('Access blocked before start, after expiry or revocation',()=>{assert.equal(access(e,99),false);assert.equal(access(e,e.ends_at),false);assert.equal(access({...e,revoked:1},100),false);assert.equal(access(null,100),false);assert.equal(access(e,100),true)});
 test('Drip schedule and unpublished lessons',()=>{assert.equal(canWatch(e,l,100+7*DAY-1),false);assert.equal(canWatch(e,l,100+7*DAY),true);assert.equal(canWatch(e,{...l,video_uid:null},100+7*DAY),false)});
@@ -6,3 +6,6 @@ test('Locked lessons leak neither text nor video ID',()=>{const p=publicLesson(l
 test('Clerk issuer derivation and invalid keys',()=>{assert.equal(clerkIssuer('pk_live_'+btoa('clerk.domenicayoga.com$')),'https://clerk.domenicayoga.com');assert.throws(()=>clerkIssuer('bad'))});
 
 test('Only server-managed private role grants studio access',()=>{assert.equal(isStudioAdmin({privateMetadata:{role:'admin'}}),true);for(const u of [null,{}, {publicMetadata:{role:'admin'}},{unsafeMetadata:{role:'admin'}},{privateMetadata:{role:'student'}}])assert.equal(isStudioAdmin(u),false)});
+
+test('YouTube links normalize to IDs',()=>{for(const v of ['dQw4w9WgXcQ','https://youtu.be/dQw4w9WgXcQ?t=10','https://www.youtube.com/watch?v=dQw4w9WgXcQ','https://www.youtube.com/shorts/dQw4w9WgXcQ'])assert.equal(youtubeId(v),'dQw4w9WgXcQ')});
+test('Reject arbitrary video URLs and retain Stream fallback',()=>{for(const v of ['https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ','javascript:alert(1)','https://youtu.be/abc','http://youtu.be/dQw4w9WgXcQ'])assert.equal(youtubeId(v),null);assert.equal(youtubePlayback('a'.repeat(32)),null);assert.equal(youtubePlayback('dQw4w9WgXcQ').url,'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')});
