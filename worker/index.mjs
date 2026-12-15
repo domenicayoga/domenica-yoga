@@ -78,10 +78,16 @@ async function api(req,env,url){
 
  if(path==='/api/cabinet/admin/overview'&&req.method==='GET'){
  const {results:lessons}=await env.DB.prepare('SELECT * FROM lessons ORDER BY id').all();const {results:students}=await env.DB.prepare('SELECT email,starts_at,ends_at,revoked FROM enrollments ORDER BY created_at DESC LIMIT 200').all();const counts=await env.DB.prepare('SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN revoked=0 AND starts_at<=? AND ends_at>? THEN 1 ELSE 0 END),0) AS active FROM enrollments').bind(now,now).first();return json({lessons,students,counts});}
+ if(path==='/api/cabinet/admin/clients'&&req.method==='GET'){
+ const query=(url.searchParams.get('query')||'').trim().slice(0,200);const offset=Number(url.searchParams.get('offset')||0);need(Number.isSafeInteger(offset)&&offset>=0,'invalid');
+ const limit=20;const page=await a.clerk.users.getUserList({limit,offset,...(query?{query}:{})});
+ const clients=await Promise.all(page.data.map(async u=>{const email=emailOf(u)||null;const e=await env.DB.prepare('SELECT email,starts_at,ends_at,revoked,user_id FROM enrollments WHERE user_id=? OR (user_id IS NULL AND email=?) ORDER BY CASE WHEN user_id=? THEN 0 ELSE 1 END LIMIT 1').bind(u.id,email||'',u.id).first();return {id:u.id,email,name:[u.firstName,u.lastName].filter(Boolean).join(' '),eligible:!!email&&!u.banned&&!u.locked,enrollment:e?{email:e.email,starts_at:e.starts_at,ends_at:e.ends_at,revoked:e.revoked}:null};}));
+ return json({clients,total:page.totalCount,offset,limit});}
  if(path==='/api/cabinet/admin/grant'&&req.method==='POST'){
  const b=await body(req);const email=String(b.email||'').trim().toLowerCase();need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&email.length<=254,'invalid');const start=Number(b.start);const days=Number(b.days);need(Number.isInteger(start)&&Math.abs(start-now)<365*DAY&&Number.isInteger(days)&&days>=56&&days<=365,'invalid');
- const existing=await env.DB.prepare('SELECT * FROM enrollments WHERE email=?').bind(email).first();need(!existing,'already_enrolled',409);
- await env.DB.prepare('INSERT INTO enrollments(email,starts_at,ends_at,created_at) VALUES(?,?,?,?)').bind(email,start,start+days*DAY,now).run();return json({ok:true});}
+ let userId=null;if(b.user_id){const u=await a.clerk.users.getUser(String(b.user_id));need(emailOf(u)===email&&!u.banned&&!u.locked,'invalid');userId=u.id;}
+ const existing=await env.DB.prepare('SELECT * FROM enrollments WHERE email=? OR user_id=?').bind(email,userId).first();need(!existing,'already_enrolled',409);
+ await env.DB.prepare('INSERT INTO enrollments(email,user_id,starts_at,ends_at,created_at) VALUES(?,?,?,?,?)').bind(email,userId,start,start+days*DAY,now).run();return json({ok:true});}
  if(path==='/api/cabinet/admin/revoke'&&req.method==='POST'){
  const b=await body(req);await env.DB.prepare('UPDATE enrollments SET revoked=? WHERE email=?').bind(b.revoked===false?0:1,String(b.email||'').trim().toLowerCase()).run();return json({ok:true});}
  if(path==='/api/cabinet/admin/invite'&&req.method==='POST'){
