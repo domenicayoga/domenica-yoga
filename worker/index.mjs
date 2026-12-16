@@ -1,3 +1,4 @@
+import {salesAdmin,salesProducts,checkout,myOrders,callback} from './sales.mjs';
 import {rememberLanguage,enqueue,completeEvent,tick,emailAdmin} from './email.mjs';
 import {ensureStudioTables,importStudio} from './studio.mjs';
 import { createClerkClient, verifyToken } from '@clerk/backend';
@@ -47,6 +48,8 @@ async function api(req,env,url){
  const path=url.pathname.replace(/\/$/,'');
  need(url.origin===ORIGIN,'invalid_origin',403);
  if(path==='/api/cabinet/config'&&req.method==='GET')return json({enabled:!!enabled(env),...(enabled(env)?{key:env.CLERK_PUBLISHABLE_KEY,issuer:clerkIssuer(env.CLERK_PUBLISHABLE_KEY)}:{})});
+ if(/^\/api\/cabinet\/sales\/return\/(ua|en|fr)$/.test(path)&&['GET','POST'].includes(req.method))return Response.redirect(ORIGIN+'/'+path.split('/').pop()+'/account/',303);
+ if(path==='/api/cabinet/sales/callback')return json(await callback(env,req));
  need(enabled(env),'setup',503);
  if(req.method!=='GET')need(req.headers.get('Origin')===ORIGIN,'invalid_origin',403);
  const a=await authenticate(req,env); const now=epoch(); const lang=langOf(url.searchParams.get('lang'));
@@ -73,6 +76,10 @@ async function api(req,env,url){
  need(access(e,now)&&m.section==='prep','locked',403);const b=await body(req);if(b.completed===false){await env.DB.prepare('DELETE FROM prep_progress WHERE user_id=? AND material_id=?').bind(a.id,m.id).run()}else{await env.DB.prepare('INSERT INTO prep_progress(user_id,material_id,completed_at) VALUES(?,?,?) ON CONFLICT(user_id,material_id) DO UPDATE SET completed_at=excluded.completed_at').bind(a.id,m.id,now).run()}return json({ok:true});
  }
  if(path.startsWith('/api/cabinet/admin/'))need(a.admin,'forbidden',403);
+ if(path==='/api/cabinet/admin/sales'&&req.method==='GET'||path==='/api/cabinet/admin/sales/save'&&req.method==='POST')return json(await salesAdmin(env,path,req.method,req.method==='POST'?await body(req):{}));
+ if(path==='/api/cabinet/sales/products'&&req.method==='GET')return json(await salesProducts(env,a,lang));
+ if(path==='/api/cabinet/sales/orders'&&req.method==='GET')return json(await myOrders(env,a));
+ if(path==='/api/cabinet/sales/checkout'&&req.method==='POST')return json(await checkout(env,a,await body(req),lang));
  if(['/api/cabinet/admin/email','/api/cabinet/admin/email/save','/api/cabinet/admin/email/test'].includes(path)&&['GET','POST'].includes(req.method))return json(await emailAdmin(env,path,req.method,req.method==='POST'?await body(req):{},a.email));
  if(path==='/api/cabinet/admin/drafts'&&req.method==='GET'){
  await ensureStudioTables(env.DB);const source=(await env.DB.prepare("SELECT payload FROM studio_source_drafts WHERE source_key<>'manifest' ORDER BY source_key").all()).results.map(r=>JSON.parse(r.payload));const lessonDrafts=(await env.DB.prepare('SELECT payload FROM studio_lesson_drafts ORDER BY lesson_id').all()).results.map(r=>JSON.parse(r.payload));const imported=!!(await env.DB.prepare("SELECT source_key FROM studio_source_drafts WHERE source_key='manifest'").first());return json({source,lessonDrafts,imported});}
