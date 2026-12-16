@@ -2,15 +2,15 @@ export const DAY = 86400;
 export const ORIGIN = 'https://domenicayoga.com';
 export const epoch = () => Math.floor(Date.now()/1000);
 export function access(e, now) { return !!e && !e.revoked && now >= e.starts_at && now < e.ends_at; }
-export function canWatch(e, lesson, now) { return access(e, now) && !!lesson?.video_uid && now >= e.starts_at + lesson.unlock_day * DAY; }
+export function canWatch(e, lesson, now) { return access(e, now) && !!(lesson && videoChoice(lesson,"ua").uid) && now >= e.starts_at + lesson.unlock_day * DAY; }
 export function publicLesson(l, e, now, done, lang, admin=false) {
- const open = admin || canWatch(e,l,now);
+ const open = admin || canWatch(e,l,now); const choice=videoChoice(l,lang);
  const unlock = e ? e.starts_at + l.unlock_day*DAY : null;
  const title = l['title_'+lang] || l.title_ua || l.title_en || l.title_fr || '';
  const text = l['text_'+lang] || l.text_ua || l.text_en || l.text_fr || '';
  const equipment=l['equipment_'+lang]||l.equipment_ua||l.equipment_en||l.equipment_fr||'';
  const bonus=l['bonus_'+lang]||l.bonus_ua||l.bonus_en||l.bonus_fr||'';
- return {id:l.id, week:Math.floor((l.id-1)/5)+1, duration:l.duration, title, equipment, unlock, available:open && !!l.video_uid, ready:!!l.video_uid, completed:done.has(l.id), ...(open&&l.video_uid?{text,bonus,hasBonusVideo:!!l.bonus_video_uid}:{})};
+ return {id:l.id, week:Math.floor((l.id-1)/5)+1, duration:l.duration, title, equipment, unlock, available:open && !!choice.uid, ready:!!choice.uid, completed:done.has(l.id), ...(open&&choice.uid?{text,bonus,hasBonusVideo:!!videoChoice(l,lang,"bonus_video_uid").uid,videoLanguages:videoLanguages(l),videoLanguage:choice.language,bonusVideoLanguages:videoLanguages(l,"bonus_video_uid")}:{})};
 }
 export function clerkIssuer(pk) {
  const m=/^pk_(?:live|test)_([A-Za-z0-9+/=_-]+)$/.exec(pk||''); if(!m) throw Error('Invalid Clerk publishable key');
@@ -37,3 +37,6 @@ export function youtubeId(value) {
  return valid(id)?id:null;
 }
 export function youtubePlayback(id){return /^[A-Za-z0-9_-]{11}$/.test(id||'')?{url:`https://www.youtube-nocookie.com/embed/${id}`,provider:'youtube'}:null;}
+
+export function videoLanguages(row,base='video_uid'){return ['ua','en','fr'].filter(code=>!!row[code==='ua'?base:base+'_'+code]);}
+export function videoChoice(row,lang,base='video_uid'){for(const code of [...new Set([lang,'ua','en','fr'])]){const uid=row[code==='ua'?base:base+'_'+code];if(uid)return {uid,language:code};}return {uid:null,language:null};}
