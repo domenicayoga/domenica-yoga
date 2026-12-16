@@ -1,3 +1,4 @@
+import {rememberLanguage,enqueue,completeEvent,tick,emailAdmin} from './email.mjs';
 import {ensureStudioTables,importStudio} from './studio.mjs';
 import { createClerkClient, verifyToken } from '@clerk/backend';
 import { DAY, ORIGIN, epoch, access, canWatch, publicLesson, clerkIssuer, isStudioAdmin, youtubeId, youtubePlayback, videoChoice, videoLanguages } from './policy.mjs';
@@ -50,7 +51,7 @@ async function api(req,env,url){
  if(req.method!=='GET')need(req.headers.get('Origin')===ORIGIN,'invalid_origin',403);
  const a=await authenticate(req,env); const now=epoch(); const lang=langOf(url.searchParams.get('lang'));
  if(path==='/api/cabinet/me'&&req.method==='GET'){
- const e=await enrollment(env,a); const active=access(e,now); const state=!e?'none':e.revoked?'revoked':now<e.starts_at?'upcoming':now>=e.ends_at?'expired':'active';
+ if(!a.admin)await rememberLanguage(env,a.email,lang).catch(()=>{}); const e=await enrollment(env,a); const active=access(e,now); const state=!e?'none':e.revoked?'revoked':now<e.starts_at?'upcoming':now>=e.ends_at?'expired':'active';
  const {results:lessons}=active||a.admin?await env.DB.prepare('SELECT * FROM lessons ORDER BY id').all():{results:[]};
  const {results:progress}=active?await env.DB.prepare('SELECT lesson_id FROM progress WHERE user_id=?').bind(a.id).all():{results:[]};
  const materials=active||a.admin?(await env.DB.prepare('SELECT * FROM course_materials WHERE published=1 ORDER BY section,sort_order,id').all()).results:[];
@@ -63,7 +64,7 @@ async function api(req,env,url){
  const id=Number(lessonMatch[1]); const l=await env.DB.prepare('SELECT * FROM lessons WHERE id=?').bind(id).first();need(l,'not_found',404);const e=await enrollment(env,a);
  if(lessonMatch[2]==='bonus'){need(a.admin||canWatch(e,l,now),'locked',403);const chosen=videoChoice(l,lang,"bonus_video_uid");const playback=youtubePlayback(chosen.uid);need(playback,'unpublished',409);return json({...playback,language:chosen.language});}
  if(lessonMatch[2]==='play'){need(a.admin||canWatch(e,l,now),'locked',403);const chosen=videoChoice(l,lang);need(chosen.uid,'unpublished',409);return json({...((youtubePlayback(chosen.uid)) || await stream(env,chosen.uid,true,a.admin?null:e.ends_at)),language:chosen.language});}
- need(canWatch(e,l,now),'locked',403);await env.DB.prepare('INSERT INTO progress(user_id,lesson_id,completed_at) VALUES(?,?,?) ON CONFLICT(user_id,lesson_id) DO UPDATE SET completed_at=excluded.completed_at').bind(a.id,id,now).run();return json({ok:true});
+ need(canWatch(e,l,now),'locked',403);await env.DB.prepare('INSERT INTO progress(user_id,lesson_id,completed_at) VALUES(?,?,?) ON CONFLICT(user_id,lesson_id) DO UPDATE SET completed_at=excluded.completed_at').bind(a.id,id,now).run();if(env.EMAIL_AUTOMATION_ENABLED==='true')await completeEvent(env,e).catch(()=>console.error('Email completion enqueue failed'));return json({ok:true});
  }
  const materialMatch=path.match(/^\/api\/cabinet\/material\/(\d+)\/(play|complete)$/);
  if(materialMatch&&req.method==='POST'){
@@ -72,6 +73,7 @@ async function api(req,env,url){
  need(access(e,now)&&m.section==='prep','locked',403);const b=await body(req);if(b.completed===false){await env.DB.prepare('DELETE FROM prep_progress WHERE user_id=? AND material_id=?').bind(a.id,m.id).run()}else{await env.DB.prepare('INSERT INTO prep_progress(user_id,material_id,completed_at) VALUES(?,?,?) ON CONFLICT(user_id,material_id) DO UPDATE SET completed_at=excluded.completed_at').bind(a.id,m.id,now).run()}return json({ok:true});
  }
  if(path.startsWith('/api/cabinet/admin/'))need(a.admin,'forbidden',403);
+ if(['/api/cabinet/admin/email','/api/cabinet/admin/email/save','/api/cabinet/admin/email/test'].includes(path)&&['GET','POST'].includes(req.method))return json(await emailAdmin(env,path,req.method,req.method==='POST'?await body(req):{},a.email));
  if(path==='/api/cabinet/admin/drafts'&&req.method==='GET'){
  await ensureStudioTables(env.DB);const source=(await env.DB.prepare("SELECT payload FROM studio_source_drafts WHERE source_key<>'manifest' ORDER BY source_key").all()).results.map(r=>JSON.parse(r.payload));const lessonDrafts=(await env.DB.prepare('SELECT payload FROM studio_lesson_drafts ORDER BY lesson_id').all()).results.map(r=>JSON.parse(r.payload));const imported=!!(await env.DB.prepare("SELECT source_key FROM studio_source_drafts WHERE source_key='manifest'").first());return json({source,lessonDrafts,imported});}
  if(path==='/api/cabinet/admin/import'&&req.method==='POST'){
@@ -112,12 +114,12 @@ async function api(req,env,url){
  const b=await body(req);const email=String(b.email||'').trim().toLowerCase();need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&email.length<=254,'invalid');const start=Number(b.start);const days=Number(b.days);need(Number.isInteger(start)&&Math.abs(start-now)<365*DAY&&Number.isInteger(days)&&days>=56&&days<=365,'invalid');
  let userId=null;if(b.user_id){const u=await a.clerk.users.getUser(String(b.user_id));need(emailOf(u)===email&&!u.banned&&!u.locked,'invalid');userId=u.id;}
  const existing=await env.DB.prepare('SELECT * FROM enrollments WHERE email=? OR user_id=?').bind(email,userId).first();need(!existing,'already_enrolled',409);
- await env.DB.prepare('INSERT INTO enrollments(email,user_id,starts_at,ends_at,created_at) VALUES(?,?,?,?,?)').bind(email,userId,start,start+days*DAY,now).run();return json({ok:true});}
+ await env.DB.prepare('INSERT INTO enrollments(email,user_id,starts_at,ends_at,created_at) VALUES(?,?,?,?,?)').bind(email,userId,start,start+days*DAY,now).run();if(env.EMAIL_AUTOMATION_ENABLED==='true')await enqueue(env,{email,starts_at:start,ends_at:start+days*DAY,created_at:now},'welcome').catch(()=>console.error('Email grant enqueue failed'));return json({ok:true});}
  if(path==='/api/cabinet/admin/edit-access'&&req.method==='POST'){
  const b=await body(req);const email=String(b.email||'').trim().toLowerCase();const start=b.start,end=b.end;
  need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&email.length<=254&&Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start>0&&end>start&&end<=253402300799,'invalid');
  const result=await env.DB.prepare('UPDATE enrollments SET starts_at=?,ends_at=? WHERE email=? AND starts_at=? AND ends_at=?').bind(start,end,email,b.previous_start,b.previous_end).run();
- need(result.meta?.changes===1,'access_changed',409);return json({ok:true});}
+ need(result.meta?.changes===1,'access_changed',409);if(env.EMAIL_AUTOMATION_ENABLED==='true'&&end>b.previous_end)await enqueue(env,await env.DB.prepare('SELECT * FROM enrollments WHERE email=?').bind(email).first(),'extended').catch(()=>console.error('Email extension enqueue failed'));return json({ok:true});}
  if(path==='/api/cabinet/admin/revoke'&&req.method==='POST'){
  const b=await body(req);await env.DB.prepare('UPDATE enrollments SET revoked=? WHERE email=?').bind(b.revoked===false?0:1,String(b.email||'').trim().toLowerCase()).run();return json({ok:true});}
  if(path==='/api/cabinet/admin/invite'&&req.method==='POST'){
@@ -130,4 +132,4 @@ async function api(req,env,url){
  await env.DB.batch([env.DB.prepare('UPDATE lessons SET unlock_day=?,duration=?,video_uid=?,title_en=?,title_fr=?,title_ua=?,text_en=?,text_fr=?,text_ua=?,equipment_ua=?,equipment_en=?,equipment_fr=?,bonus_ua=?,bonus_en=?,bonus_fr=?,bonus_video_uid=?,video_uid_en=?,video_uid_fr=?,bonus_video_uid_en=?,bonus_video_uid_fr=? WHERE id=?').bind(day,duration,uid||null,...fields,...extra,bonusUid,...localized,id),env.DB.prepare('DELETE FROM studio_lesson_drafts WHERE lesson_id=?').bind(id)]);return json({ok:true});}
  throw err('not_found',404);
 }
-export default {async fetch(req,env){const url=new URL(req.url); if(url.pathname.startsWith('/api/cabinet/')){try{return await api(req,env,url)}catch(e){if(!e.status)console.error('Cabinet API internal failure',e.name);return json({error:e.code||'server'},e.status||500)}}return env.ASSETS.fetch(req)}};
+export default {async scheduled(controller,env,ctx){ctx.waitUntil(tick(env));},async fetch(req,env){const url=new URL(req.url); if(url.pathname.startsWith('/api/cabinet/')){try{return await api(req,env,url)}catch(e){if(!e.status)console.error('Cabinet API internal failure',e.name);return json({error:e.code||'server'},e.status||500)}}return env.ASSETS.fetch(req)}};

@@ -20,5 +20,10 @@
       "database_name": "domenica-students",
       "database_id": "1e694320-cd25-47bd-9904-85973d455c43"
     }
-  ]
+  ],
+  "triggers": {
+    "crons": [
+      "*/15 * * * *"
+    ]
+  }
 }
