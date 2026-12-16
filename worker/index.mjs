@@ -51,9 +51,9 @@ async function api(req,env,url){
  if(path==='/api/cabinet/me'&&req.method==='GET'){
  const e=await enrollment(env,a); const active=access(e,now); const state=!e?'none':e.revoked?'revoked':now<e.starts_at?'upcoming':now>=e.ends_at?'expired':'active';
  const {results:lessons}=active||a.admin?await env.DB.prepare('SELECT * FROM lessons ORDER BY id').all():{results:[]};
- const {results:progress}=active?await env.DB.prepare('SELECT lesson_id FROM progress WHERE user_id=? AND completed_at>=?').bind(a.id,e.starts_at).all():{results:[]};
+ const {results:progress}=active?await env.DB.prepare('SELECT lesson_id FROM progress WHERE user_id=?').bind(a.id).all():{results:[]};
  const materials=active||a.admin?(await env.DB.prepare('SELECT * FROM course_materials WHERE published=1 ORDER BY section,sort_order,id').all()).results:[];
- const prepDone=active?(await env.DB.prepare('SELECT material_id FROM prep_progress WHERE user_id=? AND completed_at>=?').bind(a.id,e.starts_at).all()).results.map(x=>x.material_id):[];
+ const prepDone=active?(await env.DB.prepare('SELECT material_id FROM prep_progress WHERE user_id=?').bind(a.id).all()).results.map(x=>x.material_id):[];
  const safeMaterials=materials.map(m=>({id:m.id,section:m.section,title:m['title_'+lang]||m.title_ua||m.title_en||m.title_fr,text:m['text_'+lang]||m.text_ua||m.text_en||m.text_fr,hasVideo:!!m.video_uid,completed:prepDone.includes(m.id)}));
  const done=new Set(progress.map(x=>x.lesson_id));return json({materials:safeMaterials,admin:a.admin,email:a.email,state,start:e?.starts_at??null,end:e?.ends_at??null,lessons:lessons.map(l=>publicLesson(l,e,now,done,lang,a.admin&&!active)),completed:done.size});
  }
@@ -112,6 +112,11 @@ async function api(req,env,url){
  let userId=null;if(b.user_id){const u=await a.clerk.users.getUser(String(b.user_id));need(emailOf(u)===email&&!u.banned&&!u.locked,'invalid');userId=u.id;}
  const existing=await env.DB.prepare('SELECT * FROM enrollments WHERE email=? OR user_id=?').bind(email,userId).first();need(!existing,'already_enrolled',409);
  await env.DB.prepare('INSERT INTO enrollments(email,user_id,starts_at,ends_at,created_at) VALUES(?,?,?,?,?)').bind(email,userId,start,start+days*DAY,now).run();return json({ok:true});}
+ if(path==='/api/cabinet/admin/edit-access'&&req.method==='POST'){
+ const b=await body(req);const email=String(b.email||'').trim().toLowerCase();const start=b.start,end=b.end;
+ need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&email.length<=254&&Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start>0&&end>start&&end<=253402300799,'invalid');
+ const result=await env.DB.prepare('UPDATE enrollments SET starts_at=?,ends_at=? WHERE email=? AND starts_at=? AND ends_at=?').bind(start,end,email,b.previous_start,b.previous_end).run();
+ need(result.meta?.changes===1,'access_changed',409);return json({ok:true});}
  if(path==='/api/cabinet/admin/revoke'&&req.method==='POST'){
  const b=await body(req);await env.DB.prepare('UPDATE enrollments SET revoked=? WHERE email=?').bind(b.revoked===false?0:1,String(b.email||'').trim().toLowerCase()).run();return json({ok:true});}
  if(path==='/api/cabinet/admin/invite'&&req.method==='POST'){

@@ -21,3 +21,5 @@
 .dy-cabinet .dy-inventory-card img,.dy-cabinet .dy-session-equipment img,.dy-cabinet .dy-equip-option img{display:block;width:100%;height:auto;max-height:none;aspect-ratio:auto;object-fit:contain;background:transparent;border-radius:8px;position:static;margin:0;flex:none}
 .dy-cabinet .dy-inventory-card strong,.dy-cabinet .dy-inventory-card small,.dy-cabinet .dy-session-equipment small{position:static;display:block;height:auto;max-height:none;overflow:visible;white-space:normal;margin:0;padding:2px 4px;line-height:1.35;color:#242B38}
 .dy-cabinet .dy-inventory-card small{color:#607C91}.dy-cabinet .dy-inventory{align-items:start;gap:14px 10px}.dy-cabinet .dy-session-equipment{align-items:start}.dy-bulk{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0 16px}.dy-bulk .dy-btn{width:auto;max-width:100%;white-space:normal;text-align:center}
+
+.dy-crm-actions .dy-btn+.dy-btn{margin-left:4px}.dy-access-editor{margin-top:12px}.dy-access-editor .dy-form .dy-row{flex-wrap:wrap}
