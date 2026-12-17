@@ -31,7 +31,7 @@ function openSession(id){studentTab='training';selected=id;render();requestAnima
 function releaseCalendar(container){const group=panel();group.classList.add('dy-rhythm');group.append(el('h3','',practiceWords[8]));const grid=el('div','dy-rhythm-grid');for(let w=1;w<=8;w++){grid.append(el('span','dy-rhythm-week',t[7]+' '+w));for(let d=0;d<5;d++){const l=model.lessons.find(x=>x.id===(w-1)*5+d+1);const state=l?.completed?'done':l?.available?'open':'locked';const c=el('button','dy-rhythm-dot '+state,l?.completed?'✓':String((w-1)*5+d+1));c.type='button';c.disabled=!l?.available;c.setAttribute('aria-label',`${ui[1]} ${l?.id||((w-1)*5+d+1)} · ${l?.completed?t[13]:l?.available?t[9]:l&&future(l)?practiceWords[1]+' '+shortDate(l.unlock):t[11]}`);c.title=c.getAttribute('aria-label');if(l?.available)c.onclick=()=>openSession(l.id);grid.append(c)}const rest=el('span','dy-rhythm-rest');rest.title=ui[19];rest.setAttribute('aria-label',ui[6]);rest.append(el('i'),el('i'));grid.append(rest)}const legend=el('div','dy-calendar-legend');cms.statuses.forEach((v,i)=>{const chip=el('span','dy-calendar-key');chip.append(el('i',['done','open','locked','rest'][i]),el('span','',v));legend.append(chip)});group.append(grid,legend);container.append(group)}
 
 let clerk,model,selected=null;const errors={invalid_video:({ua:'Встав коректне посилання YouTube або ID відео.',en:'Enter a valid YouTube link or video ID.',fr:'Saisissez un lien YouTube ou un identifiant valide.'}[lang]),login:t[1],verify_email:t[42],private_video_required:t[39],already_enrolled:t[40],invite_failed:t[41],stream_setup:t[43],locked:t[10],unpublished:t[11],setup:t[0]};
-async function api(path,body,publicCall=false){const h={};if(!publicCall){const token=await clerk.session?.getToken();if(!token)throw Error(t[1]);h.Authorization='Bearer '+token}if(body!==undefined)h['Content-Type']='application/json';const r=await fetch('/api/cabinet/'+path,{method:body===undefined?'GET':'POST',headers:h,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});let d;try{d=await r.json()}catch{throw Error(t[36])}if(!r.ok)throw Error(d.error==='drafts_changed'?bulkWords.changed:d.error==='access_changed'?accessWords[6]:errors[d.error]||t[36]);return d}
+async function api(path,body,publicCall=false){const h={};if(!publicCall){const token=await clerk.session?.getToken();if(!token)throw Error(t[1]);h.Authorization='Bearer '+token}if(body!==undefined)h['Content-Type']='application/json';const r=await fetch('/api/cabinet/'+path,{method:body===undefined?'GET':'POST',headers:h,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});let d;try{d=await r.json()}catch{throw Error(t[36])}if(!r.ok)throw Object.assign(Error(d.error==='drafts_changed'?bulkWords.changed:d.error==='access_changed'?accessWords[6]:errors[d.error]||t[36]),{code:d.error});return d}
 function loadScript(src,key){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';if(key)s.dataset.clerkPublishableKey=key;s.onload=ok;s.onerror=no;document.head.append(s)})}
 async function init(){try{const c=await api('config',undefined,true);if(!c.enabled){app.replaceChildren(panel());app.firstChild.append(el('p','',t[0]),contact());return}await loadScript(c.issuer+'/npm/@clerk/ui@1/dist/ui.browser.js');await loadScript(c.issuer+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',c.key);clerk=window.Clerk;if(!window.__internal_ClerkUICtor)throw new Error("Clerk UI bundle unavailable");await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});if(clerk.session){await refresh()}else {try{sessionStorage.removeItem(localeStateKey)}catch{}auth(location.hash.includes('sign-up')?'up':'in')}}catch(e){console.error("[Domenica cabinet] Initialization failed",e?.name||"Error",e?.code||"");app.replaceChildren(panel());app.firstChild.append(el('p','',t[36]),btn(t[45],()=>location.reload(),true),contact())}}
 function auth(mode){app.replaceChildren();const p=panel();p.classList.add('dy-auth');const nav=el('div','dy-row');const target=el('div','');target.id='dy-clerk';p.append(nav,target);app.append(p);const url=location.origin+location.pathname;nav.append(btn(t[1],()=>switchAuth('in')),btn(t[2],()=>switchAuth('up')));const options={routing:'hash',forceRedirectUrl:url,appearance:{variables:{colorPrimary:'#242B38',colorBackground:'#FFFFFF',colorText:'#242B38',borderRadius:'12px',fontFamily:'Manrope, Arial, sans-serif'}}};if(mode==='up')clerk.mountSignUp(target,options);else clerk.mountSignIn(target,options)}
@@ -129,13 +129,23 @@ const refundUI=({
  en:{actions:'Actions',refund:'Refund',check:'Check status',reason:'Refund reason',confirm:'Confirm full refund',notice:'Refund request',confirmed:'Refund confirmed',requested:'Request created',unknown:'Awaiting confirmation',processing:'Refund processing',declined:'Refund declined',help:'Do not repeat the refund. Check the status or contact WayForPay.',cancel:'Cancel',warning:'Funds will be returned to the original payment method. Access changes only once confirmed.',failed:'Refund eligibility could not be confirmed. Check the order in WayForPay and refresh.',portal:'Open WayForPay'},
  fr:{actions:'Actions',refund:'Rembourser',check:'Vérifier le statut',reason:'Motif du remboursement',confirm:'Confirmer le remboursement intégral',notice:'Demande de remboursement',confirmed:'Remboursement confirmé',requested:'Demande créée',unknown:'En attente de confirmation',processing:'Remboursement en cours',declined:'Remboursement refusé',help:'Ne répétez pas le remboursement. Vérifiez le statut ou contactez WayForPay.',cancel:'Annuler',warning:'Les fonds seront retournés au moyen de paiement initial. L’accès change uniquement après confirmation.',failed:'Impossible de confirmer la possibilité de rembourser. Vérifiez la commande dans WayForPay puis actualisez.',portal:'Ouvrir WayForPay'}
 })[lang];
+const refundDiag=({
+ ua:{button:'Перевірити платіж (без повернення)',pass:'Платіж перевірено',fail:'Перевірка не пройшла',eligible:'Можна ініціювати повернення',blocked:'Повернення наразі недоступне',noPayment:'Кошти не повертаються під час перевірки.'},
+ en:{button:'Check payment (no refund)',pass:'Payment verified',fail:'Check failed',eligible:'Refund can be initiated',blocked:'Refund unavailable',noPayment:'This check does not refund money.'},
+ fr:{button:'Vérifier le paiement (sans remboursement)',pass:'Paiement vérifié',fail:'Échec de la vérification',eligible:'Remboursement possible',blocked:'Remboursement indisponible',noPayment:'Cette vérification ne rembourse pas les fonds.'}
+})[lang];
+function diagnosticText(r){
+ if(r.diagnostic)return refundDiag.fail+' · '+r.diagnostic;
+ if(r.verified)return refundDiag.pass+' · '+r.provider_status+(r.reason_code?' · '+r.reason_code:'')+' · '+(r.eligible?refundDiag.eligible:refundDiag.blocked);
+ return refundUI[r.state]||refundUI.unknown;
+}
 function refundActions(o,reload){
  const box=el('div','dy-refund-actions'),state=o.refund_request_state;
  if(state){
   box.append(el('span','dy-sale-chip',refundUI[state]||refundUI.unknown));
   if(state!=='confirmed'){
    if(o.refund_reason_code)box.append(el('small','dy-muted',String(o.refund_reason_code)));
-   box.append(btn(refundUI.check,async()=>{const r=await api('admin/sales/refund/check',{order_reference:o.order_reference});notice(refundUI[r.state]||refundUI.unknown);await reload()}),el('small','dy-muted',refundUI.help));
+   box.append(btn(refundUI.check,async()=>{const r=await api('admin/sales/refund/check',{order_reference:o.order_reference});notice(diagnosticText(r),!!r.diagnostic);await reload()}),el('small','dy-muted',refundUI.help));
    const link=el('a','',refundUI.portal+' ↗');link.href='https://m.wayforpay.com/mportal/transaction/index';link.target='_blank';link.rel='noopener noreferrer';box.append(link);
   }
   return box;
@@ -149,11 +159,13 @@ function refundActions(o,reload){
   if(comment.value.trim().length<3){comment.setCustomValidity(refundUI.reason);comment.reportValidity();return}
   confirm.disabled=true;
   try{const r=await api('admin/sales/refund',{order_reference:o.order_reference,amount_minor:o.amount_minor,currency:o.currency,comment:comment.value.trim(),confirm:true});notice(refundUI[r.state]||refundUI.unknown);await reload()}
-  catch{notice(refundUI.failed,true);try{await reload()}catch{}}
+  catch(err){notice(refundUI.failed+(typeof err?.code==='string'&&err.code.startsWith('refund_')?' · '+err.code:''),true);try{await reload()}catch{}}
  },true);
  comment.oninput=()=>comment.setCustomValidity('');
  form.append(el('strong','',amount),el('small','dy-muted',o.email),el('small','dy-muted',refundUI.warning),label,confirm,btn(refundUI.cancel,()=>{form.hidden=true;toggle.hidden=false;comment.value='';comment.setCustomValidity('')}));
- box.append(toggle,form);return box;
+ const result=el('small','dy-muted');result.setAttribute('role','status');
+ const check=btn(refundDiag.button,async()=>{const r=await api('admin/sales/refund/check',{order_reference:o.order_reference});result.textContent=diagnosticText(r);notice(result.textContent,!!r.diagnostic)});
+ box.append(toggle,form,check,result);return box;
 }
 function saleStatus(o){
  if(['revoke','rollback'].includes(o.refund_action))return saleUI.status[4];

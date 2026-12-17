@@ -54,7 +54,7 @@ async function resolveRefund(e,ref,actor,auto=false){
 const canRepurchase=`r.revoked=1 AND r.email=o.email AND r.user_id=o.user_id AND EXISTS(SELECT 1 FROM sales_refund_decisions rd JOIN sales_access_grants rg USING(order_reference) WHERE rd.email=r.email AND rd.action='revoke' AND rd.reopen_allowed=1 AND rg.user_id=r.user_id AND rg.new_starts_at=r.starts_at AND rg.new_ends_at=r.ends_at)`;
 async function refundableEnrollment(e,a,r){if(!r?.revoked||r.email!==a.email||r.user_id!==a.id)return false;return !!await q(e,`SELECT 1 FROM sales_refund_decisions d JOIN sales_access_grants g USING(order_reference) WHERE d.email=? AND d.action='revoke' AND d.reopen_allowed=1 AND g.user_id=? AND g.new_starts_at=? AND g.new_ends_at=?`,r.email,a.id,r.starts_at,r.ends_at).first();}
 export async function callback(e,req){
- need(e.DB&&e.WAYFORPAY_MERCHANT_ACCOUNT&&e.WAYFORPAY_SECRET_KEY,'setup',503);need(req.method==='POST','method',405);const raw=await req.text();need(raw.length<=32000);let b;try{b=JSON.parse(raw)}catch{fail('invalid')};need(b&&typeof b==='object'&&b.merchantAccount===e.WAYFORPAY_MERCHANT_ACCOUNT&&typeof b.orderReference==='string'&&/^dy-[a-f0-9-]{36}$/.test(b.orderReference),'invalid',403);const s=sign(e.WAYFORPAY_SECRET_KEY,[b.merchantAccount,b.orderReference,b.amount,b.currency,b.authCode,b.cardPan,b.transactionStatus,b.reasonCode]);need(matches(b.merchantSignature,s),'invalid_signature',403);const ref=b.orderReference,ts=now(),amount=minorAmount(b.amount),status=canonicalStatus(b.transactionStatus);need(amount>=0&&status.length<=40&&status.length>0&&typeof b.currency==='string'&&b.currency.length<=3);const o=await q(e,'SELECT * FROM sales_orders WHERE order_reference=?',ref).first();need(o,'not_found',404);
+ need(e.DB&&e.WAYFORPAY_MERCHANT_ACCOUNT&&e.WAYFORPAY_SECRET_KEY,'setup',503);need(req.method==='POST','method',405);const raw=await req.text();need(raw.length<=32000);let b;try{b=JSON.parse(raw)}catch{fail('invalid')};need(b&&typeof b==='object'&&b.merchantAccount===e.WAYFORPAY_MERCHANT_ACCOUNT&&typeof b.orderReference==='string'&&/^dy-[a-f0-9-]{36}$/.test(b.orderReference),'invalid',403);const s=paymentSignature(e,b);need(s,'invalid_signature',403);const ref=b.orderReference,ts=now(),amount=minorAmount(b.amount),status=canonicalStatus(b.transactionStatus);need(amount>=0&&status.length<=40&&status.length>0&&typeof b.currency==='string'&&b.currency.length<=3);const o=await q(e,'SELECT * FROM sales_orders WHERE order_reference=?',ref).first();need(o,'not_found',404);
  const valid=amount===o.amount_minor&&b.currency===o.currency;const approved=status==='Approved'&&String(b.reasonCode)==='1100'&&valid;const event=q(e,'INSERT OR IGNORE INTO sales_payment_events(event_key,order_reference,transaction_status,amount_minor,currency,reason_code,received_at,processed_at) VALUES(?,?,?,?,?,?,?,?)',s,ref,status,amount,b.currency,String(b.reasonCode??'').slice(0,30),ts,ts);
  if(!approved){const review=!valid||status==='Approved'||['Refunded','Voided','Chargeback','RefundInProcessing','RefundedPartially'].includes(status);await e.DB.batch([event,...(['Refunded','Voided'].includes(status)&&valid?[q(e,`DELETE FROM sales_refund_decisions WHERE order_reference=? AND action='keep' AND EXISTS(SELECT 1 FROM sales_orders o WHERE o.order_reference=? AND COALESCE(o.provider_status,'') NOT IN ('Refunded','Voided'))`,ref,ref)]:[]),q(e,`UPDATE sales_orders SET provider_status=?,updated_at=?,status=CASE WHEN ? THEN 'review' WHEN paid_at IS NOT NULL OR status='review' THEN status WHEN ?='Declined' THEN 'declined' ELSE status END WHERE order_reference=? AND NOT EXISTS(SELECT 1 FROM sales_refund_decisions d WHERE d.order_reference=sales_orders.order_reference) AND (provider_status IS NULL OR provider_status NOT IN ('Refunded','Voided') OR ? IN ('Refunded','Voided'))`,status,ts,review?1:0,status,ref,status)]);if(['Refunded','Voided'].includes(status)&&valid){await resolveRefund(e,ref,'automatic',true);await refundState(e,ref,'confirmed',status,b.reasonCode);}else if(valid&&status==='RefundInProcessing'){await refundState(e,ref,'processing',status,b.reasonCode);}}
  else {const stm=[event,
@@ -76,18 +76,41 @@ function canonicalStatus(value){
  const raw=String(value||'');
  return ['Approved','Declined','Refunded','Voided','Chargeback','RefundInProcessing','RefundedPartially','Pending','InProcessing','WaitingAuthComplete','Expired'].find(x=>x.toLowerCase()===raw.toLowerCase())||raw;
 }
-async function providerCall(payload){
- const res=await fetch(WFP_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),redirect:'error',signal:AbortSignal.timeout(12000)});
- if(!res.ok)throw Error('provider_http');
- const data=await res.json();if(!data||typeof data!=='object'||Array.isArray(data))throw Error('provider_response');return data;
+// A CHECK_STATUS response is verified before it can affect access or initiate a refund.
+function paymentSignature(e,b){
+ const fields=[b.merchantAccount,b.orderReference,b.amount,b.currency,b.authCode,b.cardPan,b.transactionStatus,b.reasonCode];
+ const values=[b.amount],minor=minorAmount(b.amount);
+ // JSON may remove trailing decimal zeroes; only equivalent monetary representations are accepted.
+ if(minor>=0){values.push((minor/100).toFixed(2),String(minor/100));}
+ for(const amount of new Set(values)){const sig=sign(e.WAYFORPAY_SECRET_KEY,fields.map((v,i)=>i===2?amount:v));if(matches(b.merchantSignature,sig))return sig;}
+ return null;
 }
+async function providerCall(payload){
+ let res;try{res=await fetch(WFP_API,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),redirect:'error',signal:AbortSignal.timeout(12000)});}catch(err){fail(err?.name==='TimeoutError'||err?.name==='AbortError'?'refund_check_timeout':'refund_check_network',409)}
+ if(!res.ok)fail('refund_check_http_'+res.status,409);
+ let data;try{data=await res.json()}catch{fail('refund_check_json',409)}
+ if(!data||typeof data!=='object'||Array.isArray(data))fail('refund_check_json',409);
+ return data;
+}
+const providerReason=b=>/^\d{3,5}$/.test(String(b?.reasonCode??''))?String(b.reasonCode):null;
 async function checkedStatus(e,o){
  const merchantAccount=e.WAYFORPAY_MERCHANT_ACCOUNT,orderReference=o.order_reference;
  const b=await providerCall({transactionType:'CHECK_STATUS',merchantAccount,orderReference,merchantSignature:sign(e.WAYFORPAY_SECRET_KEY,[merchantAccount,orderReference]),apiVersion:1});
- need(b.merchantAccount===merchantAccount&&b.orderReference===orderReference&&b.currency===o.currency&&minorAmount(b.amount)===o.amount_minor,'refund_check_failed',409);
- const sig=sign(e.WAYFORPAY_SECRET_KEY,[b.merchantAccount,b.orderReference,b.amount,b.currency,b.authCode,b.cardPan,b.transactionStatus,b.reasonCode]);
- need(matches(b.merchantSignature,sig),'refund_check_failed',409);
+ const code=providerReason(b),suffix=code?'_'+code:'';
+ if(b.merchantAccount==null||b.orderReference==null||b.amount==null||b.currency==null)fail('refund_check_fields'+suffix,409);
+ need(b.merchantAccount===merchantAccount,'refund_check_merchant'+suffix,409);
+ need(b.orderReference===orderReference,'refund_check_reference'+suffix,409);
+ need(b.currency===o.currency,'refund_check_currency'+suffix,409);
+ need(minorAmount(b.amount)===o.amount_minor,'refund_check_amount'+suffix,409);
+ need(typeof b.merchantSignature==='string'&&b.merchantSignature.length>0,'refund_check_signature_missing'+suffix,409);
+ need(paymentSignature(e,b),'refund_check_signature_invalid'+suffix,409);
+ need(typeof b.transactionStatus==='string'&&b.transactionStatus.length>0,'refund_check_status_missing'+suffix,409);
  return b;
+}
+function diagnosticError(err){return /^refund_check_(?:timeout|network|json|http_[1-5]\d{2}|(?:fields|merchant|reference|currency|amount|signature_missing|signature_invalid|status_missing)(?:_\d{3,5})?)$/.test(err?.code||'')?err.code:'refund_check_failed'}
+function statusDiagnostic(b,o){
+ const status=canonicalStatus(b.transactionStatus),reason=providerReason(b),refundMinor=b.refundAmount==null?null:minorAmount(b.refundAmount);
+ return {ok:true,verified:true,provider_status:['Approved','Declined','Refunded','Voided','Chargeback','RefundInProcessing','RefundedPartially','Pending','InProcessing','WaitingAuthComplete','Expired'].includes(status)?status:'Other',reason_code:reason,eligible:status==='Approved'&&reason==='1100'&&(refundMinor===null||refundMinor===0)&&o.status==='paid'&&o.provider_status==='Approved'};
 }
 async function refundState(e,ref,state,status=null,reason=null){
  await q(e,"UPDATE sales_refund_requests SET state=?,provider_status=?,reason_code=?,updated_at=? WHERE order_reference=? AND state<>'confirmed'",state,status,reason==null?null:String(reason).slice(0,30),now(),ref).run();
@@ -110,16 +133,16 @@ async function adminRefund(e,b,actor,checkOnly){
  const o=await q(e,'SELECT * FROM sales_orders WHERE order_reference=?',ref).first();need(o&&o.paid_at&&o.amount_minor>0,'not_found',404);
  let existing=await q(e,'SELECT * FROM sales_refund_requests WHERE order_reference=?',ref).first();
  if(checkOnly){
-  need(existing,'not_found',404);
+  if(!existing){try{return statusDiagnostic(await checkedStatus(e,o),o)}catch(err){return {ok:false,diagnostic:diagnosticError(err)}}}
   if(existing.state!=='confirmed'){
-   try{const status=await checkedStatus(e,o);await reconcileRefund(e,o,status);}catch{/* An uncertain check must never trigger another refund. */}
+   try{const status=await checkedStatus(e,o);await reconcileRefund(e,o,status);}catch(err){return {ok:false,state:existing.state,diagnostic:diagnosticError(err)};}
   }
   return {ok:true,state:(await q(e,'SELECT state FROM sales_refund_requests WHERE order_reference=?',ref).first()).state};
  }
  need(!existing&&o.status==='paid'&&o.provider_status==='Approved','refund_unavailable',409);
  const comment=String(b.comment||'').trim();
  need(b.confirm===true&&Number.isInteger(b.amount_minor)&&b.amount_minor===o.amount_minor&&b.currency===o.currency&&comment.length>=3&&comment.length<=250,'refund_confirmation',400);
- let pre;try{pre=await checkedStatus(e,o)}catch{fail('refund_check_failed',409)}
+ let pre;try{pre=await checkedStatus(e,o)}catch(err){fail(diagnosticError(err),409)}
  const before=canonicalStatus(pre.transactionStatus);
  if(before!=='Approved'||String(pre.reasonCode)!=='1100'||(pre.refundAmount!=null&&minorAmount(pre.refundAmount)!==0)){
   await reconcileRefund(e,o,pre);fail('refund_unavailable',409);
