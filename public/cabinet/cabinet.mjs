@@ -120,4 +120,60 @@ async function loadEmailStudio(target,adminTarget){
 const salesMoney=(v,c)=>new Intl.NumberFormat(lang==='ua'?'uk-UA':lang,{style:'currency',currency:c}).format(v/100);
 function orderRows(orders,admin=false){const wrap=el('div','dy-crm-scroll'),table=el('table','dy-crm-table'),head=el('thead'),r=el('tr');for(const label of [salesWords[16],...(admin?[t[22]]:[]),salesWords[18],salesWords[17],salesWords[19]])r.append(el('th','',label));head.append(r);table.append(head);const tbody=el('tbody');for(const o of orders){const row=el('tr');row.append(el('td','',o.product_title+' · '+o.order_reference));if(admin)row.append(el('td','',o.email));row.append(el('td','',salesMoney(o.amount_minor,o.currency)),el('td','',o.status+(admin&&o.provider_status?' · '+o.provider_status:'')+(admin&&o.grant_status?' · '+o.grant_status:'')),el('td','',date(o.created_at)));tbody.append(row)}table.append(tbody);wrap.append(table);wrap.style.overflowX='auto';return wrap}
 async function loadSalesStudio(target,adminTarget){const d=await api('admin/sales');if(!target.isConnected)return;const p=panel();p.append(el('h3','',salesWords[1]),el('p','dy-muted',d.enabled?salesWords[4]:d.testMode?({ua:'Тестовий доступ лише для обраної адреси',en:'Checkout limited to designated test email',fr:'Paiement limité à l’adresse de test'})[lang]:salesWords[3]));for(const product of d.products){const f=el('form','dy-form');f.append(el('h4','',product['title_'+lang]));const price=field(f,salesWords[5],'price','number',(product.price_minor/100).toFixed(2));price.min='0';price.step='0.01';price.required=true;const lab=el('label','',salesWords[6]),sel=el('select');sel.name='currency';for(const val of ['EUR','UAH']){const o=el('option','',val);o.value=val;sel.append(o)}sel.value=product.currency;lab.append(sel);f.append(lab);const days=field(f,salesWords[7],'days','number',product.access_days);days.min=product.product_type==='course'?'56':'1';days.max='365';days.required=true;const active=el('input');active.type='checkbox';active.name='active';active.checked=!!product.active;const al=el('label','',salesWords[8]);al.append(active);f.append(al);submit(f,t[25],async b=>{await api('admin/sales/save',{id:product.id,price_minor:Math.round(Number(b.price)*100),currency:b.currency,access_days:Number(b.days),active:active.checked});await loadAdmin(adminTarget)});p.append(f)}target.append(p);const h=panel();h.append(el('h3','',salesWords[2]));const stats=el('div','dy-studio-stats');const labels=({ua:['Підтверджені оплати за місяць (UTC)','Курсів продано','Продовжень','На ручній перевірці'],en:['Confirmed payments this month (UTC)','Courses sold','Extensions','Manual review'],fr:['Paiements confirmés du mois (UTC)','Cours vendus','Prolongations','À vérifier']}[lang]);for(const [i,v] of [salesMoney(d.summary.confirmed_minor,'UAH'),d.summary.courses,d.summary.extensions,d.summary.review].entries()){const card=panel();card.append(el('strong','dy-stat',String(v)),el('p','',labels[i]));stats.append(card)}target.prepend(stats);const search=el('input');search.type='search';search.placeholder=t[22];const holder=el('div');const draw=()=>{const rows=d.orders.filter(o=>o.email.toLowerCase().includes(search.value.trim().toLowerCase()));holder.replaceChildren(rows.length?orderRows(rows,true):el('p','dy-muted',salesWords[13]))};search.oninput=draw;h.append(search,btn(salesWords[22],()=>{const cols=['order_reference','email','product_title','original_price_minor','original_currency','exchange_rate','exchange_rate_date','amount_minor','currency','status','grant_status','created_at','paid_at'];const esc=v=>'"'+String(v??'').replace(/^[=+@\-\t\r\n]/,"'$&").replaceAll('"','""')+'"';const csv='\ufeff'+[cols.join(','),...d.orders.filter(o=>o.email.toLowerCase().includes(search.value.trim().toLowerCase())).map(o=>cols.map(k=>esc(o[k])).join(','))].join('\r\n');const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=el('a');a.href=u;a.download='domenica-sales.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}),holder);target.append(h);draw()}
-async function loadStudentSales(target){const [p,o]=await Promise.all([api('sales/products?lang='+lang),api('sales/orders')]);if(!target.isConnected)return;if(p.products.length){const box=el('div','dy-panel');box.append(el('h3','',salesWords[20]),el('p','dy-muted',salesWords[14]));for(const product of p.products){box.append(el('p','',product.title+' · '+salesMoney(product.price_minor,product.currency)+' · '+product.access_days+' '+salesWords[7]),btn(salesWords[9],async()=>{const data=await api('sales/checkout?lang='+lang,{id:product.id});if(!window.confirm(salesWords[10]+': '+salesMoney(data.amount_minor,'UAH')+'\n'+salesWords[11]))return;const f=el('form');f.method='POST';f.action='https://secure.wayforpay.com/pay';f.acceptCharset='UTF-8';for(const [k,v] of Object.entries(data.fields)){const i=el('input');i.type='hidden';i.name=k;i.value=v;f.append(i)}document.body.append(f);f.submit()},true))}target.append(box)}if(o.orders.length){const d=el('details');d.append(el('summary','',salesWords[12]),el('p','dy-muted',salesWords[15]),orderRows(o.orders));target.append(d)}}
+const paymentCopy=({
+ ua:{preparing:'Готуємо оплату…',continue:'Перейти до WayForPay ↗',redirecting:'Відкриваємо захищену сторінку оплати…',retry:'Якщо сторінка оплати не відкрилася, спочатку перевір історію замовлень. Якщо оплати не було, можна повторити перехід для цього замовлення.',expired:'Час дії замовлення минув. Перевір історію замовлень та онови сторінку, щоб почати знову.'},
+ en:{preparing:'Preparing payment…',continue:'Continue to WayForPay ↗',redirecting:'Opening the secure payment page…',retry:'If the payment page did not open, check your order history first. If you have not paid, you may retry the same order.',expired:'This order has expired. Check your order history and refresh to start again.'},
+ fr:{preparing:'Préparation du paiement…',continue:'Accéder à WayForPay ↗',redirecting:'Ouverture de la page de paiement sécurisée…',retry:'Si la page ne s’ouvre pas, vérifiez d’abord vos commandes. Si vous n’avez pas payé, vous pouvez réessayer avec la même commande.',expired:'La commande a expiré. Vérifiez vos commandes et actualisez la page pour recommencer.'}
+})[lang];
+
+function paymentCard(product){
+ const card=el('div');
+ const description=el('p','',product.title+' · '+salesMoney(product.price_minor,product.currency)+' · '+product.access_days+' '+salesWords[7]);
+ const action=el('div');
+ const prepare=btn(salesWords[9],async()=>{
+  prepare.textContent=paymentCopy.preparing;
+  try{
+   const data=await api('sales/checkout?lang='+lang,{id:product.id});
+   if(!action.isConnected)return;
+   if(!data.fields?.merchantSignature||!data.fields?.orderReference||!Number.isSafeInteger(data.amount_minor)||data.amount_minor<=0)throw Error(t[36]);
+   const form=el('form');
+   form.method='POST';
+   form.action='https://secure.wayforpay.com/pay';
+   form.target='_self';
+   form.enctype='application/x-www-form-urlencoded';
+   form.acceptCharset='UTF-8';
+   for(const [name,value] of Object.entries(data.fields)){
+    const input=el('input');input.type='hidden';input.name=name;input.value=String(value);form.append(input);
+   }
+   const amount=el('p','',salesWords[10]+': '+salesMoney(data.amount_minor,'UAH'));
+   const pay=el('button','dy-btn primary',paymentCopy.continue);pay.type='submit';
+   const feedback=el('p','dy-muted','');feedback.setAttribute('role','status');
+   const expires=Number(data.fields.orderDate)*1000+Number(data.fields.orderTimeout||900)*1000;
+   let submitted=false;
+   form.addEventListener('submit',event=>{
+    if(Number.isFinite(expires)&&Date.now()>=expires){event.preventDefault();pay.disabled=true;feedback.textContent=paymentCopy.expired;return}
+    if(submitted){event.preventDefault();return}
+    submitted=true;pay.disabled=true;feedback.textContent=paymentCopy.redirecting;
+    // Do not prevent the native form POST. If navigation fails, retry the same reference.
+    setTimeout(()=>{if(form.isConnected){submitted=false;pay.disabled=false;feedback.textContent=paymentCopy.retry}},10000);
+   });
+   form.append(amount,pay,feedback);
+   action.replaceChildren(form);
+   pay.focus({preventScroll:true});
+  }finally{prepare.textContent=salesWords[9]}
+ },true);
+ action.append(prepare);card.append(description,action);return card;
+}
+async function loadStudentSales(target){
+ const [p,o]=await Promise.all([api('sales/products?lang='+lang),api('sales/orders')]);
+ if(!target.isConnected)return;
+ if(p.products.length){
+  const box=el('div','dy-panel');
+  box.append(el('h3','',salesWords[20]),el('p','dy-muted',salesWords[14]));
+  for(const product of p.products)box.append(paymentCard(product));
+  target.append(box);
+ }
+ if(o.orders.length){
+  const d=el('details');d.append(el('summary','',salesWords[12]),el('p','dy-muted',salesWords[15]),orderRows(o.orders));target.append(d);
+ }
+}
