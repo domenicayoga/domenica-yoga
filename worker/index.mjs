@@ -1,4 +1,4 @@
-import {salesAdmin,salesProducts,checkout,myOrders,callback} from './sales.mjs';
+import {salesAdmin,salesProducts,publicCourseOffers,checkout,myOrders,callback} from './sales.mjs';
 import {rememberLanguage,enqueue,completeEvent,tick,emailAdmin} from './email.mjs';
 import {ensureStudioTables,importStudio} from './studio.mjs';
 import { createClerkClient, verifyToken } from '@clerk/backend';
@@ -47,6 +47,7 @@ async function validateLesson(env,b,publish){
 async function api(req,env,url){
  const path=url.pathname.replace(/\/$/,'');
  need(url.origin===ORIGIN,'invalid_origin',403);
+ if(path==='/api/cabinet/sales/catalog'&&req.method==='GET')return json(enabled(env)?await publicCourseOffers(env,langOf(url.searchParams.get('lang'))):{products:[]});
  if(path==='/api/cabinet/config'&&req.method==='GET')return json({enabled:!!enabled(env),...(enabled(env)?{key:env.CLERK_PUBLISHABLE_KEY,issuer:clerkIssuer(env.CLERK_PUBLISHABLE_KEY)}:{})});
  if(/^\/api\/cabinet\/sales\/return\/(ua|en|fr)$/.test(path)&&['GET','POST'].includes(req.method))return Response.redirect(ORIGIN+'/'+path.split('/').pop()+'/account/',303);
  if(path==='/api/cabinet/sales/callback')return json(await callback(env,req));

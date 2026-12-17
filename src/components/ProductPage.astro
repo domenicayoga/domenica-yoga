@@ -7,7 +7,15 @@ import type { Lang } from '../data/locales';
 import { products, type ProductKey } from '../data/products';
 import { pathForPage, groupAlternates, individualAlternates, courseAlternates, socialsFor } from '../data/site';
 const { lang, product } = Astro.props as { lang: Lang; product: ProductKey };
-const p = products[lang][product];
+const source = products[lang][product];
+const isCourse = product === 'course';
+const sale = {
+ ua:{name:'Здорове тіло. Етап 1',description:'8-тижневий курс у записі: близько 40 практик, поступова прогресія та індивідуальний зворотний зв’язок за запитом.',account:'Перейти до кабінету',buy:'Придбати курс',pricing:'Тарифи та доступ',unavailable:'Онлайн-продаж ще не відкрито. Актуальні пропозиції з’являться тут.',access:'За тарифом',accessInfo:'Термін доступу залежить від обраного тарифу.',firstTitle:'Стартуй у зручний момент',firstText:'Після оплати та підтвердження платежу курс відкриється в особистому кабінеті.',faqTitle:'Питання про курс',faqStart:'Коли можна починати?',faqAnswer:'Після відкриття продажів і підтвердження оплати можеш почати у зручний час.',ctaTitle:'Готова почати?',ctaText:'Увійди або створи кабінет, щоб переглянути доступні тарифи. Якщо маєш питання, напиши мені.'},
+ en:{name:'Healthy body. Stage 1',description:'An 8-week recorded course with around 40 practices, structured progression and individual feedback on request.',account:'Go to my account',buy:'Buy the course',pricing:'Prices and access',unavailable:'Online sales are not open yet. Available offers will appear here.',access:'By offer',accessInfo:'Access duration depends on the selected offer.',firstTitle:'Start when it suits you',firstText:'After payment is confirmed, the course opens in your account.',faqTitle:'Course questions',faqStart:'When can I start?',faqAnswer:'Once sales open and your payment is confirmed, start whenever it suits you.',ctaTitle:'Ready to start?',ctaText:'Sign in or create your account to view available offers. Contact me if you have a question.'},
+ fr:{name:'Corps en santé. Étape 1',description:'Un programme enregistré de 8 semaines, avec environ 40 pratiques, une progression structurée et des retours individuels sur demande.',account:'Accéder à mon espace',buy:'Acheter le programme',pricing:'Tarifs et accès',unavailable:'La vente en ligne n’est pas encore ouverte. Les offres disponibles apparaîtront ici.',access:'Selon le tarif',accessInfo:'La durée d’accès dépend du tarif choisi.',firstTitle:'Commencez quand vous voulez',firstText:'Après confirmation du paiement, le programme s’ouvre dans votre espace.',faqTitle:'Questions sur le programme',faqStart:'Quand pourrai-je commencer ?',faqAnswer:'Après l’ouverture des ventes et la confirmation de votre paiement, commencez quand vous le souhaitez.',ctaTitle:'Prête à commencer ?',ctaText:'Connectez-vous ou créez votre espace pour consulter les offres disponibles. Écrivez-moi si vous avez une question.'}
+}[lang];
+const p = isCourse ? {...source, eyebrow:sale.name, description:sale.description, badge:null, priceNote:sale.accessInfo, facts:source.facts.map(([k,v],i)=>[k,i===3?sale.access:v] as [string,string]), includes:source.includes.map((v,i)=>i===3?sale.accessInfo:v), processTitle:lang==='ua'?'Як це працює':lang==='fr'?'Comment ça marche':'How it works', process:source.process.map((v,i)=>i===0?[sale.firstTitle,sale.firstText] as [string,string]:v), pricingTitle:sale.pricing, faqTitle:sale.faqTitle, faq:source.faq.map((v,i)=>i===0?[sale.faqStart,sale.faqAnswer] as [string,string]:v), ctaTitle:sale.ctaTitle, ctaText:sale.ctaText} : source;
+const accountPath = `/${lang}/account/`;
 const socials = socialsFor(lang);
 const alternates = product === 'group' ? groupAlternates : product === 'individual' ? individualAlternates : courseAlternates;
 const waitlistMessages = { en:'Hi Domenica! I would like to join the waitlist for the 8-week course.', fr:'Bonjour Domenica ! Je souhaite rejoindre la liste d’attente du programme de 8 semaines.', ua:'Хочу в лист очікування на 8-тижневий курс.' };
@@ -21,7 +29,7 @@ const euroPaymentNote = {
   fr: 'Les prix affichés en euros sont débités en hryvnias ukrainiennes (UAH), selon l’équivalent au moment du paiement. Votre banque ou votre prestataire de paiement peut appliquer son propre taux ou ses propres frais.',
   ua: 'Ціни, зазначені в євро, оплачуються в гривні за еквівалентом на момент оплати. Банк або платіжний сервіс може застосовувати власний курс чи комісію.'
 }[lang];
-const showEuroPaymentNote = p.price.includes('€') || p.plans.some((plan) => plan.price.includes('€'));
+const showEuroPaymentNote = !isCourse && (p.price.includes('€') || p.plans.some((plan) => plan.price.includes('€')));
 const currency = product === 'group' && lang === 'ua' ? 'UAH' : 'EUR';
 const numericPrice = product === 'group' ? (lang === 'ua' ? '1500' : '50') : product === 'individual' ? '40' : '49';
 const serviceSchema = {
@@ -30,13 +38,13 @@ const serviceSchema = {
   serviceType,
   provider:{'@id':'https://domenicayoga.com/#domenica'},
   areaServed:'Online',
-  offers:{'@type':'Offer',price:numericPrice,priceCurrency:currency,url:`https://domenicayoga.com${canonicalPath}`}
+  ...(!isCourse?{offers:{'@type':'Offer',price:numericPrice,priceCurrency:currency,url:`https://domenicayoga.com${canonicalPath}`}}:{})
 };
 const alt = lang === 'fr' ? 'Domenica en pratique de yoga au bord de l’océan Atlantique' : lang === 'ua' ? 'Доменіка практикує йогу біля Атлантичного океану' : 'Domenica practicing yoga by the Atlantic Ocean';
 ---
 <BaseLayout lang={lang} title={p.title} description={p.description} canonicalPath={canonicalPath} alternatePaths={alternates} ogImage="/assets/og-domenica-v04.jpg" extraSchema={serviceSchema}>
   <SiteHeader lang={lang} active={product} />
-  <main class="product-page">
+  <main class="product-page" data-course-sales={isCourse?lang:undefined}>
     <section class="product-hero">
       <div class="shell product-hero-grid">
         <div class="product-hero-copy">
@@ -44,9 +52,9 @@ const alt = lang === 'fr' ? 'Domenica en pratique de yoga au bord de l’océan 
           {p.badge && <div class="product-badge">{p.badge}</div>}
           <h1>{p.hero}</h1>
           <p class="lead">{p.lead}</p>
-          <div class="product-price-line"><strong>{p.price}</strong><span>{p.priceNote}</span></div>
+          <div class="product-price-line"><strong data-course-price={isCourse?true:undefined}>{isCourse?sale.pricing:p.price}</strong><span>{p.priceNote}</span></div>
           {showEuroPaymentNote && <p class="pricing-disclaimer inline">{euroPaymentNote}</p>}
-          <div class="actions"><a class="btn primary" href={primaryHref} target="_blank" rel="noopener">{p.ctaPrimary} ↗</a><a class="btn" href="#details">{lang==='fr'?'Voir les détails':lang==='ua'?'Подивитися деталі':'See details'}</a></div>
+          <div class="actions">{isCourse?<a class="btn primary" data-course-buy="" href={accountPath}>{sale.account}</a>:<a class="btn primary" href={primaryHref} target="_blank" rel="noopener">{p.ctaPrimary} ↗</a>}<a class="btn" href="#details">{lang==='fr'?'Voir les détails':lang==='ua'?'Подивитися деталі':'See details'}</a></div>
         </div>
         <div class="product-hero-image"><img src={p.heroImage} alt={alt} /></div>
       </div>
@@ -67,11 +75,12 @@ const alt = lang === 'fr' ? 'Domenica en pratique de yoga au bord de l’océan 
 
     <section class="product-process"><div class="shell"><div class="eyebrow">Process</div><h2>{p.processTitle}</h2><div class="steps">{p.process.map(([title,text],i)=><div class="step"><div class="num">0{i+1}</div><h3>{title}</h3><p>{text}</p></div>)}</div></div></section>
 
-    <section class="pricing-section"><div class="shell"><div class="eyebrow">Pricing</div><h2>{p.pricingTitle}</h2><div class:list={["pricing-grid", p.plans.length===1 && "single"]}>{p.plans.map(plan=><article class="price-card"><h3>{plan.name}</h3><div class="big-price">{plan.price}</div><p>{plan.note}</p><a class="btn primary" href={primaryHref} target="_blank" rel="noopener">{p.ctaPrimary}</a></article>)}</div></div></section>
+    <section class="pricing-section"><div class="shell"><div class="eyebrow">Pricing</div><h2>{p.pricingTitle}</h2>{isCourse?<><div class="pricing-grid single" data-course-offers=""><article class="price-card"><p>{sale.unavailable}</p><a class="btn primary" href={accountPath}>{sale.account}</a></article></div><p class="pricing-disclaimer" data-course-eur="" hidden>{euroPaymentNote}</p></>:<div class:list={["pricing-grid", p.plans.length===1 && "single"]}>{p.plans.map(plan=><article class="price-card"><h3>{plan.name}</h3><div class="big-price">{plan.price}</div><p>{plan.note}</p><a class="btn primary" href={primaryHref} target="_blank" rel="noopener">{p.ctaPrimary}</a></article>)}</div>}</div></section>
 
     <section class="faq-section"><div class="shell faq-grid"><div><div class="eyebrow">FAQ</div><h2>{p.faqTitle}</h2><p class="fine-note">{p.note}</p></div><div class="faq-list">{p.faq.map(([q,a])=><details><summary>{q}</summary><p>{a}</p></details>)}</div></div></section>
 
-    <section class="product-cta"><div class="shell"><h2>{p.ctaTitle}</h2><p>{p.ctaText}</p><div class="actions"><a class="btn light" href={primaryHref} target="_blank" rel="noopener">{p.ctaPrimary} ↗</a><a class="btn light" href={secondaryHref} target="_blank" rel="noopener">{p.ctaSecondary} ↗</a></div></div></section>
+    <section class="product-cta"><div class="shell"><h2>{p.ctaTitle}</h2><p>{p.ctaText}</p><div class="actions">{isCourse?<a class="btn light" data-course-buy="" href={accountPath}>{sale.account}</a>:<a class="btn light" href={primaryHref} target="_blank" rel="noopener">{p.ctaPrimary} ↗</a>}<a class="btn light" href={secondaryHref} target="_blank" rel="noopener">{p.ctaSecondary} ↗</a></div></div></section>
   </main>
   <SiteFooter lang={lang} />
+  {isCourse && <script is:inline type="module" src="/cabinet/public-course.mjs?v=167"></script>}
 </BaseLayout>
