@@ -85,12 +85,28 @@ function paymentSignature(e,b){
  for(const amount of new Set(values)){const sig=sign(e.WAYFORPAY_SECRET_KEY,fields.map((v,i)=>i===2?amount:v));if(matches(b.merchantSignature,sig))return sig;}
  return null;
 }
+function networkDiagnostic(err,signal){
+ if(signal.aborted||err?.name==='TimeoutError'||err?.name==='AbortError')return 'refund_check_timeout';
+ const message=String(err?.message||'').toLowerCase();
+ if(/redirect|unsupported|not implemented|invalid.*option/.test(message))return 'refund_check_runtime';
+ if(/dns|enotfound|eai_again|name resolution/.test(message))return 'refund_check_dns';
+ if(/tls|ssl|certificate/.test(message))return 'refund_check_tls';
+ if(/connection|econnreset|econnrefused|socket/.test(message))return 'refund_check_connection';
+ return 'refund_check_network';
+}
 async function providerCall(payload){
- let res;try{res=await fetch(WFP_API,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),redirect:'error',signal:AbortSignal.timeout(12000)});}catch(err){fail(err?.name==='TimeoutError'||err?.name==='AbortError'?'refund_check_timeout':'refund_check_network',409)}
- if(!res.ok)fail('refund_check_http_'+res.status,409);
- let data;try{data=await res.json()}catch{fail('refund_check_json',409)}
- if(!data||typeof data!=='object'||Array.isArray(data))fail('refund_check_json',409);
- return data;
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),12000);
+ try{
+  // Workers on older compatibility dates do not support redirect:'error'.
+  // Manual redirect handling never forwards signed payment requests.
+  let res;try{res=await fetch(WFP_API,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),redirect:'manual',signal:controller.signal});}catch(err){fail(networkDiagnostic(err,controller.signal),409)}
+  if(res.status>=300&&res.status<400)fail('refund_check_http_'+res.status,409);
+  if(!res.ok)fail('refund_check_http_'+res.status,409);
+  let data;try{data=await res.json()}catch{fail(controller.signal.aborted?'refund_check_timeout':'refund_check_json',409)}
+  if(!data||typeof data!=='object'||Array.isArray(data))fail('refund_check_json',409);
+  return data;
+ }finally{clearTimeout(timer)}
 }
 const providerReason=b=>/^\d{3,5}$/.test(String(b?.reasonCode??''))?String(b.reasonCode):null;
 async function checkedStatus(e,o){
@@ -107,7 +123,7 @@ async function checkedStatus(e,o){
  need(typeof b.transactionStatus==='string'&&b.transactionStatus.length>0,'refund_check_status_missing'+suffix,409);
  return b;
 }
-function diagnosticError(err){return /^refund_check_(?:timeout|network|json|http_[1-5]\d{2}|(?:fields|merchant|reference|currency|amount|signature_missing|signature_invalid|status_missing)(?:_\d{3,5})?)$/.test(err?.code||'')?err.code:'refund_check_failed'}
+function diagnosticError(err){return /^refund_check_(?:timeout|network|runtime|dns|tls|connection|json|http_[1-5]\d{2}|(?:fields|merchant|reference|currency|amount|signature_missing|signature_invalid|status_missing)(?:_\d{3,5})?)$/.test(err?.code||'')?err.code:'refund_check_failed'}
 function statusDiagnostic(b,o){
  const status=canonicalStatus(b.transactionStatus),reason=providerReason(b),refundMinor=b.refundAmount==null?null:minorAmount(b.refundAmount);
  return {ok:true,verified:true,provider_status:['Approved','Declined','Refunded','Voided','Chargeback','RefundInProcessing','RefundedPartially','Pending','InProcessing','WaitingAuthComplete','Expired'].includes(status)?status:'Other',reason_code:reason,eligible:status==='Approved'&&reason==='1100'&&(refundMinor===null||refundMinor===0)&&o.status==='paid'&&o.provider_status==='Approved'};
