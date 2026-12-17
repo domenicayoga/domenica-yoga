@@ -76,7 +76,7 @@ async function api(req,env,url){
  need(access(e,now)&&m.section==='prep','locked',403);const b=await body(req);if(b.completed===false){await env.DB.prepare('DELETE FROM prep_progress WHERE user_id=? AND material_id=?').bind(a.id,m.id).run()}else{await env.DB.prepare('INSERT INTO prep_progress(user_id,material_id,completed_at) VALUES(?,?,?) ON CONFLICT(user_id,material_id) DO UPDATE SET completed_at=excluded.completed_at').bind(a.id,m.id,now).run()}return json({ok:true});
  }
  if(path.startsWith('/api/cabinet/admin/'))need(a.admin,'forbidden',403);
- if(path==='/api/cabinet/admin/sales'&&req.method==='GET'||['/api/cabinet/admin/sales/save','/api/cabinet/admin/sales/review'].includes(path)&&req.method==='POST')return json(await salesAdmin(env,path,req.method,req.method==='POST'?await body(req):{},a.email));
+ if(path==='/api/cabinet/admin/sales'&&req.method==='GET'||['/api/cabinet/admin/sales/save','/api/cabinet/admin/sales/review','/api/cabinet/admin/sales/refund','/api/cabinet/admin/sales/refund/check'].includes(path)&&req.method==='POST')return json(await salesAdmin(env,path,req.method,req.method==='POST'?await body(req):{},a.email));
  if(path==='/api/cabinet/sales/products'&&req.method==='GET')return json(await salesProducts(env,a,lang));
  if(path==='/api/cabinet/sales/orders'&&req.method==='GET')return json(await myOrders(env,a));
  if(path==='/api/cabinet/sales/checkout'&&req.method==='POST')return json(await checkout(env,a,await body(req),lang));

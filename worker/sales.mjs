@@ -14,7 +14,9 @@ function matches(a,b){return typeof a==='string'&&/^[a-f0-9]{32}$/i.test(a)&&tim
 async function seed(e){await e.DB.batch(products.map(([id,type,ua,en,fr,days])=>q(e,'INSERT OR IGNORE INTO sales_products(id,course_id,product_type,title_ua,title_en,title_fr,price_minor,currency,access_days,active) VALUES(?,?,?,?,?,?,0,\'EUR\',?,0)',id,COURSE,type,ua,en,fr,days)))}
 export async function salesAdmin(e,path,method,b,actor){
  await seed(e);
- if(method==='GET'&&path.endsWith('/sales')){const {results:products}=await q(e,'SELECT * FROM sales_products WHERE course_id=? ORDER BY product_type',COURSE).all();const {results:orders}=await q(e,"SELECT o.*,g.status AS grant_status,d.action AS refund_action,d.actor AS refund_actor FROM sales_orders o LEFT JOIN sales_access_grants g USING(order_reference) LEFT JOIN sales_refund_decisions d USING(order_reference) ORDER BY CASE WHEN o.status='review' AND d.order_reference IS NULL THEN 0 ELSE 1 END,o.created_at DESC LIMIT 200").all();const dt=new Date(),month=Math.floor(Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),1)/1000);const summary=await q(e,"SELECT COALESCE(SUM(amount_minor),0) AS confirmed_minor,COALESCE(SUM(CASE WHEN product_type='course' THEN 1 ELSE 0 END),0) AS courses,COALESCE(SUM(CASE WHEN product_type='extension' THEN 1 ELSE 0 END),0) AS extensions FROM sales_orders WHERE status='paid' AND paid_at>=?",month).first();const review=await q(e,"SELECT COUNT(*) AS n FROM sales_orders o WHERE status='review' AND NOT EXISTS(SELECT 1 FROM sales_refund_decisions d WHERE d.order_reference=o.order_reference)").first();const {results:reviews}=await q(e,"SELECT o.*,g.status AS grant_status,g.new_starts_at,g.new_ends_at,g.previous_ends_at,r.starts_at AS current_start,r.ends_at AS current_end,r.revoked AS current_revoked FROM sales_orders o LEFT JOIN sales_access_grants g USING(order_reference) LEFT JOIN enrollments r ON r.email=o.email WHERE o.status='review' AND NOT EXISTS(SELECT 1 FROM sales_refund_decisions d WHERE d.order_reference=o.order_reference) ORDER BY o.created_at DESC LIMIT 200").all();const candidates=await q(e,reversalCandidate(false).replace('o.order_reference=? AND ','')).all();const reversible=new Set(candidates.results.map(x=>x.order_reference));for(const row of reviews)row.can_reverse=reversible.has(row.order_reference);return {products,orders,reviews,courseId:COURSE,testEmail:configured(e)&&!ready(e)?(e.WAYFORPAY_TEST_EMAIL||null):null,summary:{...summary,review:review.n},enabled:ready(e),testMode:configured(e)&&!!e.WAYFORPAY_TEST_EMAIL&&!ready(e)}}
+ if(method==='GET'&&path.endsWith('/sales')){const {results:products}=await q(e,'SELECT * FROM sales_products WHERE course_id=? ORDER BY product_type',COURSE).all();const {results:orders}=await q(e,"SELECT o.*,g.status AS grant_status,d.action AS refund_action,d.actor AS refund_actor,f.state AS refund_request_state,f.reason_code AS refund_reason_code,f.created_at AS refund_requested_at FROM sales_orders o LEFT JOIN sales_access_grants g USING(order_reference) LEFT JOIN sales_refund_decisions d USING(order_reference) LEFT JOIN sales_refund_requests f USING(order_reference) ORDER BY CASE WHEN o.status='review' AND d.order_reference IS NULL OR f.state IN ('requested','unknown','processing','declined') THEN 0 ELSE 1 END,o.created_at DESC LIMIT 200").all();const dt=new Date(),month=Math.floor(Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),1)/1000);const summary=await q(e,"SELECT COALESCE(SUM(amount_minor),0) AS confirmed_minor,COALESCE(SUM(CASE WHEN product_type='course' THEN 1 ELSE 0 END),0) AS courses,COALESCE(SUM(CASE WHEN product_type='extension' THEN 1 ELSE 0 END),0) AS extensions FROM sales_orders WHERE status='paid' AND paid_at>=?",month).first();const review=await q(e,"SELECT COUNT(*) AS n FROM sales_orders o WHERE status='review' AND NOT EXISTS(SELECT 1 FROM sales_refund_decisions d WHERE d.order_reference=o.order_reference)").first();const {results:reviews}=await q(e,"SELECT o.*,g.status AS grant_status,g.new_starts_at,g.new_ends_at,g.previous_ends_at,r.starts_at AS current_start,r.ends_at AS current_end,r.revoked AS current_revoked FROM sales_orders o LEFT JOIN sales_access_grants g USING(order_reference) LEFT JOIN enrollments r ON r.email=o.email WHERE o.status='review' AND NOT EXISTS(SELECT 1 FROM sales_refund_decisions d WHERE d.order_reference=o.order_reference) ORDER BY o.created_at DESC LIMIT 200").all();const candidates=await q(e,reversalCandidate(false).replace('o.order_reference=? AND ','')).all();const reversible=new Set(candidates.results.map(x=>x.order_reference));for(const row of reviews)row.can_reverse=reversible.has(row.order_reference);return {products,orders,reviews,courseId:COURSE,testEmail:configured(e)&&!ready(e)?(e.WAYFORPAY_TEST_EMAIL||null):null,summary:{...summary,review:review.n},enabled:ready(e),testMode:configured(e)&&!!e.WAYFORPAY_TEST_EMAIL&&!ready(e)}}
+ if(method==='POST'&&path.endsWith('/sales/refund/check'))return adminRefund(e,b,actor,true);
+ if(method==='POST'&&path.endsWith('/sales/refund'))return adminRefund(e,b,actor,false);
  if(method==='POST'&&path.endsWith('/sales/save')){
  const existing=b.id?await q(e,'SELECT * FROM sales_products WHERE id=? AND course_id=?',String(b.id),COURSE).first():null;
  const create=b.create===true&&!b.id;need(existing||create);
@@ -52,9 +54,9 @@ async function resolveRefund(e,ref,actor,auto=false){
 const canRepurchase=`r.revoked=1 AND r.email=o.email AND r.user_id=o.user_id AND EXISTS(SELECT 1 FROM sales_refund_decisions rd JOIN sales_access_grants rg USING(order_reference) WHERE rd.email=r.email AND rd.action='revoke' AND rd.reopen_allowed=1 AND rg.user_id=r.user_id AND rg.new_starts_at=r.starts_at AND rg.new_ends_at=r.ends_at)`;
 async function refundableEnrollment(e,a,r){if(!r?.revoked||r.email!==a.email||r.user_id!==a.id)return false;return !!await q(e,`SELECT 1 FROM sales_refund_decisions d JOIN sales_access_grants g USING(order_reference) WHERE d.email=? AND d.action='revoke' AND d.reopen_allowed=1 AND g.user_id=? AND g.new_starts_at=? AND g.new_ends_at=?`,r.email,a.id,r.starts_at,r.ends_at).first();}
 export async function callback(e,req){
- need(e.DB&&e.WAYFORPAY_MERCHANT_ACCOUNT&&e.WAYFORPAY_SECRET_KEY,'setup',503);need(req.method==='POST','method',405);const raw=await req.text();need(raw.length<=32000);let b;try{b=JSON.parse(raw)}catch{fail('invalid')};need(b&&typeof b==='object'&&b.merchantAccount===e.WAYFORPAY_MERCHANT_ACCOUNT&&typeof b.orderReference==='string'&&/^dy-[a-f0-9-]{36}$/.test(b.orderReference),'invalid',403);const s=sign(e.WAYFORPAY_SECRET_KEY,[b.merchantAccount,b.orderReference,b.amount,b.currency,b.authCode,b.cardPan,b.transactionStatus,b.reasonCode]);need(matches(b.merchantSignature,s),'invalid_signature',403);const ref=b.orderReference,ts=now(),amount=minorAmount(b.amount),status=String(b.transactionStatus||'');need(amount>=0&&status.length<=40&&status.length>0&&typeof b.currency==='string'&&b.currency.length<=3);const o=await q(e,'SELECT * FROM sales_orders WHERE order_reference=?',ref).first();need(o,'not_found',404);
+ need(e.DB&&e.WAYFORPAY_MERCHANT_ACCOUNT&&e.WAYFORPAY_SECRET_KEY,'setup',503);need(req.method==='POST','method',405);const raw=await req.text();need(raw.length<=32000);let b;try{b=JSON.parse(raw)}catch{fail('invalid')};need(b&&typeof b==='object'&&b.merchantAccount===e.WAYFORPAY_MERCHANT_ACCOUNT&&typeof b.orderReference==='string'&&/^dy-[a-f0-9-]{36}$/.test(b.orderReference),'invalid',403);const s=sign(e.WAYFORPAY_SECRET_KEY,[b.merchantAccount,b.orderReference,b.amount,b.currency,b.authCode,b.cardPan,b.transactionStatus,b.reasonCode]);need(matches(b.merchantSignature,s),'invalid_signature',403);const ref=b.orderReference,ts=now(),amount=minorAmount(b.amount),status=canonicalStatus(b.transactionStatus);need(amount>=0&&status.length<=40&&status.length>0&&typeof b.currency==='string'&&b.currency.length<=3);const o=await q(e,'SELECT * FROM sales_orders WHERE order_reference=?',ref).first();need(o,'not_found',404);
  const valid=amount===o.amount_minor&&b.currency===o.currency;const approved=status==='Approved'&&String(b.reasonCode)==='1100'&&valid;const event=q(e,'INSERT OR IGNORE INTO sales_payment_events(event_key,order_reference,transaction_status,amount_minor,currency,reason_code,received_at,processed_at) VALUES(?,?,?,?,?,?,?,?)',s,ref,status,amount,b.currency,String(b.reasonCode??'').slice(0,30),ts,ts);
- if(!approved){const review=!valid||status==='Approved'||['Refunded','Voided','Chargeback','RefundInProcessing','RefundedPartially'].includes(status);await e.DB.batch([event,...(['Refunded','Voided'].includes(status)&&valid?[q(e,`DELETE FROM sales_refund_decisions WHERE order_reference=? AND action='keep' AND EXISTS(SELECT 1 FROM sales_orders o WHERE o.order_reference=? AND COALESCE(o.provider_status,'') NOT IN ('Refunded','Voided'))`,ref,ref)]:[]),q(e,`UPDATE sales_orders SET provider_status=?,updated_at=?,status=CASE WHEN ? THEN 'review' WHEN paid_at IS NOT NULL OR status='review' THEN status WHEN ?='Declined' THEN 'declined' ELSE status END WHERE order_reference=? AND NOT EXISTS(SELECT 1 FROM sales_refund_decisions d WHERE d.order_reference=sales_orders.order_reference) AND (provider_status IS NULL OR provider_status NOT IN ('Refunded','Voided') OR ? IN ('Refunded','Voided'))`,status,ts,review?1:0,status,ref,status)]);if(['Refunded','Voided'].includes(status)&&valid)await resolveRefund(e,ref,'automatic',true);}
+ if(!approved){const review=!valid||status==='Approved'||['Refunded','Voided','Chargeback','RefundInProcessing','RefundedPartially'].includes(status);await e.DB.batch([event,...(['Refunded','Voided'].includes(status)&&valid?[q(e,`DELETE FROM sales_refund_decisions WHERE order_reference=? AND action='keep' AND EXISTS(SELECT 1 FROM sales_orders o WHERE o.order_reference=? AND COALESCE(o.provider_status,'') NOT IN ('Refunded','Voided'))`,ref,ref)]:[]),q(e,`UPDATE sales_orders SET provider_status=?,updated_at=?,status=CASE WHEN ? THEN 'review' WHEN paid_at IS NOT NULL OR status='review' THEN status WHEN ?='Declined' THEN 'declined' ELSE status END WHERE order_reference=? AND NOT EXISTS(SELECT 1 FROM sales_refund_decisions d WHERE d.order_reference=sales_orders.order_reference) AND (provider_status IS NULL OR provider_status NOT IN ('Refunded','Voided') OR ? IN ('Refunded','Voided'))`,status,ts,review?1:0,status,ref,status)]);if(['Refunded','Voided'].includes(status)&&valid){await resolveRefund(e,ref,'automatic',true);await refundState(e,ref,'confirmed',status,b.reasonCode);}else if(valid&&status==='RefundInProcessing'){await refundState(e,ref,'processing',status,b.reasonCode);}}
  else {const stm=[event,
  q(e,"UPDATE sales_orders SET status='paid',provider_status='Approved',paid_at=COALESCE(paid_at,?),updated_at=? WHERE order_reference=? AND status IN ('pending','declined','paid')",ts,ts,ref),
  q(e,`INSERT OR IGNORE INTO sales_access_grants(order_reference,user_id,email,course_id,grant_type,access_days,previous_starts_at,previous_ends_at,new_starts_at,new_ends_at,status)
@@ -65,4 +67,75 @@ export async function callback(e,req){
  q(e,`UPDATE enrollments SET ends_at=(SELECT new_ends_at FROM sales_access_grants WHERE order_reference=?),user_id=COALESCE(user_id,(SELECT user_id FROM sales_access_grants WHERE order_reference=?)) WHERE email=(SELECT email FROM sales_access_grants WHERE order_reference=? AND status='pending' AND grant_type='extension')`,ref,ref,ref),
  ];if(e.EMAIL_AUTOMATION_ENABLED==='true'){stm.push(q(e,`INSERT OR IGNORE INTO email_preferences(email,language) SELECT o.email,o.language FROM sales_orders o JOIN sales_access_grants g USING(order_reference) WHERE o.order_reference=? AND g.status='pending'`,ref),q(e,`INSERT OR IGNORE INTO email_events(event_key,email,event_type,starts_at,ends_at,created_at) SELECT CASE WHEN g.grant_type='course' THEN 'welcome:sale:'||g.order_reference ELSE 'extended:sale:'||g.order_reference END,g.email,CASE WHEN g.grant_type='course' THEN 'welcome' ELSE 'extended' END,r.starts_at,r.ends_at,? FROM sales_access_grants g JOIN enrollments r ON r.email=g.email WHERE g.order_reference=? AND g.status='pending'`,ts,ref));}stm.push(q(e,"UPDATE sales_refund_decisions SET reopen_allowed=0 WHERE email=(SELECT email FROM sales_access_grants WHERE order_reference=? AND status='pending' AND grant_type='course')",ref),q(e,"INSERT OR IGNORE INTO sales_grant_guards(order_reference,email) SELECT order_reference,email FROM sales_access_grants WHERE order_reference=? AND status='pending'",ref),q(e,"UPDATE sales_access_grants SET status='applied',applied_at=? WHERE order_reference=? AND status='pending'",ts,ref),q(e,"UPDATE sales_orders SET status='review' WHERE order_reference=? AND status='paid' AND NOT EXISTS(SELECT 1 FROM sales_access_grants WHERE order_reference=? AND status='applied')",ref,ref));await e.DB.batch(stm);}
  return {orderReference:ref,status:'accept',time:ts,signature:sign(e.WAYFORPAY_SECRET_KEY,[ref,'accept',ts])};
+}
+
+// Only admin routes can call this function. One outbound REFUND at most per order.
+// The provider's short refund response is not enough to reverse access.
+const WFP_API='https://api.wayforpay.com/api';
+function canonicalStatus(value){
+ const raw=String(value||'');
+ return ['Approved','Declined','Refunded','Voided','Chargeback','RefundInProcessing','RefundedPartially','Pending','InProcessing','WaitingAuthComplete','Expired'].find(x=>x.toLowerCase()===raw.toLowerCase())||raw;
+}
+async function providerCall(payload){
+ const res=await fetch(WFP_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),redirect:'error',signal:AbortSignal.timeout(12000)});
+ if(!res.ok)throw Error('provider_http');
+ const data=await res.json();if(!data||typeof data!=='object'||Array.isArray(data))throw Error('provider_response');return data;
+}
+async function checkedStatus(e,o){
+ const merchantAccount=e.WAYFORPAY_MERCHANT_ACCOUNT,orderReference=o.order_reference;
+ const b=await providerCall({transactionType:'CHECK_STATUS',merchantAccount,orderReference,merchantSignature:sign(e.WAYFORPAY_SECRET_KEY,[merchantAccount,orderReference]),apiVersion:1});
+ need(b.merchantAccount===merchantAccount&&b.orderReference===orderReference&&b.currency===o.currency&&minorAmount(b.amount)===o.amount_minor,'refund_check_failed',409);
+ const sig=sign(e.WAYFORPAY_SECRET_KEY,[b.merchantAccount,b.orderReference,b.amount,b.currency,b.authCode,b.cardPan,b.transactionStatus,b.reasonCode]);
+ need(matches(b.merchantSignature,sig),'refund_check_failed',409);
+ return b;
+}
+async function refundState(e,ref,state,status=null,reason=null){
+ await q(e,"UPDATE sales_refund_requests SET state=?,provider_status=?,reason_code=?,updated_at=? WHERE order_reference=? AND state<>'confirmed'",state,status,reason==null?null:String(reason).slice(0,30),now(),ref).run();
+}
+async function reconcileRefund(e,o,b){
+ const ref=o.order_reference,status=canonicalStatus(b.transactionStatus),reported=b.refundAmount==null?null:minorAmount(b.refundAmount);
+ if(['Refunded','Voided'].includes(status)&&(reported===null||reported===o.amount_minor||(status==='Voided'&&reported===0))){
+  await callback(e,new Request(ORIGIN+'/api/cabinet/sales/callback',{method:'POST',body:JSON.stringify(b)}));
+  await refundState(e,ref,'confirmed',status,b.reasonCode);return 'confirmed';
+ }
+ if(status==='RefundInProcessing'||status==='RefundedPartially'){
+  await callback(e,new Request(ORIGIN+'/api/cabinet/sales/callback',{method:'POST',body:JSON.stringify(b)}));
+  await refundState(e,ref,status==='RefundInProcessing'?'processing':'unknown',status,b.reasonCode);return status==='RefundInProcessing'?'processing':'unknown';
+ }
+ return 'unknown';
+}
+async function adminRefund(e,b,actor,checkOnly){
+ need(configured(e),'setup',503);
+ const ref=String(b.order_reference||'');need(/^dy-[a-f0-9-]{36}$/.test(ref));
+ const o=await q(e,'SELECT * FROM sales_orders WHERE order_reference=?',ref).first();need(o&&o.paid_at&&o.amount_minor>0,'not_found',404);
+ let existing=await q(e,'SELECT * FROM sales_refund_requests WHERE order_reference=?',ref).first();
+ if(checkOnly){
+  need(existing,'not_found',404);
+  if(existing.state!=='confirmed'){
+   try{const status=await checkedStatus(e,o);await reconcileRefund(e,o,status);}catch{/* An uncertain check must never trigger another refund. */}
+  }
+  return {ok:true,state:(await q(e,'SELECT state FROM sales_refund_requests WHERE order_reference=?',ref).first()).state};
+ }
+ need(!existing&&o.status==='paid'&&o.provider_status==='Approved','refund_unavailable',409);
+ const comment=String(b.comment||'').trim();
+ need(b.confirm===true&&Number.isInteger(b.amount_minor)&&b.amount_minor===o.amount_minor&&b.currency===o.currency&&comment.length>=3&&comment.length<=250,'refund_confirmation',400);
+ let pre;try{pre=await checkedStatus(e,o)}catch{fail('refund_check_failed',409)}
+ const before=canonicalStatus(pre.transactionStatus);
+ if(before!=='Approved'||String(pre.reasonCode)!=='1100'||(pre.refundAmount!=null&&minorAmount(pre.refundAmount)!==0)){
+  await reconcileRefund(e,o,pre);fail('refund_unavailable',409);
+ }
+ const ts=now(),reservation=await q(e,"INSERT OR IGNORE INTO sales_refund_requests(order_reference,amount_minor,currency,comment,actor,created_at,updated_at,state) SELECT order_reference,amount_minor,currency,?,?,?,?, 'requested' FROM sales_orders WHERE order_reference=? AND status='paid' AND provider_status='Approved' AND paid_at IS NOT NULL AND amount_minor=? AND currency=?",comment,actor,ts,ts,ref,o.amount_minor,o.currency).run();
+ need(reservation.meta.changes===1,'refund_unavailable',409);
+ const merchantAccount=e.WAYFORPAY_MERCHANT_ACCOUNT,amount=(o.amount_minor/100).toFixed(2),currency=o.currency;
+ try{
+  const result=await providerCall({transactionType:'REFUND',merchantAccount,orderReference:ref,amount,currency,comment,merchantSignature:sign(e.WAYFORPAY_SECRET_KEY,[merchantAccount,ref,amount,currency]),apiVersion:1});
+  const shortSig=sign(e.WAYFORPAY_SECRET_KEY,[merchantAccount,ref,result.transactionStatus,result.reasonCode]);
+  const trusted=result.merchantAccount===merchantAccount&&result.orderReference===ref&&matches(result.merchantSignature,shortSig);
+  const st=canonicalStatus(result.transactionStatus);
+  await refundState(e,ref,trusted&&st==='Declined'?'declined':trusted&&st==='RefundInProcessing'?'processing':'unknown',trusted?st||null:null,trusted?result.reasonCode:null);
+ }catch{await refundState(e,ref,'unknown');}
+ // Do not resend REFUND on timeout, error, or ambiguous response. Only CHECK_STATUS.
+ try{const status=await checkedStatus(e,o);await reconcileRefund(e,o,status);}catch{/* Later signed callback or manual status check will reconcile. */}
+ existing=await q(e,'SELECT state FROM sales_refund_requests WHERE order_reference=?',ref).first();
+ return {ok:true,state:existing.state};
 }

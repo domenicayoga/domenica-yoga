@@ -27,3 +27,11 @@
 .dy-sale-purchase{margin-top:10px}
 @media(max-width:900px){.dy-sale-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:400px){.dy-sale-pickers{grid-template-columns:1fr}.dy-sale-form .dy-btn{grid-column:span 2}}
+
+.dy-refund-actions{display:grid;gap:6px;min-width:120px;max-width:260px;align-items:start}
+.dy-refund-actions .dy-btn{width:auto;justify-self:start;padding:7px 10px;font-size:.82rem;white-space:normal}
+.dy-refund-actions small{display:block;white-space:normal;overflow-wrap:anywhere}
+.dy-refund-form{display:grid;gap:8px;min-width:200px}
+.dy-refund-form[hidden],.dy-refund-actions [hidden]{display:none}
+.dy-refund-form label{display:grid;gap:4px;font-size:.83rem}
+.dy-refund-form input{font:inherit;min-width:0;width:100%;box-sizing:border-box;border:1px solid #B9B5AF;border-radius:8px;padding:8px}
