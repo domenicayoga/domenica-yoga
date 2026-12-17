@@ -1,0 +1,29 @@
+.dy-sale-pickers,.dy-sale-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;align-items:end;margin:12px 0}
+.dy-sale-pickers label,.dy-sale-form label{display:grid;gap:4px;min-width:0;font-size:.88rem}
+.dy-sale-pickers select,.dy-sale-form input:not([type=checkbox]),.dy-sale-form select,.dy-sale-actions input{font:inherit;border:1px solid #B9B5AF;border-radius:10px;background:white;padding:8px 10px;width:100%;min-width:0;box-sizing:border-box}
+.dy-sale-form{grid-template-columns:minmax(0,1fr) minmax(0,.65fr) minmax(0,1fr) auto auto}
+.dy-sale-form .dy-sale-check{display:flex;align-items:center;gap:6px;min-height:40px}
+.dy-sale-check input{width:16px;height:16px;accent-color:#F2B500}
+.dy-sale-form .dy-btn,.dy-sale-actions .dy-btn{width:auto;justify-self:start;align-self:center;white-space:normal}
+.dy-sale-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.dy-sale-actions input{width:min(100%,290px)}
+.dy-sale-review-link{text-align:left;cursor:pointer;font:inherit;color:inherit}
+.dy-sale-review-link:hover{border-color:#F2B500}
+.dy-sale-review-row{border-top:1px solid #dedbd4;padding:12px 0}
+.dy-sale-review-row p{margin:5px 0}
+.dy-sale-review-row small{overflow-wrap:anywhere;display:block}
+.dy-sale-review-title,.dy-sale-order{display:flex;gap:8px;justify-content:space-between;align-items:center}
+.dy-sale-chip{font-size:.77rem;display:inline-block;border-radius:20px;padding:4px 8px;background:#F4F1EA;white-space:normal}
+.dy-sale-chip[data-status=paid]{background:#e2eee3;color:#25583b}
+.dy-sale-chip[data-status=declined]{background:#f8e3df;color:#8a352e}
+.dy-sale-chip[data-status=review]{background:#fff0c1;color:#654800}
+.dy-sale-chip[data-status=resolved]{background:#e4e9ec;color:#334a5a}
+.dy-sale-history{display:grid;gap:8px;margin-top:8px}
+.dy-sale-order{padding:9px 10px;border:1px solid #dedbd4;border-radius:12px}
+.dy-sale-order small,.dy-sale-order-right{display:block}
+.dy-sale-order-right{text-align:right;flex-shrink:0;max-width:48%}
+.dy-sale-order-right .dy-sale-chip{display:block;margin-top:4px}
+.dy-sale-purchase>summary{cursor:pointer;font-weight:bold}
+.dy-sale-purchase{margin-top:10px}
+@media(max-width:900px){.dy-sale-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:400px){.dy-sale-pickers{grid-template-columns:1fr}.dy-sale-form .dy-btn{grid-column:span 2}}

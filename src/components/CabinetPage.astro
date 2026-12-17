@@ -7,10 +7,11 @@ const t={en:{title:'My account',sub:'Your practice. Your pace.',home:'Website',p
 ---
 <BaseLayout lang={lang} title={`${t.title} — Domenica Yoga`} description={t.sub} robots="noindex,nofollow" canonicalPath={`/${lang}/account/`} alternatePaths={{en:'/en/account/',fr:'/fr/account/',ua:'/ua/account/'}}>
 <link rel="stylesheet" href="/cabinet/cabinet.css?v=147" />
+<link rel="stylesheet" href="/cabinet/sales.css?v=163" />
 <div class="dy-cabinet" data-lang={lang} id="dy-cabinet">
 <header class="dy-top"><a class="brand brand-wordmark" href={`/${lang}/`}><span>DOMENIC</span><span class="brand-a">A</span><span class="brand-yoga">YOGA</span></a><nav aria-label="Language"><a href="/en/account/" aria-current={lang==='en'?'page':undefined}>EN</a><a href="/fr/account/" aria-current={lang==='fr'?'page':undefined}>FR</a><a href="/ua/account/" aria-current={lang==='ua'?'page':undefined}>UA</a></nav><a href={`/${lang}/`}>{t.home} ↗</a></header>
 <main class="dy-main"><div class="dy-heading"><span class="dy-kicker">DOMENICA / STUDIO</span><h1>{t.title}</h1><p>{t.sub}</p></div><div id="dy-app" aria-live="polite"><p>{t.loading}</p></div></main>
 <footer class="dy-footer"><span>© Domenica Yoga</span><a href={privacyPath(lang)}>{t.privacy}</a><a href={termsPath(lang)}>{t.terms}</a></footer>
 </div>
-<script is:inline type="module" src="/cabinet/cabinet.mjs?v=162-checkout"></script>
+<script is:inline type="module" src="/cabinet/cabinet.mjs?v=163-sales"></script>
 </BaseLayout>
