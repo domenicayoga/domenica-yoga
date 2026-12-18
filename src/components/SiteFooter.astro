@@ -1,9 +1,16 @@
 ---
 import type { Lang } from '../data/locales';
+import { articlePaths } from '../data/articles';
+import { homeAlternates, aboutAlternates, groupAlternates, individualAlternates, courseAlternates, resourcesAlternates, contactAlternates, legalAlternates, privacyAlternates, termsAlternates } from '../data/site';
 import { content } from '../data/locales';
 import { aboutPath, groupPath, coursePath, resourcesPath, contactPath, legalPath, privacyPath, termsPath, socialsFor } from '../data/site';
 const { lang } = Astro.props as { lang: Lang };
 const c = content[lang];
+const normalized = (path: string) => path.replace(/\/+$/, '') + '/';
+const path = normalized(Astro.url.pathname);
+const routes = [homeAlternates, aboutAlternates, groupAlternates, individualAlternates, courseAlternates, resourcesAlternates, contactAlternates, legalAlternates, privacyAlternates, termsAlternates, ...Object.values(articlePaths), {en:'/en/account/',fr:'/fr/account/',ua:'/ua/account/'}];
+const matching = routes.find(route => normalized(route[lang]) === path) ?? homeAlternates;
+const langs: {key:Lang, code:string, title:string}[] = [{key:'en',code:'en',title:'English'},{key:'fr',code:'fr',title:'Français'},{key:'ua',code:'uk',title:'Українська'}];
 const socials = socialsFor(lang);
 const legalLabel = lang === 'fr' ? 'Informations légales' : lang === 'ua' ? 'Юридична інформація' : 'Legal information';
 const privacyLabel = lang === 'fr' ? 'Confidentialité' : lang === 'ua' ? 'Конфіденційність' : 'Privacy';
@@ -26,6 +33,14 @@ const termsLabel = lang === 'fr' ? 'Conditions' : lang === 'ua' ? 'Умови' :
         {(lang==='en'||lang==='fr') && <a href={socials.whatsapp} target="_blank" rel="noopener">WhatsApp ↗</a>}
       </div>
     </div>
-    <div class="footer-bottom compact"><span>© 2026 Domenica Yoga</span><span class="legal-inline"><a href={privacyPath(lang)}>{privacyLabel}</a><span>·</span><a href={termsPath(lang)}>{termsLabel}</a><span>·</span><a href={legalPath(lang)}>{legalLabel}</a></span><span>EN · FR · UA</span></div>
+    <div class="footer-bottom compact"><span>© 2026 Domenica Yoga</span><span class="legal-inline"><a href={privacyPath(lang)}>{privacyLabel}</a><span>·</span><a href={termsPath(lang)}>{termsLabel}</a><span>·</span><a href={legalPath(lang)}>{legalLabel}</a></span><span class="footer-language" role="group" aria-label={lang==='ua'?'Мова сайту':lang==='fr'?'Langue du site':'Website language'}>{langs.map((item,i)=><>{i>0 && <span aria-hidden="true">·</span>}<a href={matching[item.key]} lang={item.code} hreflang={item.code} aria-label={item.title} aria-current={lang===item.key?'page':undefined}>{item.key.toUpperCase()}</a></>)}</span></div>
   </div>
 </footer>
+
+<style>
+.footer-language {display:inline-flex;align-items:center;gap:7px;white-space:nowrap;flex-shrink:0}
+.footer-language a {display:inline-flex;align-items:center;justify-content:center;min-height:28px;min-width:28px;text-decoration:underline;text-underline-offset:3px;color:inherit}
+.footer-language a[aria-current="page"] {font-weight:700;text-decoration-thickness:2px}
+.footer-language a:hover {color:#242B38}
+.footer-language a:focus-visible {outline:2px solid #607C91;outline-offset:2px;border-radius:4px}
+</style>

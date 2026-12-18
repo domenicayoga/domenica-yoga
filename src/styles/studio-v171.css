@@ -1,0 +1,58 @@
+/* Tiny details, scoped to the studio pages; no decorative element captures clicks. */
+.studio-detail{display:inline-block;flex:none;pointer-events:none;vertical-align:middle;line-height:0;color:#242B38}
+.studio-detail svg{display:block;width:100%;height:auto;overflow:visible}
+.detail-inline{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+.studio-home .studio-individual .shell{position:relative}
+.detail-cat{width:62px;height:42px;position:absolute;bottom:-1px;left:50%;overflow:hidden;transform:translateX(-50%);color:#242B38}
+.detail-cat svg{width:62px;height:42px}
+.detail-cat.is-seen .detail-cat-head{animation:detail-peek .9s cubic-bezier(.2,.8,.2,1) both}
+.detail-cat.is-seen .detail-cat-eyes{transform-origin:35px 33px;animation:detail-blink .22s ease-in-out 1.65s both}
+.detail-tide{width:clamp(115px,20vw,220px);display:block;margin:10px 0 0;color:#607C91}
+.detail-tide-dot{offset-path:path('M4 31 C36 17 70 45 108 31 S180 17 236 31');offset-distance:42%}
+.detail-tide.is-seen .detail-tide-dot{animation:detail-tide-travel 3.2s cubic-bezier(.3,.1,.25,1) both}
+.detail-heart{width:38px;transform:rotate(8deg)}
+.detail-heart.is-seen .detail-draw,.detail-spark.is-seen .detail-draw{stroke-dasharray:100;animation:detail-draw .95s ease-out both}
+.studio-product .product-hero-image .studio-detail{position:absolute;z-index:2;right:12px;top:12px;display:grid;place-items:center;width:58px;height:58px;padding:8px;border-radius:50%;background:#F4F1EAe8;box-shadow:0 2px 8px #242b381a;color:#607C91}
+.detail-breath.is-seen .detail-breath-rings{transform-origin:center;animation:detail-breath 3.8s ease-in-out 2}
+.detail-week{width:112px;color:#242B38}
+.detail-week.is-seen .detail-week-dot{transform-box:fill-box;transform-origin:center;animation:detail-week-pop .45s ease-out both;animation-delay:var(--dot-delay)}
+.detail-spark{width:42px}
+.detail-gulls.is-seen .detail-gull-wing{animation:detail-gull 1.6s ease-in-out 2}
+.detail-buoy{width:42px;color:#607C91}
+.detail-buoy.is-seen .detail-buoy-float{transform-origin:29px 35px;animation:detail-buoy 2.8s ease-in-out 2}
+.detail-dock{height:42px;display:flex;justify-content:flex-end;align-items:center;padding:0 max(20px,calc((100vw - 1180px)/2));background:#F4F1EA;pointer-events:none}
+.detail-sail-track{position:relative;width:160px;height:38px;color:#607C91;pointer-events:none;--sail-progress:1}
+.detail-water{width:100%;height:100%;display:block}
+.detail-moving-ship{position:absolute;left:0;top:4px;width:30px;height:28px;transform:translateX(calc(var(--sail-progress) * 108px));color:#607C91}
+.detail-sail-track.is-sailing{position:fixed;right:16px;bottom:12px;z-index:8;background:#F4F1EAed;box-shadow:0 2px 14px #242B3814;border-radius:18px;padding:0 4px;opacity:.9}
+.detail-sail-track.is-sailing .detail-moving-ship{transition:transform .16s ease-out}
+.detail-sail-track.is-docked .detail-moving-ship{transform:translateX(108px)}
+@keyframes detail-peek{from{transform:translateY(35px)}to{transform:translateY(0)}}
+@keyframes detail-blink{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.08)}}
+@keyframes detail-tide-travel{from{offset-distance:4%}to{offset-distance:92%}}
+@keyframes detail-draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes detail-breath{0%,100%{transform:scale(.88)}50%{transform:scale(1.05)}}
+@keyframes detail-week-pop{0%{transform:scale(.4);opacity:.2}65%{transform:scale(1.35);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes detail-gull{0%,100%{transform:translateY(0)}50%{transform:translate(-3px,-4px)}}
+@keyframes detail-buoy{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(6deg) translateY(-2px)}}
+@media(max-width:650px){
+ .detail-cat{left:auto;right:7px;transform:none;width:52px;height:36px}.detail-cat svg{width:52px;height:36px}
+ .studio-home .studio-individual .shell{padding-bottom:30px}
+ .studio-product .product-hero-image .studio-detail{width:43px;height:43px;padding:5px;right:8px;top:8px}
+ .detail-week{width:90px}
+ .detail-sail-track.is-sailing{right:7px;bottom:7px;transform:scale(.78);transform-origin:bottom right}
+ .detail-heart,.detail-spark,.detail-buoy{width:34px}
+}
+@media(prefers-reduced-motion:reduce){
+ .studio-detail *,.detail-sail-track *{animation:none!important;transition:none!important}
+ .detail-sail-track.is-sailing{position:relative;right:auto;bottom:auto;box-shadow:none;background:transparent;transform:none}
+ .detail-moving-ship{transform:translateX(108px)}
+}
+/* Reserve just the height of the peek under existing divider, never over the button. */
+.studio-home .studio-individual .shell{padding-bottom:42px}
+.detail-sail-track.is-sailing{right:max(20px,calc((100vw - 1180px)/2));bottom:12px}
+@media(max-width:650px){.studio-home .studio-individual .shell{padding-bottom:36px}.detail-sail-track.is-sailing{right:7px;bottom:7px}}
+@supports not (offset-path: path('M0 0 L1 1')){
+ .detail-tide-dot{transform:translate(108px,31px)}
+ .detail-tide.is-seen .detail-tide-dot{animation:none}
+}

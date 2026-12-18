@@ -1,4 +1,6 @@
 ---
+import StudioDetail from './StudioDetail.astro';
+import '../styles/studio-v171.css';
 import StudioJourney from './StudioJourney.astro';
 import '../styles/studio-v170.css';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -59,11 +61,11 @@ const altNames = { en:'Domenica practicing yoga by the Atlantic Ocean', fr:'Dome
     </section>
 
     <StudioJourney lang={lang} />
-    <section class="studio-individual"><div class="shell"><div><h3>{c.services.items[1][0]}</h3><p>{c.services.items[1][1]}</p></div><a class="btn" href={individualPath(lang)}>{c.services.items[1][2]} ↗</a></div></section>
+    <section class="studio-individual"><div class="shell"><div><h3>{c.services.items[1][0]}</h3><p>{c.services.items[1][1]}</p></div><a class="btn" href={individualPath(lang)}>{c.services.items[1][2]} ↗</a><StudioDetail kind="cat"/></div></section>
 
     <section class="home-approach compact-section">
       <div class="shell approach-compact-grid">
-        <div class="approach-title"><div class="eyebrow">Domenica Yoga</div><h2>{approachTitle}</h2><svg class="brand-wave" viewBox="0 0 240 62" aria-hidden="true"><path d="M0 16 C36 2 70 30 108 16 S180 2 240 16"/><path d="M0 31 C36 17 70 45 108 31 S180 17 240 31"/><path d="M0 46 C36 32 70 60 108 46 S180 32 240 46"/></svg></div>
+        <div class="approach-title"><div class="eyebrow">Domenica Yoga</div><h2>{approachTitle}</h2><StudioDetail kind="tide"/></div>
         <div class="approach-cards">{c.philosophy.pillars.map((p,i)=><article class="approach-card"><span>0{i+1}</span><h3>{p[0]}</h3><p>{p[1]}</p></article>)}</div>
       </div>
     </section>
@@ -84,8 +86,9 @@ const altNames = { en:'Domenica practicing yoga by the Atlantic Ocean', fr:'Dome
     </section>
 
     <section class="final-compact-cta">
-      <div class="shell final-compact-grid"><div><div class="handwritten-accent light">{movementLine}</div><h2>{c.final.title}</h2><p>{c.final.text}</p></div><div class="actions compact-actions"><a class="btn yellow" href={contact.href} target="_blank" rel="noopener">{c.final.button} ↗</a><a class="btn light" href={contactPath(lang)}>{c.nav.contact}</a></div></div>
+      <div class="shell final-compact-grid"><div><div class="handwritten-accent light detail-inline">{movementLine}<StudioDetail kind="heart"/></div><h2>{c.final.title}</h2><p>{c.final.text}</p></div><div class="actions compact-actions"><a class="btn yellow" href={contact.href} target="_blank" rel="noopener">{c.final.button} ↗</a><a class="btn light" href={contactPath(lang)}>{c.nav.contact}</a></div></div>
     </section>
   </main>
   <SiteFooter lang={lang} />
+  <script is:inline type="module" src="/studio-details.mjs?v=171"></script>
 </BaseLayout>
