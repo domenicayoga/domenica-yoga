@@ -74,7 +74,7 @@ const alt = lang === 'fr' ? 'Domenica en pratique de yoga au bord de l’océan 
           {showEuroPaymentNote && <p class="pricing-disclaimer inline">{euroPaymentNote}</p>}
           <div class="actions">{isCourse?<a class="btn primary" data-course-buy="" href={accountPath}>{sale.account}</a>:<a class="btn primary" href={primaryHref} target="_blank" rel="noopener">{p.ctaPrimary} ↗</a>}<a class="btn" href="#details">{lang==='fr'?'Voir les détails':lang==='ua'?'Подивитися деталі':'See details'}</a></div>
         </div>
-        <div class="product-hero-image"><img src={p.heroImage} alt={alt} />{isCourse && <StudioDetail kind="breath"/>}{isClub && <StudioDetail kind="gulls"/>}</div>
+        <div class="product-hero-image"><img src={p.heroImage} alt={alt} />{isCourse && <StudioDetail kind="breath"/>}</div>
       </div>
     </section>
 
@@ -91,7 +91,7 @@ const alt = lang === 'fr' ? 'Domenica en pratique de yoga au bord de l’océan 
     {studio && <section class="product-fit"><div class="shell split-copy-media"><div><h2>{copy.aboutTitle}</h2><p class="lead">{copy.proof}</p><p>{copy.about}</p><a class="text-link" href={aboutPath(lang)}>{lang==='ua'?'Більше про мене':lang==='fr'?'À propos de moi':'About me'} →</a></div><div class="product-detail-image studio-instructor"><img src="/assets/about-v04.webp" alt={alt} loading="lazy"/></div></div></section>}
     {product === 'course' && <Equipment lang={lang} />}
 
-    {p.schedule && <section class="schedule-section"><div class="shell"><div class="eyebrow">Live schedule</div><h2 class:list={[isClub && "detail-inline"]}>{p.scheduleTitle}{isClub && <StudioDetail kind="buoy"/>}</h2><div class="schedule-grid">{p.schedule.map(([day,time])=><div class="schedule-card"><span>{day}</span><strong>{time}</strong></div>)}</div></div></section>}
+    {p.schedule && <section class="schedule-section"><div class="shell"><div class="studio-schedule-heading"><div><h2>{{ua:'Розклад',en:'Weekly schedule',fr:'Horaires'}[lang]}</h2><p>{{ua:'Париж · CET/CEST',en:'Paris · CET/CEST',fr:'Paris · CET/CEST'}[lang]}</p></div>{isClub && <StudioDetail kind="buoy"/>}</div><div class="schedule-grid">{p.schedule.map(([day,time])=><div class="schedule-card"><span>{day}</span><strong>{time}</strong></div>)}</div></div></section>}
 
     <section class="product-process"><div class="shell"><div class="eyebrow">Process</div><h2>{p.processTitle}</h2><div class="steps">{p.process.map(([title,text],i)=><div class="step"><div class="num">0{i+1}</div><h3>{title}</h3><p>{text}</p></div>)}</div></div></section>
 
@@ -104,6 +104,6 @@ const alt = lang === 'fr' ? 'Domenica en pratique de yoga au bord de l’océan 
     {isClub && <StudioDetail kind="sail"/>}
   </main>
   <SiteFooter lang={lang} />
-  {studio && <script is:inline type="module" src="/studio-details.mjs?v=171"></script>}
+  {studio && <script is:inline type="module" src="/studio-details.mjs?v=172"></script>}
 
 </BaseLayout>

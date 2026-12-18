@@ -65,9 +65,10 @@ const altNames = { en:'Domenica practicing yoga by the Atlantic Ocean', fr:'Dome
 
     <section class="home-approach compact-section">
       <div class="shell approach-compact-grid">
-        <div class="approach-title"><div class="eyebrow">Domenica Yoga</div><h2>{approachTitle}</h2><StudioDetail kind="tide"/></div>
+        <div class="approach-title"><div class="eyebrow">Domenica Yoga</div><h2>{approachTitle}</h2></div>
         <div class="approach-cards">{c.philosophy.pillars.map((p,i)=><article class="approach-card"><span>0{i+1}</span><h3>{p[0]}</h3><p>{p[1]}</p></article>)}</div>
       </div>
+      <StudioDetail kind="tide"/>
     </section>
 
     <section class="about compact-section">
@@ -90,5 +91,5 @@ const altNames = { en:'Domenica practicing yoga by the Atlantic Ocean', fr:'Dome
     </section>
   </main>
   <SiteFooter lang={lang} />
-  <script is:inline type="module" src="/studio-details.mjs?v=171"></script>
+  <script is:inline type="module" src="/studio-details.mjs?v=172"></script>
 </BaseLayout>

@@ -7,6 +7,7 @@ import { aboutContent } from '../data/about';
 import { aboutAlternates, aboutPath, groupPath } from '../data/site';
 const { lang } = Astro.props as { lang: Lang };
 const a = aboutContent[lang];
+const closeTitle = {en:'Strong, capable, imperfect.',fr:'Fort, capable, imparfait.',ua:'Сильне тіло. Неідеальне — і спроможне.'}[lang];
 const alt = lang === 'fr' ? 'Domenica, professeure de yoga au bord de l’océan Atlantique' : lang === 'ua' ? 'Доменіка, інструкторка йоги біля Атлантичного океану' : 'Domenica, yoga teacher by the Atlantic Ocean';
 ---
 <BaseLayout lang={lang} title={a.title} description={a.description} canonicalPath={aboutPath(lang)} alternatePaths={aboutAlternates} pageType="profile">
@@ -31,7 +32,7 @@ const alt = lang === 'fr' ? 'Domenica, professeure de yoga au bord de l’océan
       <div class="practical-card"><h3>{a.practicalTitle}</h3><ul>{a.practical.map((x)=><li>{x}</li>)}</ul></div>
     </div></section>
 
-    <section class="about-photo-strip"><div class="shell photo-strip"><div><img src="/assets/about-smile-v04.webp" alt={alt} loading="lazy" /></div><div class="strip-copy"><h2>{a.closeTitle}</h2><p>{a.closeText}</p><a class="btn primary" href={groupPath(lang)}>{a.closeButton}</a></div></div></section>
+    <section class="about-photo-strip"><div class="shell photo-strip"><div><img src="/assets/about-smile-v04.webp" alt={alt} loading="lazy" /></div><div class="strip-copy"><h2>{closeTitle}</h2><p>{a.closeText}</p><a class="btn primary" href={groupPath(lang)}>{a.closeButton}</a></div></div></section>
   </main>
   <SiteFooter lang={lang} />
 </BaseLayout>

@@ -22,12 +22,12 @@ export function attachStudioDetails(doc= document, win=window) {
     queued=false;
     const rect=dock.getBoundingClientRect();
     const y=win.scrollY||0;
-    const arrived=rect.bottom<=win.innerHeight-4 && y>0;
-    const active=!reduced.matches && y>120 && !arrived;
+    const arrived=rect.bottom<=win.innerHeight;
+    const active=!reduced.matches && !arrived;
     const progress=sailingPosition(win.innerHeight,y,y+rect.bottom);
     track.classList.toggle('is-sailing',active);
     track.classList.toggle('is-docked',!active);
-    track.style.setProperty('--sail-progress',String(active?progress:1));
+    track.style.setProperty('--sail-progress',((active?progress:1)*100).toFixed(3)+"%");
   };
   const schedule=()=>{if(!queued){queued=true;win.requestAnimationFrame(draw);}};
   win.addEventListener('scroll',schedule,{passive:true});

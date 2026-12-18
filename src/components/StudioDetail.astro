@@ -1,25 +1,21 @@
 ---
-type Kind = 'cat' | 'tide' | 'heart' | 'breath' | 'week' | 'spark' | 'gulls' | 'buoy' | 'sail';
+type Kind = 'cat' | 'tide' | 'heart' | 'breath' | 'week' | 'spark' | 'buoy' | 'sail';
 const { kind } = Astro.props as {kind:Kind};
 ---
 {kind === 'sail' ? <div class="detail-dock" data-detail-dock aria-hidden="true">
   <div class="detail-sail-track" data-detail-sail>
-    <svg viewBox="0 0 160 38" class="detail-water" fill="none" aria-hidden="true">
-      <path d="M5 31 Q13 27 21 31 T37 31 T53 31 T69 31 T85 31 T101 31 T117 31 T133 31" stroke="currentColor" opacity=".45" stroke-width="1.5" stroke-linecap="round"/>
-      <path d="M143 12 V32 M149 12 V32 M138 17 H155 M138 25 H155" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    <svg viewBox="0 0 1440 44" preserveAspectRatio="none" class="detail-water" fill="none" aria-hidden="true">
+      <path d="M0 32 C45 18 76 43 128 31 S218 22 266 33 S350 43 408 29 S525 18 576 34 S676 38 731 29 S816 20 880 33 S982 42 1044 30 S1152 18 1206 31 S1340 42 1440 28" stroke="currentColor" opacity=".58" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+      <path d="M0 40 C63 30 85 48 150 39 S245 31 310 40 S425 31 488 39 S602 31 666 39 S779 46 838 38 S962 31 1031 41 S1148 34 1211 40 S1351 33 1440 39" stroke="currentColor" opacity=".30" stroke-width="1.25" vector-effect="non-scaling-stroke"/>
     </svg>
-    <svg class="detail-moving-ship" viewBox="0 0 32 30" fill="none" aria-hidden="true">
-      <path d="M16 3 V20 M13 5 L4 17 H13 Z M19 8 L27 17 H19 Z" fill="currentColor" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>
-      <path d="M2 21 H30 L25 26 H8 Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/>
-    </svg>
+    <svg class="detail-moving-ship" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M35 17C26 27 17 38 13 48H35Z" fill="#242B38" stroke="none"/><path d="M40 7V48H70C67 32 54 17 40 7Z" fill="#F2B500" stroke="none"/><path d="M9 55Q37 60 73 52L63 64H23Z" fill="#242B38" stroke="none"/></svg>
   </div>
 </div> : <span class:list={['studio-detail','detail-'+kind]} data-detail-reveal aria-hidden="true">
   {kind === 'cat' && <svg viewBox="0 0 70 48" fill="none"><g class="detail-cat-head" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="M12 47 V11 L25 22 Q35 18 45 22 L58 11 V47" fill="#F4F1EA"/><path d="M18 21 L23 26 M52 21 L47 26" stroke="#E58C7C"/><g class="detail-cat-eyes" fill="currentColor" stroke="none"><circle cx="27" cy="33" r="2"/><circle cx="43" cy="33" r="2"/></g><path d="M33 37 L35 39 L37 37 M35 39 Q32 42 30 39 M35 39 Q38 42 40 39 M8 35 L18 37 M8 40 L18 40 M52 37 L62 35 M52 40 L62 40"/><path d="M18 46 Q18 40 24 40 Q30 40 30 46 M40 46 Q40 40 46 40 Q52 40 52 46" fill="#F4F1EA"/></g></svg>}
-  {kind === 'tide' && <svg viewBox="0 0 240 62" fill="none"><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M0 16 C36 2 70 30 108 16 S180 2 240 16"/><path d="M0 31 C36 17 70 45 108 31 S180 17 240 31"/><path d="M0 46 C36 32 70 60 108 46 S180 32 240 46"/></g><circle class="detail-tide-dot" cx="0" cy="0" r="4.3" fill="#F2B500"/></svg>}
+  {kind === 'tide' && <svg viewBox="0 0 1440 68" preserveAspectRatio="none" fill="none"><g stroke="currentColor" stroke-width="1.5"><path d="M0 22 C120 2 240 42 360 22 S600 2 720 22 S960 42 1080 22 S1320 2 1440 22" vector-effect="non-scaling-stroke"/><path d="M0 34 C120 14 240 54 360 34 S600 14 720 34 S960 54 1080 34 S1320 14 1440 34" vector-effect="non-scaling-stroke"/><path d="M0 46 C120 26 240 66 360 46 S600 26 720 46 S960 66 1080 46 S1320 26 1440 46" vector-effect="non-scaling-stroke"/></g></svg>}
   {kind === 'heart' && <svg viewBox="0 0 60 52" fill="none"><g stroke="#F2B500" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path class="detail-draw" pathLength="100" d="M29 43 C17 34 3 22 10 13 Q19 2 29 18 Q43 0 50 15 C57 26 40 39 29 43Z"/><path d="M49 4 L53 1 M55 11 L59 9"/></g></svg>}
   {kind === 'breath' && <svg viewBox="0 0 52 52" fill="none"><g class="detail-breath-rings" stroke="currentColor" stroke-width="1.4"><circle cx="26" cy="26" r="9" opacity=".9"/><circle cx="26" cy="26" r="16" opacity=".6"/><circle cx="26" cy="26" r="23" opacity=".35"/></g><circle cx="26" cy="26" r="3" fill="#F2B500"/></svg>}
   {kind === 'week' && <svg viewBox="0 0 148 24" fill="none"><path d="M7 12 Q16 2 25 12 T43 12 T61 12 T79 12 T97 12 T115 12 T133 12" stroke="currentColor" stroke-width="1.3" opacity=".45"/>{Array.from({length:8},(_,i)=><circle class="detail-week-dot" style={'--dot-delay:'+i*75+'ms'} cx={7+i*18} cy="12" r="3.3" fill="#F2B500" stroke="currentColor" stroke-width=".7"/>)}</svg>}
   {kind === 'spark' && <svg viewBox="0 0 60 48" fill="none" stroke="#F2B500" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path class="detail-draw" pathLength="100" d="M5 28 Q15 24 23 36 L43 10"/><path d="M46 3 L45 0 M51 10 L58 8 M51 18 L57 21"/></svg>}
-  {kind === 'gulls' && <svg viewBox="0 0 72 42" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><g class="detail-gull-wing"><path d="M3 19 Q13 7 24 18 Q33 7 44 14"/><path d="M37 29 Q45 21 51 27 Q59 18 69 24"/></g></svg>}
-  {kind === 'buoy' && <svg viewBox="0 0 58 52" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g class="detail-buoy-float"><path d="M29 5 V14 M29 5 L39 8 L29 11" fill="#E58C7C"/><path d="M22 14 H36 L40 35 Q29 42 18 35 Z" fill="#F4F1EA"/><path d="M19 29 H39" stroke="#E58C7C" stroke-width="5"/><path d="M21 21 H37"/></g><path d="M3 43 Q10 37 17 43 T31 43 T45 43 T57 43" opacity=".7"/></svg>}
+  {kind === 'buoy' && <svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><g class="detail-buoy-float"><path d="M20 53Q22 45 30 43L35 18H45L50 43Q58 45 60 53L54 61H26Z" fill="currentColor" stroke="none"/><path d="M32 32H48L50 41H30Z" fill="#E58C7C" stroke="none"/><rect x="34" y="9" width="12" height="9" rx="2" fill="#F2B500" stroke="none"/><path d="M26 14H20 M54 14H60" stroke="#F2B500" stroke-width="2.5"/></g><path d="M8 69Q18 64 28 69T48 69T68 69" stroke="#607C91" stroke-width="2"/></svg>}
 </span>}
