@@ -1,4 +1,4 @@
-import {salesAdmin,salesProducts,publicCourseOffers,checkout,myOrders,callback} from './sales.mjs';
+import {salesAdmin,salesProducts,publicCourseOffers,checkout,myOrders,callback,clubAccess} from './sales.mjs';
 import {rememberLanguage,enqueue,completeEvent,tick,emailAdmin} from './email.mjs';
 import {ensureStudioTables,importStudio} from './studio.mjs';
 import { createClerkClient, verifyToken } from '@clerk/backend';
@@ -61,7 +61,7 @@ async function api(req,env,url){
  const materials=active||a.admin?(await env.DB.prepare('SELECT * FROM course_materials WHERE published=1 ORDER BY section,sort_order,id').all()).results:[];
  const prepDone=active?(await env.DB.prepare('SELECT material_id FROM prep_progress WHERE user_id=?').bind(a.id).all()).results.map(x=>x.material_id):[];
  const safeMaterials=materials.map(m=>({id:m.id,section:m.section,title:m['title_'+lang]||m.title_ua||m.title_en||m.title_fr,text:m['text_'+lang]||m.text_ua||m.text_en||m.text_fr,hasVideo:!!videoChoice(m,lang).uid,videoLanguages:videoLanguages(m),videoLanguage:videoChoice(m,lang).language,completed:prepDone.includes(m.id)}));
- const done=new Set(progress.map(x=>x.lesson_id));return json({materials:safeMaterials,admin:a.admin,email:a.email,state,start:e?.starts_at??null,end:e?.ends_at??null,lessons:lessons.map(l=>publicLesson(l,e,now,done,lang,a.admin&&!active)),completed:done.size});
+ const club=await clubAccess(env,a);const done=new Set(progress.map(x=>x.lesson_id));return json({club,materials:safeMaterials,admin:a.admin,email:a.email,state,start:e?.starts_at??null,end:e?.ends_at??null,lessons:lessons.map(l=>publicLesson(l,e,now,done,lang,a.admin&&!active)),completed:done.size});
  }
  const lessonMatch=path.match(/^\/api\/cabinet\/lesson\/(\d+)\/(play|complete|bonus)$/);
  if(lessonMatch&&req.method==='POST'){

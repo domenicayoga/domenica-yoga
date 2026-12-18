@@ -35,3 +35,23 @@
 .dy-refund-form[hidden],.dy-refund-actions [hidden]{display:none}
 .dy-refund-form label{display:grid;gap:4px;font-size:.83rem}
 .dy-refund-form input{font:inherit;min-width:0;width:100%;box-sizing:border-box;border:1px solid #B9B5AF;border-radius:8px;padding:8px}
+
+/* Independent product navigation — original brand colors and nautical symbols. */
+.dy-practice-switch{padding:0!important;margin:0 0 16px}
+.dy-practice-switch h2{margin:0 0 10px;font-size:clamp(22px,3vw,30px)}
+.dy-practice-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dy-practice-card{font:inherit;text-align:left;display:flex;align-items:center;gap:12px;min-width:0;border:2px solid transparent;border-radius:16px;padding:15px;cursor:pointer;background:#F2B500;color:#242B38}
+.dy-practice-card.club{background:#607C91;color:white}
+.dy-practice-card[aria-pressed=true]{border-color:#242B38;box-shadow:0 3px 0 #242B38}
+.dy-practice-card:focus-visible{outline:2px solid #242B38;outline-offset:3px}
+.dy-practice-mark{width:53px;flex:0 0 53px;border:1px solid currentColor;border-radius:50%;display:grid;place-items:center;aspect-ratio:1}
+.dy-practice-mark svg{width:100%;height:auto;display:block}
+.dy-practice-copy{display:grid;gap:3px;min-width:0}
+.dy-practice-copy strong{font-size:clamp(15px,2.1vw,21px)}
+.dy-practice-copy small,.dy-practice-status{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.dy-practice-status{font-weight:600}
+.dy-club-panel{border-top:4px solid #607C91!important}
+.dy-club-panel .dy-btn.primary{background:#607C91;border-color:#607C91;color:white}
+@media(max-width:500px){.dy-practice-card{padding:11px 9px;gap:8px;align-items:start;flex-direction:column}.dy-practice-mark{width:39px;flex:0 0 39px}.dy-practice-copy small,.dy-practice-status{font-size:11px}}
+.dy-studio-stats.dy-sales-product-stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:900px){.dy-studio-stats.dy-sales-product-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}

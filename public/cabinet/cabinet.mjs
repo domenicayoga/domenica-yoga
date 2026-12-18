@@ -47,13 +47,13 @@ function saveLocaleNavigation(event){
  const url=new URL(a.href,location.href), match=url.pathname.match(/^\/(ua|en|fr)\/account\/?$/);
  if(url.origin!==location.origin||!match||match[1]===lang)return;
  const anchor=document.querySelector('#dy-detail')||document.querySelector('.dy-course-area')||document.querySelector('.dy-cms-body');
- try{sessionStorage.setItem(localeStateKey,JSON.stringify({to:match[1],email:model.email,at:Date.now(),studioMode,studentTab,selected,openMaterial,adminTab,adminLesson,adminMaterial,y:window.scrollY,offset:anchor?window.scrollY-(anchor.getBoundingClientRect().top+window.scrollY):null}));}catch{}
+ try{sessionStorage.setItem(localeStateKey,JSON.stringify({to:match[1],email:model.email,at:Date.now(),practiceProduct,studioMode,studentTab,selected,openMaterial,adminTab,adminLesson,adminMaterial,y:window.scrollY,offset:anchor?window.scrollY-(anchor.getBoundingClientRect().top+window.scrollY):null}));}catch{}
 }
 function takeLocaleNavigation(){
  let v;try{v=JSON.parse(sessionStorage.getItem(localeStateKey)||'null');sessionStorage.removeItem(localeStateKey)}catch{return null}
  if(!v||v.to!==lang||v.email!==model.email||!Number.isFinite(v.at)||Date.now()-v.at>120000||Date.now()<v.at)return null;
- if(!model.admin&&model.state!=='active')return null;
- studioMode=!!model.admin&&v.studioMode===true;
+ if(!model.admin&&model.state!=='active'&&model.club?.state!=='active')return null;
+ studioMode=!!model.admin&&v.studioMode===true;practiceProduct=[BASE_ID,CLUB_ID].includes(v.practiceProduct)?v.practiceProduct:null;
  studentTab=['prep','training','library','progress'].includes(v.studentTab)?v.studentTab:'prep';
  selected=studentTab==='training'&&model.lessons?.some(l=>l.id===v.selected)?v.selected:null;
  openMaterial=['prep','library'].includes(studentTab)&&model.materials?.some(m=>m.id===v.openMaterial&&m.section===studentTab)?v.openMaterial:null;
@@ -70,7 +70,33 @@ function restoreLocaleScroll(){
 }
 root.querySelector('.dy-top nav')?.addEventListener('click',saveLocaleNavigation);
 
-function render(){app.replaceChildren();document.querySelector('.dy-account-inline')?.remove();const row=el('div','dy-account-inline');row.append(el('span','dy-muted',model.email),btn(t[14],async()=>{await clerk.signOut();location.reload()}));document.querySelector('.dy-heading').append(row);if(model.admin){const nav=el('div','dy-studio-nav');nav.append(btn(studioWords[0],()=>{studioMode=true;selected=null;render()},studioMode),btn(studioWords[1],()=>{studioMode=false;selected=null;render()},!studioMode));app.append(nav);if(studioMode){const admin=el('div','dy-admin');app.append(admin);loadAdmin(admin).catch(e=>notice(e.message,true)).finally(restoreLocaleScroll);return}}if(!model.admin&&model.state!=='active'){const p=panel();p.append(el('h2','',t[3]),el('p','',model.state==='upcoming'?t[47]+' '+date(model.start):model.state==='none'?t[15]:t[17]),contact());app.append(p);loadStudentSales(p).catch(()=>{});return}
+const studioProductCopy={
+ ua:{title:'Мої практики',base:'РУХ. БАЗА',club:'РУХ. КЛУБ',baseSub:'8 тижнів · 40 тренувань',clubSub:'3 тренування щотижня',active:'Доступ до',none:'Доступ не оформлено',expired:'Доступ завершився',upcoming:'Початок',clubPending:'Простір клубу готується. Розклад і записи з’являться після запуску.',clubTest:'Продаж клубу для всіх ще закритий. В тестовому режимі доступний лише дозволеній адресі.',newClub:'+ Новий абонемент',membership:'Абонемент',product:'Продукт',clubCount:'Абонементів клубу',noOffers:'Наразі немає доступних тарифів.'},
+ en:{title:'My practices',base:'MOVE. BASE',club:'MOVE. CLUB',baseSub:'8 weeks · 40 sessions',clubSub:'3 live sessions weekly',active:'Access until',none:'No access yet',expired:'Access ended',upcoming:'Starts',clubPending:'The club space is being prepared. Schedule and recordings will appear at launch.',clubTest:'Public club sales are closed. Test sales are limited to the approved address.',newClub:'+ New membership',membership:'Membership',product:'Product',clubCount:'Club memberships',noOffers:'No offers are currently available.'},
+ fr:{title:'Mes pratiques',base:'MOVE. BASE',club:'MOVE. CLUB',baseSub:'8 semaines · 40 séances',clubSub:'3 séances en direct par semaine',active:'Accès jusqu’au',none:'Aucun accès',expired:'Accès terminé',upcoming:'Début',clubPending:'L’espace club est en préparation. Le planning et les enregistrements seront disponibles au lancement.',clubTest:'La vente publique du club est fermée. Les tests sont réservés à l’adresse autorisée.',newClub:'+ Nouvel abonnement',membership:'Abonnement',product:'Produit',clubCount:'Abonnements club',noOffers:'Aucune offre disponible actuellement.'}
+}[lang];
+const BASE_ID='healthy-body-stage-1',CLUB_ID='movement-club';
+let practiceProduct=null;
+function statusLabel(v){const c=studioProductCopy;return v?.state==='active'?c.active+' '+date(v.end):v?.state==='upcoming'?c.upcoming+' '+date(v.start):v?.state==='expired'||v?.state==='revoked'?c.expired:c.none}
+function practicePicker(){
+ const c=studioProductCopy,grid=el('div','dy-practice-picker');
+ const base={state:model.state,start:model.start,end:model.end};
+ if(practiceProduct===null)practiceProduct=model.club?.state==='active'&&model.state!=='active'?CLUB_ID:BASE_ID;
+ for(const [id,title,sub,access] of [[BASE_ID,c.base,c.baseSub,base],[CLUB_ID,c.club,c.clubSub,model.club]]){
+  const card=el('button','dy-practice-card '+(id===CLUB_ID?'club':'base'));card.type='button';card.setAttribute('aria-pressed',String(practiceProduct===id));
+  const symbol=el('span','dy-practice-mark');symbol.setAttribute('aria-hidden','true');
+  // Fixed, authored vector marks; no user input is interpolated.
+  symbol.innerHTML=id===BASE_ID?'<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M23 30 C43 17 65 43 97 30 M23 45 C43 32 65 58 97 45 M23 60 C43 47 65 73 97 60"/></svg>':'<svg viewBox="0 0 80 80"><path d="M35 17C26 27 17 38 13 48H35Z" fill="#242B38"/><path d="M40 7V48H70C67 32 54 17 40 7Z" fill="#F2B500"/><path d="M9 55Q37 60 73 52L63 64H23Z" fill="#242B38"/></svg>';
+  const content=el('span','dy-practice-copy');content.append(el('strong','',title),el('small','',sub),el('span','dy-practice-status',statusLabel(access)));card.append(symbol,content);card.onclick=()=>{practiceProduct=id;selected=null;openMaterial=null;render()};grid.append(card)
+ }
+ const wrap=el('section','dy-practice-switch');wrap.append(el('h2','',c.title),grid);return wrap;
+}
+function renderClub(){
+ const c=studioProductCopy,p=panel();p.classList.add('dy-club-panel');p.append(el('h2','',c.club),el('p','dy-muted',statusLabel(model.club)),el('p','',c.clubPending));
+ app.append(p);if(!model.admin)loadStudentSales(p,CLUB_ID).catch(()=>{});
+}
+
+function render(){app.replaceChildren();document.querySelector('.dy-account-inline')?.remove();const row=el('div','dy-account-inline');row.append(el('span','dy-muted',model.email),btn(t[14],async()=>{await clerk.signOut();location.reload()}));document.querySelector('.dy-heading').append(row);if(model.admin){const nav=el('div','dy-studio-nav');nav.append(btn(studioWords[0],()=>{studioMode=true;selected=null;render()},studioMode),btn(studioWords[1],()=>{studioMode=false;selected=null;render()},!studioMode));app.append(nav);if(studioMode){const admin=el('div','dy-admin');app.append(admin);loadAdmin(admin).catch(e=>notice(e.message,true)).finally(restoreLocaleScroll);return}}app.append(practicePicker());if(practiceProduct===CLUB_ID){renderClub();return}if(!model.admin&&model.state!=='active'){const p=panel();p.append(el('h2','',t[3]),el('p','',model.state==='upcoming'?t[47]+' '+date(model.start):model.state==='none'?t[15]:t[17]),contact());app.append(p);loadStudentSales(p).catch(()=>{});return}
  const intro=panel();intro.classList.add('dy-course-intro','dy-compact-intro');const percent=model.completed/40*100;const pr=el('div','dy-course-progress'),copy=el('div');copy.append(el('h2','',ui[4]),el('p','',`${t[6]} ${date(model.end)}`));const ring=el('div','dy-ring',Number(percent.toFixed(1)).toLocaleString(lang==='ua'?'uk-UA':lang)+'%');ring.style.setProperty('--pct',percent+'%');pr.append(copy,ring);intro.append(pr,meter(practiceWords[10],model.completed,40,'#F2B500'),meter(practiceWords[9],model.lessons.filter(l=>l.unlock!=null&&!future(l)).length,40,'#242B38'));app.append(intro);if(!model.admin)loadStudentSales(intro).catch(()=>{});
  const nav=el('div','dy-course-nav');for(const [i,key] of ['prep','training','library','progress'].entries()){const b=btn(ui[i],()=>{studentTab=key;selected=null;openMaterial=null;render()},studentTab===key);b.setAttribute('aria-pressed',String(studentTab===key));nav.append(b)}app.append(nav);const area=el('section','dy-course-area');app.append(area);
  if(studentTab==='prep'){area.append(el('h2','',ui[5]));materialGrid('prep',area);area.append(btn(ui[1]+' →',()=>{studentTab='training';render()},true));return}
@@ -176,30 +202,37 @@ function saleStatus(o){
 function statusChip(o){const s=el('span','dy-sale-chip',saleStatus(o));s.dataset.status=o.refund_action?'resolved':o.status;return s}
 function studentOrderCards(orders){const box=el('div','dy-sale-history');for(const o of orders){const row=el('div','dy-sale-order');const a=el('div');a.append(el('strong','',o.product_title),el('small','dy-muted',date(o.created_at)));const b=el('div','dy-sale-order-right');b.append(el('strong','',salesMoney(o.amount_minor,o.currency)),statusChip(o));row.append(a,b);box.append(row)}return box}
 function selectField(form,label,name,options){const lab=el('label','',label),sel=el('select');sel.name=name;for(const [v,title] of options){const op=el('option','',title);op.value=v;sel.append(op)}lab.append(sel);form.append(lab);return sel}
-let selectedSaleOffer=null;
+let selectedSaleOffer=null,selectedSaleCourse=BASE_ID;
 async function loadSalesStudio(target,adminTarget){
  const d=await api('admin/sales');if(!target.isConnected)return;
- const stats=el('div','dy-studio-stats');const labels=({ua:['Підтверджені оплати за місяць (UTC)','Курсів продано','Продовжень','На ручній перевірці'],en:['Confirmed payments this month (UTC)','Courses sold','Extensions','Manual review'],fr:['Paiements confirmés du mois (UTC)','Cours vendus','Prolongations','À vérifier']}[lang]);
+ const stats=el('div','dy-studio-stats dy-sales-product-stats');const labels=({ua:['Підтверджені оплати за місяць (UTC)','Курсів продано','Продовжень','На ручній перевірці'],en:['Confirmed payments this month (UTC)','Courses sold','Extensions','Manual review'],fr:['Paiements confirmés du mois (UTC)','Cours vendus','Prolongations','À vérifier']}[lang]);
  const reviewPanel=panel();reviewPanel.id='dy-sales-review';
- for(const [i,v] of [salesMoney(d.summary.confirmed_minor,'UAH'),d.summary.courses,d.summary.extensions,d.summary.review].entries()){
+ for(const [i,v] of [salesMoney(d.summary.confirmed_minor,'UAH'),d.summary.courses,d.summary.extensions,d.summary.review,d.summary.club].entries()){
   const card=i===3?el('button','dy-panel dy-sale-review-link'):panel();if(i===3){card.type='button';card.onclick=()=>reviewPanel.scrollIntoView({behavior:'smooth',block:'start'})}
-  card.append(el('strong','dy-stat',String(v)),el('p','',labels[i]+(i===3?' ↘':'')));stats.append(card)
+  card.append(el('strong','dy-stat',String(v)),el('p','',(i===4?studioProductCopy.clubCount:labels[i])+(i===3?' ↘':'')));stats.append(card)
  }
  target.append(stats);
  const p=panel();p.append(el('h3','',salesWords[1]),el('small','dy-muted',d.enabled?salesWords[4]:d.testMode?saleUI.test+' '+d.testEmail:salesWords[3]));
- const picker=el('div','dy-sale-pickers'),base=d.products.find(x=>x.id==='stage1-course')||d.products.find(x=>x.product_type==='course');
- selectField(picker,saleUI.course,'course',[[d.courseId,base?.['title_'+lang]||d.courseId]]);
- const productSel=selectField(picker,saleUI.offer,'offer',[...d.products.map(x=>[x.id,(x.product_type==='course'?saleUI.base:saleUI.ext)+' · '+x.access_days+' '+salesWords[7]+' · '+salesMoney(x.price_minor,x.currency)]),['new-course',saleUI.newBase],['new-extension',saleUI.newOffer]]);
- if([...productSel.options].some(o=>o.value===selectedSaleOffer))productSel.value=selectedSaleOffer;
- p.append(picker);const editor=el('div');p.append(editor);
+ if(d.clubReady===false)p.append(el('p','dy-muted',({ua:'Клуб недоступний: перевір структуру бази D1. Продажі БАЗИ працюють окремо.',en:'Club unavailable: check the D1 database schema. BASE sales remain separate.',fr:'Club indisponible : vérifiez la structure de D1. Les ventes BASE restent séparées.'}[lang])));
+ const picker=el('div','dy-sale-pickers'),catalog=d.catalog||[{id:BASE_ID,title_ua:studioProductCopy.base,title_en:studioProductCopy.base,title_fr:studioProductCopy.base}];
+ const courseSel=selectField(picker,studioProductCopy.product,'course',catalog.map(x=>[x.id,x['title_'+lang]]));courseSel.value=catalog.some(x=>x.id===selectedSaleCourse)?selectedSaleCourse:BASE_ID;
+ const productSel=selectField(picker,saleUI.offer,'offer',[]);
+ function fillOffers(){
+  selectedSaleCourse=courseSel.value;const club=selectedSaleCourse===CLUB_ID;
+  const options=[...d.products.filter(x=>(x.course_id||BASE_ID)===selectedSaleCourse).map(x=>[x.id,(club?studioProductCopy.membership:x.product_type==='course'?saleUI.base:saleUI.ext)+' · '+x.access_days+' '+salesWords[7]+' · '+salesMoney(x.price_minor,x.currency)]),['new-course',club?studioProductCopy.newClub:saleUI.newBase],...(!club?[['new-extension',saleUI.newOffer]]:[])];
+  productSel.replaceChildren();for(const [v,title] of options){const op=el('option','',title);op.value=v;productSel.append(op)}
+  if(options.some(([id])=>id===selectedSaleOffer))productSel.value=selectedSaleOffer;
+ }
+ fillOffers();p.append(picker);const editor=el('div');p.append(editor);
+ courseSel.onchange=()=>{selectedSaleOffer=null;fillOffers();drawOffer()};
  function drawOffer(){
-  selectedSaleOffer=productSel.value;const creating=['new-course','new-extension'].includes(selectedSaleOffer);const product=creating?{product_type:selectedSaleOffer==='new-course'?'course':'extension',currency:'UAH',price_minor:0,access_days:selectedSaleOffer==='new-course'?90:30,active:0}:d.products.find(x=>x.id===selectedSaleOffer);if(!product)return;
+  selectedSaleOffer=productSel.value;const creating=['new-course','new-extension'].includes(selectedSaleOffer);const product=creating?{product_type:selectedSaleOffer==='new-course'?'course':'extension',currency:'UAH',price_minor:0,access_days:selectedSaleOffer==='new-course'&&selectedSaleCourse===BASE_ID?90:30,active:0}:d.products.find(x=>x.id===selectedSaleOffer);if(!product)return;
   const f=el('form','dy-sale-form');const price=field(f,salesWords[5],'price','number',(product.price_minor/100).toFixed(2));price.min='0';price.step='0.01';price.required=true;
   const currency=selectField(f,salesWords[6],'currency',[['UAH','UAH'],['EUR','EUR']]);currency.value=product.currency;
-  const days=field(f,salesWords[7],'days','number',product.access_days);days.min=product.product_type==='course'?'56':'1';days.max='365';days.required=true;
+  const days=field(f,salesWords[7],'days','number',product.access_days);days.min=product.product_type==='course'&&selectedSaleCourse===BASE_ID?'56':'1';days.max='365';days.required=true;
   const active=el('input');active.type='checkbox';active.name='active';active.checked=!!product.active;const al=el('label','dy-sale-check');al.append(active,el('span','',salesWords[8]));f.append(al);
-  submit(f,creating?saleUI.created:t[25],async b=>{const r=await api('admin/sales/save',{id:creating?null:product.id,create:creating,product_type:product.product_type,price_minor:Math.round(Number(b.price)*100),currency:b.currency,access_days:Number(b.days),active:active.checked});selectedSaleOffer=r.id;await loadAdmin(adminTarget)});
-  editor.replaceChildren(f);if(creating)editor.append(el('small','dy-muted',saleUI.note));
+  submit(f,creating?saleUI.created:t[25],async b=>{const r=await api('admin/sales/save',{id:creating?null:product.id,create:creating,course_id:selectedSaleCourse,product_type:product.product_type,price_minor:Math.round(Number(b.price)*100),currency:b.currency,access_days:Number(b.days),active:active.checked});selectedSaleOffer=r.id;await loadAdmin(adminTarget)});
+  editor.replaceChildren(f);if(selectedSaleCourse===CLUB_ID&&!d.clubLiveEnabled)editor.append(el('small','dy-muted',studioProductCopy.clubTest));
  }
  productSel.onchange=drawOffer;drawOffer();target.append(p);
  reviewPanel.append(el('h3','',saleUI.review+' · '+d.summary.review));
@@ -208,7 +241,7 @@ async function loadSalesStudio(target,adminTarget){
   const card=el('div','dy-sale-review-row'),heading=el('div','dy-sale-review-title');heading.append(el('strong','',o.product_title),statusChip(o));card.append(heading,el('p','',o.email+' · '+salesMoney(o.amount_minor,o.currency)),el('small','dy-muted',o.order_reference),el('p','',saleUI.reason+': '+(o.provider_status||o.status)),el('p','',saleUI.access+': '+(o.current_end?(o.current_revoked?saleUI.closed:date(o.current_start)+' — '+date(o.current_end)):saleUI.none)));
   const actions=el('div','dy-sale-actions');
   const decision=async action=>{if(!window.confirm(saleUI.confirm))return;await api('admin/sales/review',{order_reference:o.order_reference,action});notice(saleUI.checked);await loadAdmin(adminTarget)};
-  if(o.can_reverse)actions.append(btn(o.product_type==='extension'?saleUI.rollback:saleUI.reverse,()=>decision('reverse'),true));else card.append(el('small','dy-muted',saleUI.blocked));
+  if(o.can_reverse)actions.append(btn(o.course_id===CLUB_ID||o.product_type==='extension'?saleUI.rollback:saleUI.reverse,()=>decision('reverse'),true));else card.append(el('small','dy-muted',o.course_id===CLUB_ID?refundUI.help:saleUI.blocked));
   actions.append(btn(saleUI.keep,()=>decision('keep')));card.append(actions);reviewPanel.append(card);
  }
  target.append(reviewPanel);
@@ -261,16 +294,17 @@ function paymentCard(product){
  },true);
  action.append(prepare);card.append(description,action);return card;
 }
-async function loadStudentSales(target){
+async function loadStudentSales(target,courseId=BASE_ID){
  const [p,o]=await Promise.all([api('sales/products?lang='+lang),api('sales/orders')]);
  if(!target.isConnected)return;
- if(p.products.length){
-  const box=el(model.state==='active'?'details':'div','dy-panel dy-sale-purchase');
-  box.append(el(model.state==='active'?'summary':'h3','',salesWords[20]),el('p','dy-muted',salesWords[14]));
-  for(const product of p.products)box.append(paymentCard(product));
+ const products=p.products.filter(x=>(x.course_id||BASE_ID)===courseId);const orders=o.orders.filter(x=>(x.course_id||BASE_ID)===courseId);const current=courseId===CLUB_ID?model.club?.state:model.state;
+ if(products.length){
+  const box=el(current==='active'?'details':'div','dy-panel dy-sale-purchase');
+  box.append(el(current==='active'?'summary':'h3','',salesWords[20]),el('p','dy-muted',salesWords[14]));
+  for(const product of products)box.append(paymentCard(product));
   target.append(box);
  }
- if(o.orders.length){
-  const d=el('details');d.append(el('summary','',salesWords[12]),el('p','dy-muted',salesWords[15]),studentOrderCards(o.orders));target.append(d);
+ if(orders.length){
+  const d=el('details');d.append(el('summary','',salesWords[12]),el('p','dy-muted',salesWords[15]),studentOrderCards(orders));target.append(d);
  }
 }
