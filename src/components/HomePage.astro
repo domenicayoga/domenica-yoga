@@ -1,4 +1,6 @@
 ---
+import StudioJourney from './StudioJourney.astro';
+import '../styles/studio-v170.css';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SiteHeader from './SiteHeader.astro';
 import SiteFooter from './SiteFooter.astro';
@@ -39,7 +41,7 @@ const altNames = { en:'Domenica practicing yoga by the Atlantic Ocean', fr:'Dome
 ---
 <BaseLayout lang={lang} title={c.title} description={c.description} canonicalPath={`/${lang}/`} alternatePaths={homeAlternates} ogImage="/assets/og-domenica-v04.jpg">
   <SiteHeader lang={lang} active="home" />
-  <main id="top" class="compact-home">
+  <main id="top" class="compact-home studio-home">
     <section class="brand-hero">
       <div class="shell brand-hero-grid">
         <div class="brand-hero-copy">
@@ -50,21 +52,14 @@ const altNames = { en:'Domenica practicing yoga by the Atlantic Ocean', fr:'Dome
           <div class="handwritten-accent">{movementLine}</div>
         </div>
         <div class="brand-hero-media">
-          <img src="/assets/hero-v06-mirror.webp" alt={altNames[lang]} />
+          <img src="/assets/course-hero-v04.webp" alt={altNames[lang]} />
           <svg class="brand-wave hero-wave" viewBox="0 0 240 62" aria-hidden="true"><path d="M0 16 C36 2 70 30 108 16 S180 2 240 16"/><path d="M0 31 C36 17 70 45 108 31 S180 17 240 31"/><path d="M0 46 C36 32 70 60 108 46 S180 32 240 46"/></svg>
         </div>
       </div>
     </section>
 
-    <section class="services compact-section" id="training">
-      <div class="shell">
-        <div class="section-head compact-head"><div><div class="eyebrow">{c.services.eyebrow}</div><h2>{c.services.title}</h2></div></div>
-        <div class="service-grid compact-service-grid">
-          {c.services.items.map((s,i)=><article class="card service-choice"><a href={serviceLinks[i]} class="card-media"><img src={serviceImgs[i]} alt={altNames[lang]} loading="lazy" /></a><div class="card-body"><div class="service-meta"><span class="service-tag">{serviceTags[i]}</span><div class="service-price">{i===2?({ua:'Тарифи на сторінці курсу',en:'See course prices',fr:'Voir les tarifs du programme'}[lang]):s[3]}</div></div><h3>{s[0]}</h3><p>{i===2?({ua:'Близько 40 практик по 30 хв · 8 тижнів · зворотний зв’язок за запитом.',en:'Around 40 practices of 30 minutes · 8 weeks · feedback on request.',fr:'Environ 40 pratiques de 30 min · 8 semaines · retours sur demande.'}[lang]):s[1]}</p><a class="text-link" href={serviceLinks[i]}>{s[2]}</a></div></article>)}
-        </div>
-        <p class="pricing-disclaimer">{euroPaymentNote}</p>
-      </div>
-    </section>
+    <StudioJourney lang={lang} />
+    <section class="studio-individual"><div class="shell"><div><h3>{c.services.items[1][0]}</h3><p>{c.services.items[1][1]}</p></div><a class="btn" href={individualPath(lang)}>{c.services.items[1][2]} ↗</a></div></section>
 
     <section class="home-approach compact-section">
       <div class="shell approach-compact-grid">

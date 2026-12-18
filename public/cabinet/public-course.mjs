@@ -16,7 +16,7 @@ export async function loadPublicCourse(root){
   if(!res.ok)throw Error();
   const data=await res.json();if(!Array.isArray(data.products))throw Error();
   rows=data.products.filter(valid);
- }catch{const message=offers.querySelector('p');if(message)message.textContent=t.error;return;}
+ }catch{const message=offers.querySelector('[data-course-message]')||offers.querySelector('p');if(message)message.textContent=t.error;return;}
  if(!rows.length)return;
  const card=el('article','price-card');
  for(const p of rows){
@@ -24,9 +24,27 @@ export async function loadPublicCourse(root){
  }
  const link=el('a','btn primary',t.prices);link.href='/'+lang+'/account/';card.append(link);
  offers.replaceChildren(card);
+ const note=root.querySelector('[data-course-price-note]');if(note)note.textContent=note.dataset.liveLabel||'';
  const currencies=new Set(rows.map(p=>p.currency));
- if(currencies.size===1){const cheapest=rows.reduce((a,b)=>a.price_minor<=b.price_minor?a:b);hero.textContent=(rows.length>1?t.from+' ':'')+money(cheapest);}
+ if(currencies.size===1){const cheapest=rows.reduce((a,b)=>a.price_minor<=b.price_minor?a:b);hero.textContent=(rows.length>1?t.from+' ':'')+money(cheapest);}else if(note){hero.textContent=t.prices;}
  for(const a of root.querySelectorAll('[data-course-buy]'))a.textContent=t.buy;
  const euro=root.querySelector('[data-course-eur]');if(euro)euro.hidden=!rows.some(p=>p.currency==='EUR');
 }
-if(typeof document!=='undefined'){const root=document.querySelector('[data-course-sales]');if(root)loadPublicCourse(root);}
+export async function loadStudioCatalog(root){
+ const lang=root.dataset.studioCatalog;if(!Object.hasOwn(words,lang))return;
+ const price=root.querySelector('[data-studio-price]'),note=root.querySelector('[data-studio-price-note]');if(!price||!note)return;
+ try{
+  const response=await fetch('/api/cabinet/sales/catalog?lang='+lang,{cache:'no-store'});
+  if(!response.ok)return;
+  const data=await response.json();if(!Array.isArray(data.products))return;
+  const rows=data.products.filter(valid);if(!rows.length)return;
+  const currencies=new Set(rows.map(p=>p.currency));
+  if(currencies.size===1){const cheapest=rows.reduce((a,b)=>a.price_minor<=b.price_minor?a:b);price.textContent=(rows.length>1?words[lang].from+' ':'')+new Intl.NumberFormat(lang==='ua'?'uk-UA':lang,{style:'currency',currency:cheapest.currency}).format(cheapest.price_minor/100);}
+  else price.textContent=words[lang].prices;
+  note.textContent='';
+ }catch{/* Retain explicitly labelled planned launch price. */}
+}
+if(typeof document!=='undefined'){
+ for(const root of document.querySelectorAll('[data-course-sales]'))loadPublicCourse(root);
+ for(const root of document.querySelectorAll('[data-studio-catalog]'))loadStudioCatalog(root);
+}

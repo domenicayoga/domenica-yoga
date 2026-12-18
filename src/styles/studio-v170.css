@@ -1,0 +1,79 @@
+/* Product color system. Scoped to public studio pages; cabinet is untouched. */
+.studio-home,.studio-course,.studio-club{--studio-yellow:#F2B500;--studio-blue:#607C91;--studio-ink:#242B38;--studio-chalk:#F4F1EA;--studio-accent:var(--studio-yellow)}
+.studio-club{--studio-accent:var(--studio-blue)}
+.studio-home .brand-hero,.studio-product .product-hero{padding:clamp(24px,4vw,48px) 0}
+.studio-home .brand-hero-grid,.studio-product .product-hero-grid{min-height:0;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(20px,4vw,52px);align-items:center}
+.studio-home .brand-hero-copy,.studio-product .product-hero-copy{padding:0;min-width:0}
+.studio-home .brand-hero-copy h1,.studio-product .product-hero-copy h1{font-size:clamp(35px,4.6vw,65px);line-height:1.04;margin:10px 0 14px}
+.studio-home .brand-hero-media,.studio-product .product-hero-image{height:clamp(180px,26vw,340px);min-height:0;max-height:340px;aspect-ratio:auto;overflow:hidden;border-radius:20px;position:relative}
+.studio-home .brand-hero-media img,.studio-product .product-hero-image img{width:100%;height:100%;object-fit:cover;object-position:center}
+.studio-home .brand-hero-media .hero-wave{display:none}
+.studio-journey{padding:36px 0 24px;background:var(--studio-chalk)}
+.studio-journey h2{margin:0 0 8px;font-size:clamp(27px,3.8vw,48px);line-height:1.08}
+.studio-journey-lead{margin:0 0 22px;max-width:65ch}
+.studio-route{display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);align-items:stretch}
+.studio-route-card{position:relative;display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;align-items:center;padding:clamp(18px,2.4vw,32px);border:1px solid transparent;border-radius:24px;color:var(--studio-ink);text-decoration:none;overflow:hidden;transition:transform .23s ease,box-shadow .23s ease}
+.studio-route-card.base{background:var(--studio-yellow)}
+.studio-route-card.club{background:var(--studio-blue);color:#fff}
+.studio-route-card:hover,.studio-route-card:focus-visible{transform:translateY(-4px);box-shadow:0 10px 24px #242b3826;color:inherit}
+.studio-route-card.club:hover,.studio-route-card.club:focus-visible{color:#fff}
+.studio-route-card:focus-visible{outline:3px solid var(--studio-ink);outline-offset:4px}
+.studio-route-art{position:relative;display:grid;place-items:center;min-width:0;aspect-ratio:1}
+.studio-mark{display:block;width:100%;max-width:120px;height:auto;position:relative;z-index:1}
+.studio-route-card .studio-mark{animation:studio-bob 5s ease-in-out infinite}
+.studio-route-card.club .studio-mark{animation-delay:-1.6s}
+.studio-orbit{position:absolute;border:1px solid currentColor;opacity:.2;border-radius:50%;width:112%;height:112%;pointer-events:none}
+.studio-orbit.two{width:133%;height:133%;opacity:.1}
+.studio-route-copy{position:relative;min-width:0}
+.studio-brand-label{font-size:13px;font-weight:700;letter-spacing:.11em}
+.studio-route h3{font-size:clamp(21px,2.4vw,32px);line-height:1.08;margin:7px 0}
+.studio-route p{font-size:14px;line-height:1.4;margin:0 0 12px;color:inherit}
+.studio-route-price{display:block;font-size:clamp(20px,2.4vw,29px);line-height:1.15}
+.studio-route small{display:block;font-size:12px;margin-top:3px;line-height:1.3}
+.studio-route-link{display:block;font-size:14px;font-weight:700;margin-top:16px;text-decoration:underline;text-underline-offset:4px}
+.studio-route-connection{display:flex;flex-direction:column;justify-content:center;align-items:center;color:var(--studio-ink);text-align:center;gap:4px}
+.studio-route-connection svg{width:78px;height:40px}
+.studio-route-connection span{font-size:11px;line-height:1.15}
+.studio-individual{padding:12px 0 24px;background:var(--studio-chalk)}
+.studio-individual .shell{display:flex;gap:18px;justify-content:space-between;align-items:center;border-bottom:1px solid #242b3833;padding-bottom:18px}
+.studio-individual h3{margin:0 0 4px;font-size:20px}.studio-individual p{margin:0;font-size:14px}
+.studio-product .studio-product-label{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.09em;font-size:14px}
+.studio-product .studio-product-label .studio-mark{width:54px;height:54px;border-radius:50%;background:var(--studio-accent);color:var(--studio-ink);padding:5px}
+.studio-club .studio-product-label .studio-mark{color:#fff}
+.studio-product .product-price-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:7px 15px;margin-top:15px}
+.studio-product .product-price-line strong{font-size:clamp(26px,3.4vw,42px);line-height:1.1}
+.studio-product .product-price-line span{font-size:13px}
+.studio-product .product-facts{background:var(--studio-accent);color:var(--studio-ink)}
+.studio-club .product-facts{color:#fff}
+.studio-product .fact span,.studio-product .fact strong{color:inherit}
+.studio-product .btn.primary{background:var(--studio-accent);border-color:var(--studio-accent);color:var(--studio-ink)}
+.studio-club .btn.primary{color:#fff}
+.studio-product .pricing-section .price-card,.studio-product .pricing-section .price-card p,.studio-product .pricing-section .price-card h3,.studio-product .pricing-section .price-card strong,.studio-product .pricing-section .price-card .big-price{color:var(--studio-ink)}
+.studio-product .pricing-section .price-card{background:white}
+.studio-product .pricing-section .price-card .big-price{font-size:clamp(30px,5vw,52px)}
+.studio-product .pricing-section .price-card .btn.primary{color:var(--studio-ink)}
+.studio-club .pricing-section .price-card .btn.primary{color:#fff}
+.studio-program{padding:48px 0;background:var(--studio-chalk)}
+.studio-program h2{margin:0 0 12px}
+.studio-program-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:20px}
+.studio-program-grid article{border:1px solid #242b3829;border-radius:14px;background:#fff;padding:15px 16px}
+.studio-program-grid strong{display:block;font-size:20px;margin-bottom:4px}
+.studio-program-grid span{font-size:14px}
+.studio-product .studio-journey{background:var(--studio-chalk);color:var(--studio-ink);padding:40px 0}
+.studio-product .studio-journey .studio-route-card{color:var(--studio-ink)}
+.studio-product .studio-journey .studio-route-card.club{color:#fff}
+@keyframes studio-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media(max-width:900px){.studio-route-card{grid-template-columns:1fr;gap:10px}.studio-route-art{width:82px}.studio-program-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.studio-home .brand-hero-grid,.studio-product .product-hero-grid{grid-template-columns:1fr;gap:16px}.studio-home .brand-hero-media,.studio-product .product-hero-image{height:155px;max-height:155px;width:100%}.studio-home .brand-hero,.studio-product .product-hero{padding:24px 0}.studio-route{grid-template-columns:1fr;gap:0}.studio-route-card{grid-template-columns:76px minmax(0,1fr);gap:16px;padding:20px}.studio-route-art{width:76px}.studio-route-connection{height:62px;flex-direction:row;gap:6px}.studio-route-connection svg{width:46px;transform:rotate(90deg)}.studio-route-connection span{font-size:12px}.studio-individual .shell{flex-wrap:wrap}.studio-product .studio-product-label .studio-mark{width:44px;height:44px}.studio-program{padding:30px 0}}
+@media(prefers-reduced-motion:reduce){.studio-route-card,.studio-route-card .studio-mark{animation:none;transition:none}}
+/* A slightly deeper Atlantic surface preserves readable white body text. */
+.studio-route-card.club,.studio-club .product-facts,.studio-club .btn.primary{background:#587489}
+.studio-club .btn.primary{border-color:#587489}
+.studio-product .studio-instructor{height:clamp(210px,26vw,340px)}
+.studio-product .studio-instructor img{object-position:center 25%}
+.studio-program-grid p{margin:8px 0 0;font-size:14px;line-height:1.35}
+.studio-product .product-facts .fact{padding:16px 14px}
+.studio-product .product-hero-copy .actions{margin:18px 0 0}
+.studio-product .price-card p{min-height:0}
+.studio-product .pricing-section .price-card .big-price{margin:10px 0}
+@media(max-width:650px){.studio-product .fact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-product .product-hero-copy .actions .btn{width:auto}.studio-product .product-hero-copy .lead{font-size:16px}}

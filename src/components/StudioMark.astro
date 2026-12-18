@@ -1,0 +1,20 @@
+---
+const { kind = 'base' } = Astro.props;
+---
+<svg class="studio-mark" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  {kind === 'base' ? <>
+    <circle cx="60" cy="60" r="55" stroke="currentColor" stroke-width="1.25" opacity=".35"/>
+    <g stroke="currentColor" stroke-width="4" stroke-linecap="round">
+      <path d="M22 44 C40 23 62 65 98 44"/>
+      <path d="M22 60 C40 39 62 81 98 60"/>
+      <path d="M22 76 C40 55 62 97 98 76"/>
+    </g>
+  </> : <>
+    <circle cx="60" cy="60" r="55" stroke="currentColor" stroke-width="1.25" opacity=".35"/>
+    <g stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M60 22 V72 M56 28 L31 65 H56 M65 36 L88 65 H65 M24 74 H96 L82 86 H38 Z"/>
+      <path d="M22 94 C39 84 54 104 72 94 S91 88 98 94"/>
+      <circle cx="87" cy="32" r="5"/>
+    </g>
+  </>}
+</svg>
