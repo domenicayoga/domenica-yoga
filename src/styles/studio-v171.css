@@ -7,8 +7,10 @@
 .detail-cat svg{width:62px;height:42px}
 .detail-cat.is-seen .detail-cat-head{animation:detail-peek .9s cubic-bezier(.2,.8,.2,1) both}
 .detail-cat.is-seen .detail-cat-eyes{transform-origin:35px 33px;animation:detail-blink .22s ease-in-out 1.65s both}
-.detail-heart{width:38px;transform:rotate(8deg)}
-.detail-heart.is-seen .detail-draw,.detail-spark.is-seen .detail-draw{stroke-dasharray:100;animation:detail-draw .95s ease-out both}
+.detail-heart{width:46px;transform:rotate(8deg)}
+.detail-heart.is-seen .detail-draw{stroke-dasharray:100;animation:detail-draw 3.2s ease-in-out both}
+.detail-heart.is-seen .detail-heart-rays{animation:detail-heart-rays .85s ease-out 2.8s both}
+.detail-spark.is-seen .detail-draw{stroke-dasharray:100;animation:detail-draw .95s ease-out both}
 .studio-product .product-hero-image .studio-detail{position:absolute;z-index:2;right:12px;top:12px;display:grid;place-items:center;width:58px;height:58px;padding:8px;border-radius:50%;background:#F4F1EAe8;box-shadow:0 2px 8px #242b381a;color:#607C91}
 .detail-breath.is-seen .detail-breath-rings{transform-origin:center;animation:detail-breath 3.8s ease-in-out 2}
 .detail-week{width:112px;color:#242B38}
@@ -19,7 +21,11 @@
 @keyframes detail-draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
 @keyframes detail-breath{0%,100%{transform:scale(.88)}50%{transform:scale(1.05)}}
 @keyframes detail-week-pop{0%{transform:scale(.4);opacity:.2}65%{transform:scale(1.35);opacity:1}100%{transform:scale(1);opacity:1}}
-@keyframes detail-buoy{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(6deg) translateY(-2px)}}
+@keyframes detail-heart-rays{from{opacity:0}to{opacity:1}}
+@keyframes detail-buoy{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(5deg) translateY(-1px)}}
+@keyframes detail-buoy-lamp{0%,100%{opacity:.72}50%{opacity:1}}
+@keyframes detail-buoy-ray-left{0%,100%{opacity:.38;transform:translateX(0)}50%{opacity:.93;transform:translateX(-2px)}}
+@keyframes detail-buoy-ray-right{0%,100%{opacity:.38;transform:translateX(0)}50%{opacity:.93;transform:translateX(2px)}}
 @media(max-width:650px){
  .detail-cat{left:auto;right:7px;transform:none;width:52px;height:36px}.detail-cat svg{width:52px;height:36px}
  .studio-home .studio-individual .shell{padding-bottom:30px}
@@ -33,12 +39,15 @@
 .detail-tide svg{width:100%;height:clamp(35px,4.7vw,68px);overflow:hidden}
 .studio-home .studio-individual .shell{padding-bottom:42px}
 .detail-buoy{width:74px;color:#607C91}
-.detail-buoy.is-seen .detail-buoy-float{transform-origin:40px 53px;animation:detail-buoy 2.8s ease-in-out 2}
+.detail-buoy.is-seen .detail-buoy-float{transform-origin:40px 53px;animation:detail-buoy 5.4s ease-in-out infinite}
+.detail-buoy.is-seen .detail-buoy-lamp{animation:detail-buoy-lamp 4.8s ease-in-out infinite}
+.detail-buoy.is-seen .detail-buoy-ray.left{animation:detail-buoy-ray-left 4.8s ease-in-out infinite}
+.detail-buoy.is-seen .detail-buoy-ray.right{animation:detail-buoy-ray-right 4.8s ease-in-out infinite}
 .detail-dock{height:44px;background:#F4F1EA;pointer-events:none}
 .detail-sail-track{position:relative;width:100%;height:44px;color:#607C91;pointer-events:none;--sail-progress:0%;overflow:hidden}
 .detail-water{width:100%;height:100%;display:block}
 .detail-moving-ship{position:absolute;left:var(--sail-progress);top:0;width:39px;height:39px;transform:translateX(calc(-1 * var(--sail-progress)));color:#607C91;pointer-events:none}
 .detail-sail-track.is-sailing{position:fixed;left:0;right:0;bottom:0;z-index:8;background:linear-gradient(transparent,#F4F1EAe8);padding:0}
 .detail-sail-track.is-sailing .detail-moving-ship{transition:none}
-@media(max-width:650px){.studio-home .studio-individual .shell{padding-bottom:36px}.detail-buoy{width:60px}.detail-heart,.detail-spark{width:34px}}
+@media(max-width:650px){.studio-home .studio-individual .shell{padding-bottom:36px}.detail-buoy{width:60px}.detail-heart{width:40px}.detail-spark{width:34px}}
 @media(prefers-reduced-motion:reduce){.studio-detail *,.detail-sail-track *{animation:none!important;transition:none!important}}

@@ -33,6 +33,11 @@ const topics = {
  fr:['Respiration, centre du corps, hanches','Mobilité du dos, bassin, lombaires','Pieds, centre, contrôle du corps','Ballon, mobilité, squats','Ondulations, spirales, contrôle et force','Plancher pelvien, jambes, pratique douce','Colonne et hanches']
 }[lang];
 const p = isCourse ? {...courseProduct,title:copy.base+' — Domenica Yoga',eyebrow:copy.base,hero:copy.baseTitle,lead:copy.baseLead,priceNote:copy.planned,facts:copy.courseFacts,faq:[...courseProduct.faq,...copy.faqExtra]} : isClub ? {...source,title:copy.club+' — Domenica Yoga',description:copy.clubLead,eyebrow:copy.club,hero:copy.clubTitle,lead:copy.clubLead,price:copy.clubPrice,priceNote:copy.clubNote,heroImage:'/assets/group-v04.webp',includes:[...source.includes,copy.recordings],plans:[{name:copy.club,price:copy.clubPrice,note:copy.clubNote}]} : source;
+const courseFit = {
+  ua:{title:'Курс для тебе, якщо…',items:['Хочеш почати з основ або повернутися до руху після паузи.','Маєш близько 30 хвилин і хочеш займатися у своєму графіку.','Потрібна послідовна програма, а не випадкові відео.','Хочеш розвивати силу, рухливість і контроль тіла.']},
+  en:{title:'This course is for you if…',items:['You want to start with the basics or return to movement after a break.','You have around 30 minutes and want to practice on your own schedule.','You want a structured programme, not random videos.','You want to build strength, mobility and body control.']},
+  fr:{title:'Ce programme est pour vous si…',items:['Vous souhaitez reprendre les bases ou retrouver le mouvement après une pause.','Vous disposez d’environ 30 minutes et souhaitez pratiquer à votre rythme.','Vous recherchez une progression structurée, pas des vidéos au hasard.','Vous souhaitez développer votre force, votre mobilité et votre contrôle du mouvement.']}
+}[lang];
 const accountPath = `/${lang}/account/`;
 const socials = socialsFor(lang);
 const alternates = product === 'group' ? groupAlternates : product === 'individual' ? individualAlternates : courseAlternates;
@@ -80,8 +85,8 @@ const alt = lang === 'fr' ? 'Domenica en pratique de yoga au bord de l’océan 
 
     <section class="product-facts" id="details"><div class="shell fact-grid">{p.facts.map(([k,v])=><div class="fact"><span>{k}</span><strong>{v}</strong></div>)}</div></section>
 
-    <section class="product-fit"><div class="shell split-copy-media">
-      <div><div class="eyebrow">Domenica Yoga</div><h2>{p.forYouTitle}</h2><div class="bullet-list">{p.forYou.map(x=><div class="bullet">{x}</div>)}</div></div>
+    <section class:list={["product-fit","product-fit-summary",isCourse && "course-fit-summary"]}><div class="shell split-copy-media">
+      <div>{!isCourse && <div class="eyebrow">Domenica Yoga</div>}<h2>{isCourse?courseFit.title:p.forYouTitle}</h2><div class="bullet-list">{(isCourse?courseFit.items:p.forYou).map(x=><div class="bullet">{x}</div>)}</div></div>
       <div class="product-detail-image"><img src={p.detailImage} alt={alt} loading="lazy" /></div>
     </div></section>
 

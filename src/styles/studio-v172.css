@@ -30,3 +30,38 @@ body :is(h1,h2,h3,h4,h5,h6){font-family:var(--font)}
 .studio-schedule-heading h2{margin:0 0 4px;line-height:1.05;font-size:clamp(30px,3.3vw,45px)}
 .studio-schedule-heading p{margin:0;color:#607C91;font-size:15px}
 .studio-product .schedule-grid{margin-top:16px}
+
+/* v1.7.4 — preserve the full practice photo in a compact landscape composition. */
+.product-page .product-fit-summary{padding:clamp(28px,3.8vw,46px) 0}
+.product-page .product-fit-summary .split-copy-media{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+.product-page .product-fit-summary .product-detail-image{height:auto;aspect-ratio:3/2;max-height:350px}
+.product-page .product-fit-summary .product-detail-image img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.product-page .product-fit-summary h2{font-size:clamp(30px,3.3vw,46px);line-height:1.08;margin:0 0 16px}
+.product-page .product-fit-summary .bullet-list{margin-top:0;gap:12px}
+.product-page .product-fit-summary .bullet{line-height:1.45}
+@media(max-width:900px){
+ .product-page .product-fit-summary .split-copy-media{grid-template-columns:1fr;gap:20px}
+ .product-page .product-fit-summary .product-detail-image{width:min(100%,560px);max-height:none;justify-self:center}
+}
+@media(max-width:650px){
+ .studio-home .studio-journey h2,.studio-product .studio-journey h2{font-size:clamp(25px,6.6vw,34px);overflow-wrap:break-word}
+ .studio-home .studio-route-card,.studio-product .studio-route-card{grid-template-columns:66px minmax(0,1fr);gap:12px;padding:17px}
+ .studio-home .studio-route-art,.studio-product .studio-route-art{width:66px}
+ .studio-home .studio-route h3,.studio-product .studio-route h3{font-size:clamp(19px,5.4vw,25px)}
+ .studio-home .studio-route-price,.studio-product .studio-route-price{font-size:clamp(20px,5.2vw,26px);overflow-wrap:break-word}
+ .product-page .product-fit-summary .split-copy-media{gap:16px}
+ .product-page .product-fit-summary h2{font-size:clamp(26px,7vw,34px);margin-bottom:13px}
+ .product-page .product-fit-summary .bullet{font-size:16px;gap:9px}
+ .product-page .product-fit-summary .bullet-list{gap:10px}
+ .studio-product .product-fit:not(.product-fit-summary) .product-detail-image{height:clamp(190px,56vw,300px)}
+ .studio-product .product-fit:not(.product-fit-summary) .split-copy-media{gap:20px}
+ .studio-home .compact-about-grid .about-photo,.about-page .about-hero-image,.about-page .story-image{height:clamp(210px,65vw,330px)}
+ .product-page .schedule-grid{grid-template-columns:1fr;gap:8px;margin-top:12px}
+ .product-page .schedule-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;min-width:0}
+ .product-page .schedule-card span{margin-bottom:0}
+ .product-page .schedule-card strong{font-size:26px;white-space:nowrap}
+ .product-page .price-card{padding:20px;min-width:0}
+ .product-page .big-price{overflow-wrap:break-word}
+ .product-page .product-includes,.product-page .product-process,.product-page .pricing-section,.product-page .faq-section,.product-page .product-cta{padding-top:30px;padding-bottom:30px}
+ .product-page .includes-grid,.product-page .faq-grid{gap:22px}
+}
