@@ -37,7 +37,40 @@ export async function effectiveClubAccess(e,a){
 }
 const trim=(x,max,required=false)=>{const s=String(x??'').trim();need(s.length<=max&&(!required||s.length));return s};
 const integer=(v,min,max)=>{v=Number(v);need(Number.isInteger(v)&&v>=min&&v<=max);return v};
-export function meetLink(s){s=trim(s,200);if(!s)return '';need(/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(s),'invalid_meet');return s}
+export function meetLink(s){
+ s=trim(s,500);if(!s)return '';
+ if(/^[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(s))return 'https://meet.google.com/'+s.toLowerCase();
+ if(/^meet\.google\.com\//i.test(s))s='https://'+s;
+ let u;try{u=new URL(s)}catch{need(false,'invalid_meet')}
+ const m=u.pathname.match(/^\/([a-z]{3}-[a-z]{4}-[a-z]{3})\/?$/i);
+ need(u.protocol==='https:'&&u.host==='meet.google.com'&&!u.username&&!u.password&&m,'invalid_meet');
+ return 'https://meet.google.com/'+m[1].toLowerCase()
+}
+const ytId=/^[A-Za-z0-9_-]{11}$/,driveId=/^[A-Za-z0-9_-]{10,150}$/,resourceKey=/^[A-Za-z0-9_-]{1,200}$/;
+export function videoSource(provider,raw){
+ raw=trim(raw,1000);need(['youtube','drive','stream'].includes(provider),'club_invalid_video');
+ if(!raw)return '';
+ if(provider==='stream'){need(/^[a-f0-9]{32}$/i.test(raw),'club_invalid_video');return raw}
+ if(provider==='youtube'&&ytId.test(raw))return 'yt:'+raw;
+ if(provider==='drive'&&driveId.test(raw))return 'drive:'+raw;
+ let u;try{u=new URL(raw)}catch{need(false,'club_invalid_video')}
+ need(u.protocol==='https:'&&!u.username&&!u.password,'club_invalid_video');
+ if(provider==='youtube'){
+  let id='';
+  if(u.host==='youtu.be')id=u.pathname.match(/^\/([A-Za-z0-9_-]{11})\/?$/)?.[1];
+  if(['youtube.com','www.youtube.com','m.youtube.com','www.youtube-nocookie.com','youtube-nocookie.com'].includes(u.host))id=u.pathname==='/watch'?u.searchParams.get('v'):u.pathname.match(/^\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{11})\/?$/)?.[1];
+  need(id&&ytId.test(id),'club_invalid_video');return 'yt:'+id
+ }
+ need(u.host==='drive.google.com','club_invalid_video');
+ const id=u.pathname==='/open'?u.searchParams.get('id'):u.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]+)(?:\/(?:view|preview|edit))?\/?$/)?.[1];
+ const key=u.searchParams.get('resourcekey');need(id&&driveId.test(id)&&(!key||resourceKey.test(key)),'club_invalid_video');return 'drive:'+id+(key?':'+key:'')
+}
+function externalVideo(stored){
+ const [type,id,key]=stored.split(':');
+ if(type==='yt'&&ytId.test(id))return {url:'https://www.youtube-nocookie.com/embed/'+id,external_url:'https://www.youtube.com/watch?v='+id,provider:'youtube'};
+ if(type==='drive'&&driveId.test(id)&&(!key||resourceKey.test(key))){const query=key?'?resourcekey='+encodeURIComponent(key):'';return {url:'https://drive.google.com/file/d/'+id+'/preview'+query,external_url:'https://drive.google.com/file/d/'+id+'/view'+query,provider:'drive'}}
+ return null
+}
 const categories=['mobility','strength','balance','recovery','mixed'];
 const equipmentList=['mat','roller','balls','blocks','softball','fitball','weights','none'];
 function cleanEquipment(v){need(Array.isArray(v)&&v.every(x=>equipmentList.includes(x)));const set=[...new Set(v)];need(!set.includes('none')||set.length===1);return set.join(',')}
@@ -60,19 +93,19 @@ export async function clubApi(e,a,path,method,b,stream){
   }
   if(op==='club/generate'&&method==='POST'){
    const url=meetLink(b.meet_url),title=trim(b.title,140,true),slots=nextSlots(at,integer(b.weeks,1,8)),published=b.published===true?1:0;need(!published||url,'invalid_meet');
-   if(slots.length)await e.DB.batch(slots.map(start=>q(e,'INSERT OR IGNORE INTO club_sessions(id,starts_at,duration,title,meet_url,published,updated_at) VALUES(?,?,?,?,?,?,?)',crypto.randomUUID(),start,60,title,url,published,at)));
-   return {ok:true};
+   const results=slots.length?await e.DB.batch(slots.map(start=>q(e,'INSERT OR IGNORE INTO club_sessions(id,starts_at,duration,title,meet_url,published,updated_at) VALUES(?,?,?,?,?,?,?)',crypto.randomUUID(),start,60,title,url,published,at))):[];
+   const created=results.reduce((n,r)=>n+Number(r.meta?.changes||0),0);return {ok:true,created,skipped:slots.length-created};
   }
   if(op==='club/session'&&method==='POST'){
    const id=b.id?trim(b.id,60,true):crypto.randomUUID(),start=parseParis(b.start),duration=integer(b.duration,10,180),title=trim(b.title,140,true),link=meetLink(b.meet_url),pub=b.published===true?1:0,cancel=b.cancelled===true?1:0;
    need(!pub||cancel||link,'invalid_meet');need(start>at-30*DAY&&start<at+366*DAY);
    const other=await q(e,'SELECT id FROM club_sessions WHERE starts_at=? AND id<>?',start,id).first();need(!other,'club_slot_exists',409);
-   await q(e,'INSERT INTO club_sessions(id,starts_at,duration,title,meet_url,published,cancelled,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET starts_at=excluded.starts_at,duration=excluded.duration,title=excluded.title,meet_url=excluded.meet_url,published=excluded.published,cancelled=excluded.cancelled,updated_at=excluded.updated_at',id,start,duration,title,link,pub,cancel,at).run();return {ok:true};
+   await q(e,'INSERT INTO club_sessions(id,starts_at,duration,title,meet_url,published,cancelled,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET starts_at=excluded.starts_at,duration=excluded.duration,title=excluded.title,meet_url=excluded.meet_url,published=excluded.published,cancelled=excluded.cancelled,updated_at=excluded.updated_at',id,start,duration,title,link,pub,cancel,at).run();return {ok:true,id};
   }
   if(op==='club/recording'&&method==='POST'){
-   const id=b.id?trim(b.id,60,true):crypto.randomUUID(),when=parseParis(b.recorded),duration=integer(b.duration,1,180),title=trim(b.title,140,true),kind=trim(b.kind,30),equipment=cleanEquipment(b.equipment),desc=trim(b.description,3000),uid=trim(b.video_uid,32),pub=b.published===true?1:0;
-   need(categories.includes(kind)&&when<=at&&when>at-366*DAY&&(!uid||/^[a-f0-9]{32}$/i.test(uid)));if(pub){need(uid,'invalid_video');need(when+90*DAY>at,'club_recording_expired',409);await stream(e,uid)}
-   await q(e,'INSERT INTO club_recordings(id,title,recorded_at,duration,kind,equipment,description,video_uid,published,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,recorded_at=excluded.recorded_at,duration=excluded.duration,kind=excluded.kind,equipment=excluded.equipment,description=excluded.description,video_uid=excluded.video_uid,published=excluded.published,updated_at=excluded.updated_at',id,title,when,duration,kind,equipment,desc,uid,pub,at).run();return {ok:true};
+   const id=b.id?trim(b.id,60,true):crypto.randomUUID(),when=parseParis(b.recorded),duration=integer(b.duration,1,180),title=trim(b.title,140,true),kind=trim(b.kind,30),equipment=cleanEquipment(b.equipment),desc=trim(b.description,3000),uid=videoSource(b.provider||'stream',b.video_uid),pub=b.published===true?1:0;
+   need(categories.includes(kind)&&when<=at&&when>at-366*DAY);if(pub){need(uid,'club_invalid_video');need(when+90*DAY>at,'club_recording_expired',409);if(!externalVideo(uid))await stream(e,uid)}
+   await q(e,'INSERT INTO club_recordings(id,title,recorded_at,duration,kind,equipment,description,video_uid,published,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,recorded_at=excluded.recorded_at,duration=excluded.duration,kind=excluded.kind,equipment=excluded.equipment,description=excluded.description,video_uid=excluded.video_uid,published=excluded.published,updated_at=excluded.updated_at',id,title,when,duration,kind,equipment,desc,uid,pub,at).run();return {ok:true,id};
   }
   if(op==='club/grant'&&method==='POST'){
    const email=trim(b.email,254,true).toLowerCase(),days=integer(b.days,1,365);
@@ -93,7 +126,7 @@ export async function clubApi(e,a,path,method,b,stream){
   const r=await q(e,'SELECT * FROM club_sessions WHERE id=? AND published=1',trim(b.id,60,true)).first();need(r&&!r.cancelled,'not_found',404);need(a.admin||safeSession(r,at).joinable,'club_not_started',409);need(r.meet_url,'invalid_meet',409);return {url:meetLink(r.meet_url)};
  }
  if(path==='club/play'&&method==='POST'){
-  const r=await q(e,'SELECT * FROM club_recordings WHERE id=? AND published=1 AND recorded_at>? AND recorded_at<=?',trim(b.id,60,true),at-90*DAY,at).first();need(r,'not_found',404);return stream(e,r.video_uid,true,Math.min(r.recorded_at+90*DAY,a.admin?Infinity:access.end));
+  const r=await q(e,'SELECT * FROM club_recordings WHERE id=? AND published=1 AND recorded_at>? AND recorded_at<=?',trim(b.id,60,true),at-90*DAY,at).first();need(r,'not_found',404);return externalVideo(r.video_uid)||stream(e,r.video_uid,true,Math.min(r.recorded_at+90*DAY,a.admin?Infinity:access.end));
  }
  need(false,'not_found',404);
 }

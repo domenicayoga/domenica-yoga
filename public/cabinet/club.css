@@ -34,3 +34,12 @@
 .dy-club-box{display:grid;gap:12px}
 @media(max-width:700px){.dy-club-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.dy-club-session{grid-template-columns:90px minmax(0,1fr);gap:10px}.dy-club-join{grid-column:2}.dy-club-records{grid-template-columns:1fr}}
 @media(max-width:420px){.dy-club-form{grid-template-columns:1fr}.dy-club-equipment{grid-template-columns:repeat(2,minmax(0,1fr))}.dy-club-tabs{grid-template-columns:repeat(auto-fit,minmax(94px,1fr))}.dy-club-session{padding:10px}.dy-club-join .dy-btn{font-size:.85rem}}
+.dy-club-admin-items{display:grid;max-height:420px;overflow:auto;gap:0;min-width:0}
+.dy-club-admin-row{display:grid;grid-template-columns:minmax(105px,.75fr) minmax(0,1.5fr) auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid #dedbd4}
+.dy-club-state{display:inline-flex;justify-self:start;padding:4px 9px;border-radius:20px;font-size:.78rem;line-height:1.2}
+.dy-club-state.live{background:#e2eee5;color:#275d3d}.dy-club-state.draft{background:#fff1cc;color:#755817}.dy-club-state.cancelled{background:#f8dfdb;color:#852d26}
+.dy-club-feedback{background:#e2eee5;color:#275d3d;padding:10px;border-radius:10px;margin:0}
+.dy-club-details summary{cursor:pointer;font-weight:700}.dy-club-details:not([open])>*:not(summary){display:none}
+.dy-club-form-message:empty{display:none}.dy-club-form-message{margin:0;color:#275d3d}.dy-club-form-message.dy-error{color:#8e302b}.dy-club-box{scroll-margin-top:20px}
+.dy-club-player>a{margin-top:8px;white-space:normal}
+@media(max-width:480px){.dy-club-admin-row{grid-template-columns: minmax(0,1fr) auto;gap:6px 10px}.dy-club-admin-row>div:first-child{grid-column:1/-1}.dy-club-admin-items{max-height:460px}}
