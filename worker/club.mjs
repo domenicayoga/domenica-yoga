@@ -1,0 +1,99 @@
+import {clubAccess} from './sales.mjs';
+const DAY=86400, now=()=>Math.floor(Date.now()/1000), q=(e,s,...a)=>e.DB.prepare(s).bind(...a);
+const need=(v,code='invalid',status=400)=>{if(!v)throw Object.assign(Error(code),{code,status})};
+const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function parisParts(sec){return Object.fromEntries(fmt.formatToParts(new Date(sec*1000)).map(x=>[x.type,x.value]))}
+export function parisLocal(sec){const p=parisParts(sec);return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute}
+export function parseParis(s){
+ need(typeof s==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s));
+ const base=Date.parse(s+'Z')/1000;need(Number.isSafeInteger(base));
+ const result=[base-3600,base-7200].filter(x=>parisLocal(x)===s);need(result.length===1,'invalid_paris_time');return result[0];
+}
+export function nextSlots(at, weeks=4){
+ const p=parisParts(at),d=new Date(p.year+'-'+p.month+'-'+p.day+'T00:00:00Z'),out=[];
+ for(let i=0;i<weeks*7;i++){const day=d.getUTCDay();if([2,5,0].includes(day)){const start=parseParis(d.toISOString().slice(0,10)+'T'+(day===0?'08:00':'12:00'));if(start>at)out.push(start)}d.setUTCDate(d.getUTCDate()+1)}
+ return out;
+}
+export async function ensureClub(e){
+ await e.DB.batch([
+ q(e,`CREATE TABLE IF NOT EXISTS club_sessions(id TEXT PRIMARY KEY,starts_at INTEGER NOT NULL UNIQUE,duration INTEGER NOT NULL,title TEXT NOT NULL,meet_url TEXT NOT NULL DEFAULT '',published INTEGER NOT NULL DEFAULT 0,cancelled INTEGER NOT NULL DEFAULT 0,updated_at INTEGER NOT NULL)`),
+ q(e,`CREATE TABLE IF NOT EXISTS club_recordings(id TEXT PRIMARY KEY,title TEXT NOT NULL,recorded_at INTEGER NOT NULL,duration INTEGER NOT NULL,kind TEXT NOT NULL,equipment TEXT NOT NULL,description TEXT NOT NULL,video_uid TEXT NOT NULL,published INTEGER NOT NULL DEFAULT 0,updated_at INTEGER NOT NULL)`),
+ q(e,`CREATE TABLE IF NOT EXISTS club_manual_access(user_id TEXT PRIMARY KEY,email TEXT NOT NULL,starts_at INTEGER NOT NULL,ends_at INTEGER NOT NULL,revoked INTEGER NOT NULL DEFAULT 0,updated_at INTEGER NOT NULL,actor TEXT NOT NULL)`),
+ q(e,'CREATE INDEX IF NOT EXISTS club_recording_date ON club_recordings(recorded_at)')]);
+}
+export function mergeAccess(p,m,at=now()){
+ if(!m||m.revoked)return p;
+ const manual={id:p.id,start:m.starts_at,end:m.ends_at,state:at<m.starts_at?'upcoming':at>=m.ends_at?'expired':'active'};
+ if(p.state==='active'&&manual.state==='active')return {...p,start:Math.min(p.start,manual.start),end:Math.max(p.end,manual.end)};
+ if(p.state==='active')return p;if(manual.state==='active')return manual;
+ if(p.state==='upcoming'&&manual.state==='upcoming')return p.start<=manual.start?p:manual;
+ if(p.state==='upcoming')return p;if(manual.state==='upcoming')return manual;
+ return p.end&&p.end>m.ends_at?p:manual;
+}
+export async function effectiveClubAccess(e,a){
+ const paid=await clubAccess(e,a);let manual=null;
+ try{manual=await q(e,'SELECT * FROM club_manual_access WHERE user_id=?',a.id).first()}catch(err){if(!String(err.message).includes('no such table'))throw err}
+ return mergeAccess(paid,manual);
+}
+const trim=(x,max,required=false)=>{const s=String(x??'').trim();need(s.length<=max&&(!required||s.length));return s};
+const integer=(v,min,max)=>{v=Number(v);need(Number.isInteger(v)&&v>=min&&v<=max);return v};
+export function meetLink(s){s=trim(s,200);if(!s)return '';need(/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(s),'invalid_meet');return s}
+const categories=['mobility','strength','balance','recovery','mixed'];
+const equipmentList=['mat','roller','balls','blocks','softball','fitball','weights','none'];
+function cleanEquipment(v){need(Array.isArray(v)&&v.every(x=>equipmentList.includes(x)));const set=[...new Set(v)];need(!set.includes('none')||set.length===1);return set.join(',')}
+const safeSession=(r,at)=>({id:r.id,title:r.title,starts_at:r.starts_at,duration:r.duration,cancelled:!!r.cancelled,joinable:!r.cancelled&&!!r.meet_url&&at>=r.starts_at-900&&at<r.starts_at+r.duration*60,hasLink:!!r.meet_url});
+const safeRecording=r=>({id:r.id,title:r.title,recorded_at:r.recorded_at,duration:r.duration,kind:r.kind,equipment:r.equipment.split(',').filter(Boolean),description:r.description,expires:r.recorded_at+90*DAY});
+export async function clubApi(e,a,path,method,b,stream){
+ const at=now();
+ if(path.startsWith('admin/')){need(a.admin,'forbidden',403);await ensureClub(e);const op=path.slice(6);
+  if(op==='club'&&method==='GET'){
+   const sessions=(await q(e,'SELECT * FROM club_sessions WHERE starts_at>=? ORDER BY starts_at LIMIT 150',at-7*DAY).all()).results;
+   const recordings=(await q(e,'SELECT * FROM club_recordings ORDER BY recorded_at DESC LIMIT 200').all()).results;
+   return {sessions,recordings};
+  }
+  if(op==='club/members'&&method==='POST'){
+   const offset=integer(b.offset??0,0,100000),query='%'+trim(b.query??'',150).toLowerCase()+'%';
+   const members=(await q(e,`SELECT user_id,MAX(email) email FROM (SELECT user_id,email FROM sales_orders WHERE course_id='movement-club' AND paid_at IS NOT NULL UNION ALL SELECT user_id,email FROM club_manual_access) WHERE LOWER(email) LIKE ? GROUP BY user_id ORDER BY email LIMIT 16 OFFSET ?`,query,offset).all()).results;
+   const more=members.length>15;members.splice(15);
+   for(const m of members){m.paid=await clubAccess(e,{id:m.user_id});m.manual=await q(e,'SELECT starts_at,ends_at,revoked FROM club_manual_access WHERE user_id=?',m.user_id).first();m.access=mergeAccess(m.paid,m.manual,at)}
+   return {members,more};
+  }
+  if(op==='club/generate'&&method==='POST'){
+   const url=meetLink(b.meet_url),title=trim(b.title,140,true),slots=nextSlots(at,integer(b.weeks,1,8)),published=b.published===true?1:0;need(!published||url,'invalid_meet');
+   if(slots.length)await e.DB.batch(slots.map(start=>q(e,'INSERT OR IGNORE INTO club_sessions(id,starts_at,duration,title,meet_url,published,updated_at) VALUES(?,?,?,?,?,?,?)',crypto.randomUUID(),start,60,title,url,published,at)));
+   return {ok:true};
+  }
+  if(op==='club/session'&&method==='POST'){
+   const id=b.id?trim(b.id,60,true):crypto.randomUUID(),start=parseParis(b.start),duration=integer(b.duration,10,180),title=trim(b.title,140,true),link=meetLink(b.meet_url),pub=b.published===true?1:0,cancel=b.cancelled===true?1:0;
+   need(!pub||cancel||link,'invalid_meet');need(start>at-30*DAY&&start<at+366*DAY);
+   const other=await q(e,'SELECT id FROM club_sessions WHERE starts_at=? AND id<>?',start,id).first();need(!other,'club_slot_exists',409);
+   await q(e,'INSERT INTO club_sessions(id,starts_at,duration,title,meet_url,published,cancelled,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET starts_at=excluded.starts_at,duration=excluded.duration,title=excluded.title,meet_url=excluded.meet_url,published=excluded.published,cancelled=excluded.cancelled,updated_at=excluded.updated_at',id,start,duration,title,link,pub,cancel,at).run();return {ok:true};
+  }
+  if(op==='club/recording'&&method==='POST'){
+   const id=b.id?trim(b.id,60,true):crypto.randomUUID(),when=parseParis(b.recorded),duration=integer(b.duration,1,180),title=trim(b.title,140,true),kind=trim(b.kind,30),equipment=cleanEquipment(b.equipment),desc=trim(b.description,3000),uid=trim(b.video_uid,32),pub=b.published===true?1:0;
+   need(categories.includes(kind)&&when<=at&&when>at-366*DAY&&(!uid||/^[a-f0-9]{32}$/i.test(uid)));if(pub){need(uid,'invalid_video');need(when+90*DAY>at,'club_recording_expired',409);await stream(e,uid)}
+   await q(e,'INSERT INTO club_recordings(id,title,recorded_at,duration,kind,equipment,description,video_uid,published,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,recorded_at=excluded.recorded_at,duration=excluded.duration,kind=excluded.kind,equipment=excluded.equipment,description=excluded.description,video_uid=excluded.video_uid,published=excluded.published,updated_at=excluded.updated_at',id,title,when,duration,kind,equipment,desc,uid,pub,at).run();return {ok:true};
+  }
+  if(op==='club/grant'&&method==='POST'){
+   const email=trim(b.email,254,true).toLowerCase(),days=integer(b.days,1,365);
+   const users=(await a.clerk.users.getUserList({query:email,limit:20})).data;
+   const u=users.find(u=>!u.banned&&!u.locked&&u.emailAddresses.some(x=>x.id===u.primaryEmailAddressId&&x.verification?.status==='verified'&&x.emailAddress.toLowerCase()===email));need(u,'club_user_not_found',404);
+   await q(e,`INSERT INTO club_manual_access(user_id,email,starts_at,ends_at,updated_at,actor) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET email=excluded.email,starts_at=CASE WHEN club_manual_access.revoked=0 AND club_manual_access.ends_at>excluded.starts_at THEN club_manual_access.starts_at ELSE excluded.starts_at END,ends_at=CASE WHEN club_manual_access.revoked=0 AND club_manual_access.ends_at>excluded.starts_at THEN club_manual_access.ends_at+(excluded.ends_at-excluded.starts_at) ELSE excluded.ends_at END,revoked=0,updated_at=excluded.updated_at,actor=excluded.actor`,u.id,email,at,at+days*DAY,at,a.email).run();return {ok:true};
+  }
+  if(op==='club/revoke'&&method==='POST'){await q(e,'UPDATE club_manual_access SET revoked=1,updated_at=?,actor=? WHERE user_id=?',at,a.email,trim(b.user_id,150,true)).run();return {ok:true}}
+  need(false,'not_found',404);
+ }
+ const access=await effectiveClubAccess(e,a);need(a.admin||access.state==='active','locked',403);await ensureClub(e);
+ if(path==='club'&&method==='GET'){
+  const sessions=(await q(e,'SELECT * FROM club_sessions WHERE published=1 AND starts_at+duration*60>? AND starts_at<? ORDER BY starts_at LIMIT 100',at,at+60*DAY).all()).results.map(r=>safeSession(r,at));
+  const recordings=(await q(e,'SELECT * FROM club_recordings WHERE published=1 AND recorded_at>? AND recorded_at<=? ORDER BY recorded_at DESC LIMIT 200',at-90*DAY,at).all()).results.map(safeRecording);
+  return {sessions,recordings,access};
+ }
+ if(path==='club/join'&&method==='POST'){
+  const r=await q(e,'SELECT * FROM club_sessions WHERE id=? AND published=1',trim(b.id,60,true)).first();need(r&&!r.cancelled,'not_found',404);need(a.admin||safeSession(r,at).joinable,'club_not_started',409);need(r.meet_url,'invalid_meet',409);return {url:meetLink(r.meet_url)};
+ }
+ if(path==='club/play'&&method==='POST'){
+  const r=await q(e,'SELECT * FROM club_recordings WHERE id=? AND published=1 AND recorded_at>? AND recorded_at<=?',trim(b.id,60,true),at-90*DAY,at).first();need(r,'not_found',404);return stream(e,r.video_uid,true,Math.min(r.recorded_at+90*DAY,a.admin?Infinity:access.end));
+ }
+ need(false,'not_found',404);
+}

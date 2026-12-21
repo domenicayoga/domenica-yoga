@@ -1,4 +1,5 @@
-import {salesAdmin,salesProducts,publicCourseOffers,checkout,myOrders,callback,clubAccess} from './sales.mjs';
+import {salesAdmin,salesProducts,publicCourseOffers,checkout,myOrders,callback} from './sales.mjs';
+import {effectiveClubAccess,clubApi} from './club.mjs';
 import {rememberLanguage,enqueue,completeEvent,tick,emailAdmin} from './email.mjs';
 import {ensureStudioTables,importStudio} from './studio.mjs';
 import { createClerkClient, verifyToken } from '@clerk/backend';
@@ -61,7 +62,7 @@ async function api(req,env,url){
  const materials=active||a.admin?(await env.DB.prepare('SELECT * FROM course_materials WHERE published=1 ORDER BY section,sort_order,id').all()).results:[];
  const prepDone=active?(await env.DB.prepare('SELECT material_id FROM prep_progress WHERE user_id=?').bind(a.id).all()).results.map(x=>x.material_id):[];
  const safeMaterials=materials.map(m=>({id:m.id,section:m.section,title:m['title_'+lang]||m.title_ua||m.title_en||m.title_fr,text:m['text_'+lang]||m.text_ua||m.text_en||m.text_fr,hasVideo:!!videoChoice(m,lang).uid,videoLanguages:videoLanguages(m),videoLanguage:videoChoice(m,lang).language,completed:prepDone.includes(m.id)}));
- const club=await clubAccess(env,a);const done=new Set(progress.map(x=>x.lesson_id));return json({club,materials:safeMaterials,admin:a.admin,email:a.email,state,start:e?.starts_at??null,end:e?.ends_at??null,lessons:lessons.map(l=>publicLesson(l,e,now,done,lang,a.admin&&!active)),completed:done.size});
+ const club=await effectiveClubAccess(env,a);const done=new Set(progress.map(x=>x.lesson_id));return json({club,materials:safeMaterials,admin:a.admin,email:a.email,state,start:e?.starts_at??null,end:e?.ends_at??null,lessons:lessons.map(l=>publicLesson(l,e,now,done,lang,a.admin&&!active)),completed:done.size});
  }
  const lessonMatch=path.match(/^\/api\/cabinet\/lesson\/(\d+)\/(play|complete|bonus)$/);
  if(lessonMatch&&req.method==='POST'){
@@ -77,6 +78,7 @@ async function api(req,env,url){
  need(access(e,now)&&m.section==='prep','locked',403);const b=await body(req);if(b.completed===false){await env.DB.prepare('DELETE FROM prep_progress WHERE user_id=? AND material_id=?').bind(a.id,m.id).run()}else{await env.DB.prepare('INSERT INTO prep_progress(user_id,material_id,completed_at) VALUES(?,?,?) ON CONFLICT(user_id,material_id) DO UPDATE SET completed_at=excluded.completed_at').bind(a.id,m.id,now).run()}return json({ok:true});
  }
  if(path.startsWith('/api/cabinet/admin/'))need(a.admin,'forbidden',403);
+ if(/^\/api\/cabinet\/(admin\/)?club(?:\/|$)/.test(path)&&['GET','POST'].includes(req.method))return json(await clubApi(env,a,path.slice('/api/cabinet/'.length),req.method,req.method==='POST'?await body(req):{},stream));
  if(path==='/api/cabinet/admin/sales'&&req.method==='GET'||['/api/cabinet/admin/sales/save','/api/cabinet/admin/sales/review','/api/cabinet/admin/sales/refund','/api/cabinet/admin/sales/refund/check'].includes(path)&&req.method==='POST')return json(await salesAdmin(env,path,req.method,req.method==='POST'?await body(req):{},a.email));
  if(path==='/api/cabinet/sales/products'&&req.method==='GET')return json(await salesProducts(env,a,lang));
  if(path==='/api/cabinet/sales/orders'&&req.method==='GET')return json(await myOrders(env,a));
