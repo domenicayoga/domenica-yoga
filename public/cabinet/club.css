@@ -55,11 +55,15 @@
 .dy-cabinet .dy-club-shell .dy-club-tabs .dy-btn[aria-pressed=true]{background:#E3EBF0;border-color:#607C91;color:#242B38;box-shadow:none}
 .dy-cabinet .dy-club-shell .dy-club-tabs .dy-btn:focus-visible{outline:2px solid #607C91;outline-offset:3px}
 .dy-cabinet .dy-club-shell .dy-club-area>p{margin:0}
-.dy-cabinet .dy-club-shell .dy-club-session{grid-template-columns:94px minmax(0,1fr) minmax(0,auto);gap:10px;padding:10px 12px;margin:0}
-.dy-cabinet .dy-club-shell .dy-club-date{padding:8px 6px}
-.dy-cabinet .dy-club-shell .dy-club-date span{font-size:.82rem}
-.dy-cabinet .dy-club-shell .dy-club-session-copy{gap:3px}
-.dy-cabinet .dy-club-shell .dy-club-join{max-width:250px;min-width:0;overflow-wrap:anywhere}
+.dy-cabinet .dy-club-shell .dy-club-session{grid-template-columns:116px minmax(0,1fr) minmax(0,auto);gap:14px;align-items:center;padding:10px 12px;margin:0;min-width:0}
+/* The Favorit Bold numerals are wide: 30px "12:00" needs over 92px.
+   Reserve a real inner width, center both lines, and never clip the time. */
+.dy-cabinet .dy-club-shell .dy-club-date{box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;width:100%;min-width:0;min-height:74px;padding:8px;text-align:center;align-self:stretch}
+.dy-cabinet .dy-club-shell .dy-club-date span{display:block;width:100%;margin:0;font-size:13px;font-weight:400;line-height:1.2;text-align:center;overflow-wrap:normal}
+.dy-cabinet .dy-club-shell .dy-club-date strong{display:block;width:100%;margin:0;padding:0;font-size:26px;font-weight:800;line-height:1.12;letter-spacing:0;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center}
+.dy-cabinet .dy-club-shell .dy-club-session-copy{gap:4px;align-content:center;align-self:center;text-align:left;line-height:1.25}
+.dy-cabinet .dy-club-shell .dy-club-session-copy>strong,.dy-cabinet .dy-club-shell .dy-club-session-copy>small{margin:0;line-height:1.25}
+.dy-cabinet .dy-club-shell .dy-club-join{max-width:250px;min-width:0;overflow-wrap:anywhere;text-align:right;justify-self:end;align-self:center}
 .dy-cabinet .dy-club-shell .dy-club-join small{font-size:.78rem}
 .dy-cabinet .dy-club-access{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center;gap:12px 24px;padding:18px 20px;background:#fff;border:1px solid #dedbd4;border-radius:16px;margin:0;min-width:0}
 .dy-cabinet .dy-club-access-copy{min-width:0}
@@ -83,9 +87,9 @@
  .dy-cabinet .dy-club-access .dy-btn{width:100%;text-align:center}
 }
 @media(max-width:700px){
- .dy-cabinet .dy-club-shell .dy-club-session{grid-template-columns:76px minmax(0,1fr);gap:6px 10px;padding:10px}
- .dy-cabinet .dy-club-shell .dy-club-join{grid-column:2;max-width:none}
+ .dy-cabinet .dy-club-shell .dy-club-session{grid-template-columns:100px minmax(0,1fr);gap:6px 12px;padding:10px;align-items:center}
+ .dy-cabinet .dy-club-shell .dy-club-join{grid-column:2;max-width:none;justify-self:stretch;text-align:left}
  .dy-cabinet .dy-club-shell .dy-club-join .dy-btn{width:100%;font-size:.83rem;padding:8px 10px}
- .dy-cabinet .dy-club-shell .dy-club-date{grid-row:span 2}
- .dy-cabinet .dy-club-shell .dy-club-date strong{font-size:23px}
+ .dy-cabinet .dy-club-shell .dy-club-date{grid-column:1;grid-row:1 / span 2;min-height:70px;padding:7px 6px}
+ .dy-cabinet .dy-club-shell .dy-club-date strong{font-size:22px}
 }
