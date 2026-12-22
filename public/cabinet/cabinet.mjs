@@ -1,4 +1,4 @@
-import {renderClubSpace,renderClubAdmin} from './club.mjs?v=182';
+import {renderClubSpace,renderClubAdmin} from './club.mjs?v=185';
 import {inventory,equipmentLang} from './equipment.mjs';
 const root=document.querySelector('#dy-cabinet'), app=document.querySelector('#dy-app'), lang=root.dataset.lang;
 const salesWords=({ua:['Продажі','Продукти та ціни','Транзакції (останні 200)','Продажі вимкнено','Продажі активні','Ціна','Валюта','Днів доступу','Доступний для купівлі','Оплатити','До оплати','Підтвердити перехід до WayForPay?','Історія моїх замовлень','Поки немає транзакцій','Після оплати повернися до кабінету та онови сторінку.','Перевірка платежу виконується сервером.','Замовлення','Статус','Сума','Дата','Придбати / продовжити доступ','Оплачені замовлення (останні 200)','Експорт CSV','Перевірити вручну'],en:['Sales','Products and prices','Transactions (latest 200)','Sales disabled','Sales enabled','Price','Currency','Access days','Available for purchase','Pay','Amount due','Continue to WayForPay?','My orders','No transactions yet','After payment return to your account and refresh.','Payment is verified by the server.','Order','Status','Amount','Date','Buy / extend access','Paid orders (latest 200)','Export CSV','Manual review'],fr:['Ventes','Produits et tarifs','Transactions (200 dernières)','Ventes désactivées','Ventes actives','Prix','Devise','Jours d’accès','Disponible à l’achat','Payer','Montant dû','Continuer vers WayForPay ?','Mes commandes','Aucune transaction','Après le paiement, revenez dans votre espace et actualisez la page.','Le serveur vérifie le paiement.','Commande','Statut','Montant','Date','Acheter / prolonger l’accès','Commandes payées (200 dernières)','Exporter CSV','Vérification manuelle']}[lang]);
@@ -92,10 +92,51 @@ function practicePicker(){
  }
  const wrap=el('section','dy-practice-switch');wrap.append(el('h2','',c.title),grid);return wrap;
 }
+const clubAccessCopy={
+ ua:{join:'Приєднуйся до клубу',renew:'Повернись до регулярної практики',upcoming:'До зустрічі на тренуваннях!',starts:'Твій абонемент починається',benefits:'Заняття наживо українською та записи протягом 90 днів.',unavailable:'Онлайн-оформлення поки недоступне.',preview:'Оплата доступна в кабінеті учасника.',cta:'Приєднатися',renewCta:'Продовжити',loading:'Перевіряємо доступні тарифи…',error:'Не вдалося завантажити тарифи.',retry:'Повторити'},
+ en:{join:'Join the club',renew:'Return to regular practice',upcoming:'See you in class!',starts:'Your membership begins',benefits:'Live sessions in Ukrainian and recordings available for 90 days.',unavailable:'Online enrollment is not available yet.',preview:'Payment is available in the member’s account.',cta:'Join',renewCta:'Renew',loading:'Checking available offers…',error:'Could not load offers.',retry:'Retry'},
+ fr:{join:'Rejoindre le club',renew:'Retrouver une pratique régulière',upcoming:'À bientôt en séance !',starts:'Votre abonnement commence le',benefits:'Séances en direct en ukrainien et enregistrements disponibles pendant 90 jours.',unavailable:'L’inscription en ligne n’est pas encore disponible.',preview:'Le paiement est disponible dans l’espace membre.',cta:'Rejoindre',renewCta:'Renouveler',loading:'Vérification des offres…',error:'Impossible de charger les offres.',retry:'Réessayer'}
+}[lang]||{};
 function renderClub(){
- const c=studioProductCopy,p=panel();p.classList.add('dy-club-panel');p.append(el('h2','',c.club),el('p','dy-muted',statusLabel(model.club)));
- app.append(p);if(!model.admin)loadStudentSales(p,CLUB_ID).catch(()=>{});
- const space=el('section','dy-club-shell');app.append(space);renderClubSpace(space,{lang,api,notice,active:model.club?.state==='active',admin:model.admin,videoFrame}).catch(e=>{if(space.isConnected)space.append(el('p','dy-error',e.message))});
+ const state=model.club?.state,preview=!!model.admin,c=clubAccessCopy;
+ if(state!=='active'){
+  const card=el('div','dy-club-access'),copy=el('div','dy-club-access-copy'),offers=el('div','dy-club-access-offers');
+  const upcoming=state==='upcoming',renew=state==='expired'||state==='revoked';
+  copy.append(el('h3','',upcoming?c.upcoming:renew?c.renew:c.join),el('p','dy-muted',upcoming?c.starts+' '+date(model.club.start)+'.':c.benefits));
+  card.append(copy,offers);app.append(card);
+  if(upcoming){offers.append(contact())}
+  else loadClubOffers(offers,{preview,renew}).catch(()=>{});
+  if(!preview){const orders=el('div','dy-club-extras');app.append(orders);loadClubHistory(orders).catch(()=>{})}
+  return;
+ }
+ const space=el('div','dy-club-shell');app.append(space);
+ renderClubSpace(space,{lang,api,notice,active:true,admin:false,videoFrame}).catch(e=>{if(space.isConnected)space.append(el('p','dy-error',e.message))});
+ if(!preview){const extra=el('div','dy-club-extras');app.append(extra);loadStudentSales(extra,CLUB_ID).catch(()=>{})}
+}
+async function loadClubOffers(target,{preview,renew}){
+ const c=clubAccessCopy;
+ target.replaceChildren(el('small','dy-muted',c.loading));
+ try{
+  const result=await api('sales/products?lang='+lang);
+  if(!target.isConnected)return;
+  const offers=result.products.filter(x=>(x.course_id||BASE_ID)===CLUB_ID);
+  target.replaceChildren();
+  if(!offers.length){target.append(el('small','dy-muted',c.unavailable),contact());return}
+  for(const product of offers){
+   if(preview){
+    const row=el('div','dy-club-offer');
+    row.append(el('strong','dy-club-price',salesMoney(product.price_minor,product.currency)),el('small','dy-muted',product.access_days+' '+salesWords[7]),el('small','dy-muted',c.preview));target.append(row);
+   }else target.append(paymentCard(product,{compact:true,label:renew?c.renewCta:c.cta}));
+  }
+ }catch(e){
+  if(target.isConnected)target.replaceChildren(el('small','dy-muted',c.error),btn(c.retry,()=>loadClubOffers(target,{preview,renew})),contact());
+ }
+}
+async function loadClubHistory(target){
+ const result=await api('sales/orders');
+ if(!target.isConnected)return;
+ const orders=result.orders.filter(x=>(x.course_id||BASE_ID)===CLUB_ID);
+ if(orders.length){const d=el('details');d.append(el('summary','',salesWords[12]),el('p','dy-muted',salesWords[15]),studentOrderCards(orders));target.append(d)}
 }
 
 function render(){app.replaceChildren();document.querySelector('.dy-account-inline')?.remove();const row=el('div','dy-account-inline');row.append(el('span','dy-muted',model.email),btn(t[14],async()=>{await clerk.signOut();location.reload()}));document.querySelector('.dy-heading').append(row);if(model.admin){const nav=el('div','dy-studio-nav');nav.append(btn(studioWords[0],()=>{studioMode=true;selected=null;render()},studioMode),btn(studioWords[1],()=>{studioMode=false;selected=null;render()},!studioMode));app.append(nav);if(studioMode){const admin=el('div','dy-admin');app.append(admin);loadAdmin(admin).catch(e=>notice(e.message,true)).finally(restoreLocaleScroll);return}}app.append(practicePicker());if(practiceProduct===CLUB_ID){renderClub();return}if(!model.admin&&model.state!=='active'){const p=panel();p.append(el('h2','',t[3]),el('p','',model.state==='upcoming'?t[47]+' '+date(model.start):model.state==='none'?t[15]:t[17]),contact());app.append(p);loadStudentSales(p).catch(()=>{});return}
@@ -259,11 +300,11 @@ const paymentCopy=({
  fr:{preparing:'Préparation du paiement…',continue:'Accéder à WayForPay ↗',redirecting:'Ouverture de la page de paiement sécurisée…',retry:'Si la page ne s’ouvre pas, vérifiez d’abord vos commandes. Si vous n’avez pas payé, vous pouvez réessayer avec la même commande.',expired:'La commande a expiré. Vérifiez vos commandes et actualisez la page pour recommencer.'}
 })[lang];
 
-function paymentCard(product){
- const card=el('div');
- const description=el('p','',product.title+' · '+salesMoney(product.price_minor,product.currency)+' · '+product.access_days+' '+salesWords[7]);
+function paymentCard(product,{compact=false,label=salesWords[9]}={}){
+ const card=el('div',compact?'dy-club-offer':'');
+ const description=compact?el('strong','dy-club-price',salesMoney(product.price_minor,product.currency)):el('p','',product.title+' · '+salesMoney(product.price_minor,product.currency)+' · '+product.access_days+' '+salesWords[7]);
  const action=el('div');
- const prepare=btn(salesWords[9],async()=>{
+ const prepare=btn(label,async()=>{
   prepare.textContent=paymentCopy.preparing;
   try{
    const data=await api('sales/checkout?lang='+lang,{id:product.id});
@@ -293,9 +334,9 @@ function paymentCard(product){
    form.append(amount,pay,feedback);
    action.replaceChildren(form);
    pay.focus({preventScroll:true});
-  }finally{prepare.textContent=salesWords[9]}
+  }finally{prepare.textContent=label}
  },true);
- action.append(prepare);card.append(description,action);return card;
+ action.append(prepare);card.append(description);if(compact)card.append(el('small','dy-muted',product.access_days+' '+salesWords[7]));card.append(action);return card;
 }
 async function loadStudentSales(target,courseId=BASE_ID){
  const [p,o]=await Promise.all([api('sales/products?lang='+lang),api('sales/orders')]);

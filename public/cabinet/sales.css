@@ -58,8 +58,6 @@
 .dy-practice-copy strong{font-size:19px;font-weight:800;line-height:1.15;letter-spacing:-.02em;overflow-wrap:normal}
 .dy-practice-copy small,.dy-practice-status{font-size:12px;line-height:1.4;overflow-wrap:break-word}
 .dy-practice-status{font-weight:700}
-.dy-club-panel{border-top:4px solid #607C91!important}
-.dy-club-panel .dy-btn.primary{background:#607C91;border-color:#607C91;color:white}
 /* Every card retains the reference's horizontal icon/text layout.
    On narrow screens the two cards stack, rather than stacking their contents. */
 @media(max-width:620px){.dy-practice-picker{grid-template-columns:1fr;gap:9px}.dy-practice-card{min-height:104px}}
