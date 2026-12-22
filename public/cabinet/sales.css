@@ -40,18 +40,29 @@
 .dy-practice-switch{padding:0!important;margin:0 0 16px}
 .dy-practice-switch h2{margin:0 0 10px;font-size:clamp(22px,3vw,30px)}
 .dy-practice-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.dy-practice-card{font:inherit;text-align:left;display:flex;align-items:center;gap:12px;min-width:0;border:2px solid transparent;border-radius:16px;padding:15px;cursor:pointer;background:#F2B500;color:#242B38}
-.dy-practice-card.club{background:#607C91;color:white}
-.dy-practice-card[aria-pressed=true]{border-color:#242B38;box-shadow:0 3px 0 #242B38}
-.dy-practice-card:focus-visible{outline:2px solid #242B38;outline-offset:3px}
-.dy-practice-mark{width:53px;flex:0 0 53px;border:1px solid currentColor;border-radius:50%;display:grid;place-items:center;aspect-ratio:1}
-.dy-practice-mark svg{width:100%;height:auto;display:block}
-.dy-practice-copy{display:grid;gap:3px;min-width:0}
-.dy-practice-copy strong{font-size:clamp(15px,2.1vw,21px)}
-.dy-practice-copy small,.dy-practice-status{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
-.dy-practice-status{font-weight:600}
+/* 5D: selection is independent of membership status. */
+.dy-practice-card{--practice-accent:#A77C0B;--practice-token:#F2B500;--practice-tint:#FBEECE;position:relative;font:inherit;text-align:left;display:grid;grid-template-columns:45px minmax(0,1fr);align-items:center;gap:12px;min-width:0;min-height:110px;border:1px solid #D6D6D4;border-radius:15px;padding:16px 24px 16px 16px;cursor:pointer;background:#EAEAE8;color:#494D51;box-shadow:none;transition:background .4s ease,border-color .4s ease,color .4s ease}
+.dy-practice-card.club{--practice-accent:#607C91;--practice-token:#607C91;--practice-tint:#E3EBF0}
+.dy-practice-card[aria-pressed=true]{background:linear-gradient(120deg,var(--practice-tint) 10%,#fff 145%);color:#242B38;border-color:var(--practice-accent);box-shadow:none}
+.dy-practice-card[aria-pressed=true]::after{content:'';position:absolute;top:12px;right:12px;width:5px;height:5px;background:var(--practice-accent);border-radius:50%;pointer-events:none}
+.dy-practice-card:focus-visible{outline:2px solid #607C91;outline-offset:3px}
+.dy-practice-card[aria-pressed=false]:hover{border-color:#A4A6A7}
+.dy-practice-mark{width:45px;height:45px;border:0;border-radius:50%;display:grid;place-items:center;aspect-ratio:1;background:#D5D6D5;color:#505459;transition:background-color .4s ease}
+.dy-practice-card[aria-pressed=true] .dy-practice-mark{background:var(--practice-token);color:#242B38}
+.dy-practice-mark svg{width:34px;height:34px;display:block}
+.dy-practice-card[aria-pressed=false] .dy-practice-mark svg{filter:grayscale(1)}
+.dy-practice-card.club[aria-pressed=false] .dy-practice-mark svg path{fill:#626568}
+.dy-practice-card.club[aria-pressed=false] .dy-practice-mark svg path:nth-child(2){fill:#919497}
+@media(prefers-reduced-motion:reduce){.dy-practice-card,.dy-practice-mark{transition:none}}
+.dy-practice-copy{display:grid;gap:3px;min-width:0;align-content:center;text-align:left}
+.dy-practice-copy strong{font-size:19px;font-weight:800;line-height:1.15;letter-spacing:-.02em;overflow-wrap:normal}
+.dy-practice-copy small,.dy-practice-status{font-size:12px;line-height:1.4;overflow-wrap:break-word}
+.dy-practice-status{font-weight:700}
 .dy-club-panel{border-top:4px solid #607C91!important}
 .dy-club-panel .dy-btn.primary{background:#607C91;border-color:#607C91;color:white}
-@media(max-width:500px){.dy-practice-card{padding:11px 9px;gap:8px;align-items:start;flex-direction:column}.dy-practice-mark{width:39px;flex:0 0 39px}.dy-practice-copy small,.dy-practice-status{font-size:11px}}
+/* Every card retains the reference's horizontal icon/text layout.
+   On narrow screens the two cards stack, rather than stacking their contents. */
+@media(max-width:620px){.dy-practice-picker{grid-template-columns:1fr;gap:9px}.dy-practice-card{min-height:104px}}
+@media(max-width:350px){.dy-practice-card{grid-template-columns:39px minmax(0,1fr);padding:12px 20px 12px 12px;gap:10px;min-height:98px}.dy-practice-mark{width:39px;height:39px}.dy-practice-mark svg{width:30px;height:30px}.dy-practice-copy strong{font-size:17px}}
 .dy-studio-stats.dy-sales-product-stats{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media(max-width:900px){.dy-studio-stats.dy-sales-product-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
