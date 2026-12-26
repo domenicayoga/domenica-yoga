@@ -1,13 +1,15 @@
-// Public-page GA4 only. No account, payment, health, or advertising events.
+// Consent-gated GA4 and Meta Pixel; no account, checkout or health-page tracking.
 export const ID = 'G-D9Z5QYWKEM';
-export const KEY = 'dy_analytics_consent_v1';
+export const KEY = 'dy_cookie_preferences_v2';
+export const LEGACY_KEY = 'dy_analytics_consent_v1';
+export const PIXEL_ID = '1159228097027563';
 export const MAX_AGE = 180 * 86400;
 export function publicPage(path) {
   return /^\/(en|fr|ua)(\/|$)/.test(path) && !/(^|\/)(account|cabinet|checkout|payment|auth|api)(\/|$)/i.test(path);
 }
 export function readChoice(storage, now=Date.now()) {
   try {
-    const v=JSON.parse(storage.getItem(KEY));
+    const v=JSON.parse(storage.getItem(LEGACY_KEY));
     return v && ['granted','denied'].includes(v.choice) &&
       Number.isFinite(v.at) && v.at<=now && now-v.at<MAX_AGE*1000 ? v.choice : null;
   } catch {return null;}
@@ -25,20 +27,60 @@ export function cleanLocation(href) {
 export function cleanReferrer(referrer) {
   try {const u=new URL(referrer);return u.protocol==='https:'||u.protocol==='http:'?u.origin+'/':'';}catch{return '';}
 }
+export function readPreferences(storage,now=Date.now()){
+  try{
+    const v=JSON.parse(storage.getItem(KEY));
+    if(v && typeof v.analytics==='boolean' && typeof v.marketing==='boolean' &&
+       Number.isFinite(v.at) && v.at<=now && now-v.at<MAX_AGE*1000)
+      return {analytics:v.analytics,marketing:v.marketing,complete:true};
+  }catch{}
+  // Reuse a still-valid analytics choice, never extend it to marketing.
+  return {analytics:readChoice(storage,now)==='granted',marketing:false,complete:false};
+}
+export function analyticsPage(path){
+  return publicPage(path) && !/^\/(en\/resources|fr\/ressources|ua\/materialy)(\/|$)/i.test(path);
+}
+const home=/^\/(ua|en|fr)\/?$/;
+const safeCampaigns={
+  utm_source:/^(instagram|facebook|meta|ig|fb)$/,
+  utm_medium:/^(social|paid_social|organic_social|cpc|bio|story|reels)$/,
+  utm_campaign:/^(root|flow|life|domenicayoga|website|launch|root_launch)$/,
+  utm_content:/^(bio|story|reels|post|ad|profile)$/
+};
+export function metaPage(href,referrer=''){
+  try{
+    const u=new URL(href);
+    if(u.origin!=='https://domenicayoga.com'||!home.test(u.pathname)||u.hash)return false;
+    const seen=new Set();
+    for(const [k,v] of u.searchParams){
+      if(seen.has(k))return false;
+      seen.add(k);
+      if(k==='fbclid'){if(!/^[a-zA-Z0-9_-]{1,250}$/.test(v))return false;}
+      else if(!Object.hasOwn(safeCampaigns,k)||!safeCampaigns[k].test(v))return false;
+    }
+    if(!referrer)return true;
+    const r=new URL(referrer);
+    if(r.protocol!=='https:'||r.username||r.password||r.port||r.search||r.hash)return false;
+    if(r.origin===u.origin)return home.test(r.pathname)||r.pathname==='/';
+    return r.pathname==='/' && /^(?:(?:www|l|lm|m)\.)?(?:instagram\.com|facebook\.com|google\.com|google\.fr|google\.com\.ua)$/.test(r.hostname);
+  }catch{return false;}
+}
 export function initAnalytics(doc=document,win=window){
   if(!publicPage(win.location.pathname))return;
   const banner=doc.getElementById('dy-cookie-banner');
   if(!banner)return;
   const prefs=[...doc.querySelectorAll('[data-cookie-preferences]')];
   const close=banner.querySelector('[data-cookie-close]');
+  const analyticsBox=banner.querySelector('[data-cookie-analytics]');
+  const marketingBox=banner.querySelector('[data-cookie-marketing]');
   let storage;try{storage=win.localStorage;}catch{}
-  let choice=readChoice(storage);
-  let loaded=false;
+  let choice=readPreferences(storage);
+  let analyticsLoaded=false,metaLoaded=false;
   const disable='ga-disable-'+ID;
   win[disable]=true;
-  function start(){
-    if(loaded||choice!=='granted')return;
-    loaded=true;win[disable]=false;
+  function startAnalytics(){
+    if(analyticsLoaded||!choice.analytics||!analyticsPage(win.location.pathname))return;
+    analyticsLoaded=true;win[disable]=false;
     win.dataLayer=win.dataLayer||[];
     win.gtag=function(){win.dataLayer.push(arguments);};
     win.gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
@@ -51,40 +93,61 @@ export function initAnalytics(doc=document,win=window){
     const tag=doc.createElement('script');tag.async=true;tag.src='https://www.googletagmanager.com/gtag/js?id='+ID;
     tag.dataset.dyAnalytics='true';doc.head.appendChild(tag);
   }
-  function clearCookies(){
+  function startMeta(){
+    if(metaLoaded||!choice.marketing||!metaPage(win.location.href,doc.referrer)||win.fbq)return;
+    metaLoaded=true;
+    const fbq=win.fbq=function(){fbq.callMethod?fbq.callMethod.apply(fbq,arguments):fbq.queue.push(arguments);};
+    win._fbq=fbq;fbq.push=fbq;fbq.loaded=true;fbq.version='2.0';fbq.queue=[];
+    fbq('consent','grant');
+    fbq('set','autoConfig',false,PIXEL_ID);
+    fbq('init',PIXEL_ID);
+    fbq('trackSingle',PIXEL_ID,'PageView');
+    const tag=doc.createElement('script');tag.async=true;tag.src='https://connect.facebook.net/en_US/fbevents.js';
+    tag.referrerPolicy='no-referrer';tag.dataset.dyMeta='true';doc.head.appendChild(tag);
+  }
+  function clearCookies(pattern){
     for(const entry of doc.cookie.split(';')){
       const name=entry.split('=')[0].trim();
-      if(!/^_ga(?:_[A-Z0-9]+)?$/i.test(name))continue;
+      if(!pattern.test(name))continue;
       for(const domain of ['', '; Domain='+win.location.hostname,'; Domain=domenicayoga.com']){
         doc.cookie=name+'=; Max-Age=0; Path=/; SameSite=Lax'+domain;
       }
     }
   }
-  function setChoice(next){
-    const wasLoaded=loaded;
+  function apply(next){
+    const revokeGA=analyticsLoaded&&!next.analytics, revokeMeta=metaLoaded&&!next.marketing;
     choice=next;
-    try{storage?.setItem(KEY,JSON.stringify({choice,at:Date.now()}));}catch{}
-    banner.hidden=true;
-    if(choice==='granted')start();
-    else{
-      win[disable]=true;clearCookies();
-      // Remove the already executed tag by navigating to a fresh, non-tracking document.
-      if(wasLoaded)win.location.reload();
+    if(!choice.analytics){win[disable]=true;clearCookies(/^_ga(?:_[A-Z0-9]+)?$/i);}
+    if(!choice.marketing){
+      if(revokeMeta)win.fbq('consent','revoke');
+      clearCookies(/^_fb[pc]$/);
     }
+    if(revokeGA||revokeMeta){win.location.reload();return;}
+    startAnalytics();startMeta();
   }
-  prefs.forEach(button=>{button.hidden=false;button.addEventListener('click',()=>{banner.hidden=false;close.hidden=!choice;banner.querySelector('[data-cookie-choice="denied"]').focus();});});
-  banner.querySelectorAll('[data-cookie-choice]').forEach(button=>button.addEventListener('click',()=>setChoice(button.dataset.cookieChoice)));
-  close.addEventListener('click',()=>{if(choice){banner.hidden=true;prefs[0]?.focus();}});
+  function render(){
+    analyticsBox.checked=choice.analytics;marketingBox.checked=choice.marketing;
+    banner.hidden=choice.complete;close.hidden=!choice.complete;
+  }
+  function setChoice(analytics,marketing){
+    const next={analytics,marketing,complete:true};
+    try{storage?.setItem(KEY,JSON.stringify({analytics,marketing,at:Date.now()}));storage?.removeItem(LEGACY_KEY);}catch{}
+    apply(next);render();
+  }
+  prefs.forEach(button=>{button.hidden=false;button.addEventListener('click',()=>{
+    render();banner.hidden=false;banner.querySelector('[data-cookie-choice="denied"]').focus();
+  });});
+  banner.querySelectorAll('[data-cookie-choice]').forEach(button=>button.addEventListener('click',()=>{
+    const yes=button.dataset.cookieChoice==='granted';setChoice(yes,yes);
+  }));
+  banner.querySelector('[data-cookie-save]').addEventListener('click',()=>setChoice(analyticsBox.checked,marketingBox.checked));
+  close.addEventListener('click',()=>{if(choice.complete){banner.hidden=true;prefs[0]?.focus();}});
   win.addEventListener('storage',event=>{
-    if(event.key!==KEY&&event.key!==null)return;
-    const updated=readChoice(storage);
-    if(updated===choice)return;
-    win[disable]=true;
-    if(loaded){clearCookies();win.location.reload();return;}
-    choice=updated;banner.hidden=!!choice;
-    if(choice==='granted')start();
+    if(event.key!==KEY&&event.key!==LEGACY_KEY&&event.key!==null)return;
+    const updated=readPreferences(storage);
+    if(updated.analytics===choice.analytics&&updated.marketing===choice.marketing&&updated.complete===choice.complete)return;
+    apply(updated);render();
   });
-  banner.hidden=!!choice;
-  if(choice==='granted')start();
+  render();apply(choice);
 }
 if(typeof document!=='undefined')initAnalytics();
