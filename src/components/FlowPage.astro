@@ -24,7 +24,7 @@ const contact=primaryContact(lang).href;
     <h1>{t.title}</h1><p class="lead">{t.lead}</p>
     <div class="flow-price"><strong>{t.price}</strong><span>{t.period}</span></div>
     <div class="actions"><a class="btn flow-button" href={contact} target="_blank" rel="noopener">{t.cta} ↗</a><a class="btn" href="#inside">{t.details}</a></div>
-  </div><div class="flow-photo"><img src="/assets/group-detail-v04.webp" alt={t.photo} /><ProductHint kind="flow"/></div></div></section>
+  </div><div class="flow-photo"><img src="/assets/group-detail-v04.webp" alt={t.photo} /></div></div></section>
   <div class="flow-facts"><div class="shell">{t.facts.map(x=><strong>{x}</strong>)}</div></div>
   <section class="flow-section" id="inside"><div class="shell"><h2>{t.fit}</h2><div class="flow-grid">{t.benefits.map(([title,desc])=><article><h3>{title}</h3><p>{desc}</p></article>)}</div></div></section>
   <section class="flow-section flow-how"><div class="shell"><div class="flow-heading"><h2>{t.how}</h2><ProductHint kind="flow"/></div><div class="flow-grid">{t.steps.map(([title,desc],i)=><article><span class="flow-step">{i+1}</span><h3>{title}</h3><p>{desc}</p></article>)}</div></div></section>
