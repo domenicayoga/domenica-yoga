@@ -1,0 +1,7 @@
+---
+import StudioMark from './StudioMark.astro';
+const {kind='root'} = Astro.props;
+---
+<span class:list={['product-hidden-hint','hint-'+kind]} data-detail-reveal aria-hidden="true">
+  <span class="hint-ink"><StudioMark kind={kind}/></span>
+</span>

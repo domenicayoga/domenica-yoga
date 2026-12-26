@@ -1,14 +1,15 @@
 ---
 import type { Lang } from '../data/locales';
 import { content } from '../data/locales';
-import { homePath, aboutPath, groupPath, coursePath, resourcesPath, contactPath, pathForPage, type PageKey } from '../data/site';
+import { homePath, aboutPath, groupPath, coursePath, flowPath, resourcesPath, contactPath, pathForPage, type PageKey } from '../data/site';
 const { lang, active = 'home' } = Astro.props as { lang: Lang; active?: PageKey };
 const c = content[lang];
 const languageTarget = (l: Lang) => pathForPage(l, active);
 const links = [
   [aboutPath(lang), c.nav.about, active==='about'],
-  [groupPath(lang), c.nav.training, active==='group'||active==='individual'],
-  [coursePath(lang), c.nav.course, active==='course'],
+  [coursePath(lang), 'ROOT.', active==='course'],
+  [flowPath(lang), 'FLOW.', active==='flow'],
+  [groupPath(lang), 'LIFE.', active==='group'||active==='individual'],
   [resourcesPath(lang), c.nav.resources, active==='resources'],
   [contactPath(lang), c.nav.contact, active==='contact']
 ] as const;
@@ -24,7 +25,7 @@ const links = [
     </nav>
 
     <div class="header-tools">
-      <a class="cabinet-login" href={`/${lang}/account/`}>{({en:"Log in",fr:"Connexion",ua:"Кабінет"})[lang]}</a>
+      <a class="cabinet-login" href={`/${lang}/account/`}>{({ua:"Кабінет",en:"Log in",fr:"Mon espace"})[lang]}</a>
       <div class="lang" aria-label="Language switcher">
         {(['en','fr','ua'] as Lang[]).map((l) => <a class:list={[l===lang && 'active']} href={languageTarget(l)}>{l==='ua'?'UA':l.toUpperCase()}</a>)}
       </div>

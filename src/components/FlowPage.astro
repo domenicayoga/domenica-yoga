@@ -1,0 +1,38 @@
+---
+import '../styles/studio-v170.css';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteHeader from './SiteHeader.astro';
+import SiteFooter from './SiteFooter.astro';
+import StudioJourney from './StudioJourney.astro';
+import StudioMark from './StudioMark.astro';
+import ProductHint from './ProductHint.astro';
+import type {Lang} from '../data/locales';
+import {flowPath,flowAlternates,coursePath,groupPath,primaryContact} from '../data/site';
+const {lang}=Astro.props as {lang:Lang};
+const t={
+ ua:{title:'Рух у твоєму ритмі.',lead:'Бібліотека записів моїх живих тренувань. Обирай заняття під свій день, настрій і можливості — без прив’язки до розкладу.',price:'2 000 грн',period:'30 днів доступу',cta:'Повідомити мені про старт',details:'Що є всередині',photo:'Доменіка під час практики',facts:['Записи прямих ефірів','Практика українською','У зручний час'],fit:'FLOW. для тебе, якщо…',benefits:[['Хочеш регулярності','Тренуйся тоді, коли це вписується у твоє життя.'],['Вже знайома з основами','Обирай записи замість послідовного навчального курсу.'],['Потрібна різноманітність','Працюй із силою, мобільністю, контролем і відновлювальним рухом.']],how:'Як це працює',steps:[['Відкрий бібліотеку','Записи зібрані в одному кабінеті.'],['Обери практику','Звертай увагу на тривалість, тип руху та інвентар.'],['Рухайся у своєму темпі','Повертайся до доступних записів протягом 30 днів.']],pricing:'Твій місяць руху',closed:'Онлайн-оплата FLOW ще не відкрита. Напиши мені, щоб дізнатися про старт.',life:'Хочеш ще й заняття наживо? LIFE. включає FLOW.',goLife:'Перейти до LIFE.',faq:'Часті питання',questions:[['Чим FLOW відрізняється від ROOT?','ROOT — послідовна 8-тижнева програма для початківців. FLOW — бібліотека окремих записаних занять.'],['Чи можна займатися без досвіду?','Якщо ти тільки починаєш, рекомендую ROOT. Якщо маєш індивідуальні обмеження, спочатку напиши мені.'],['Чи можна приєднатися до живого ефіру?','Живі заняття входять до LIFE, а не до окремого доступу FLOW.']],root:'Почати з ROOT.'},
+ en:{title:'Movement at your own pace.',lead:'A library of recordings from my live classes. Choose a session that fits your day, mood and abilities — on your own schedule.',price:'2,000 UAH',period:'30 days of access',cta:'Ask about the launch',details:'What’s inside',photo:'Domenica practicing',facts:['Recorded live sessions','Classes in Ukrainian','At your own pace'],fit:'FLOW. is for you if…',benefits:[['You want consistency','Practice when it fits your life.'],['You know the basics','Choose recordings rather than a sequential beginners’ course.'],['You want variety','Explore strength, mobility, control and restorative movement.']],how:'How it works',steps:[['Open the library','Find recordings in one account.'],['Choose a practice','Look at duration, movement type and equipment.'],['Move at your pace','Return to available recordings during your 30 days of access.']],pricing:'Your month of movement',closed:'Online payment for FLOW is not open yet. Contact me to find out about the launch.',life:'Want live sessions too? LIFE. includes FLOW.',goLife:'Explore LIFE.',faq:'Frequently asked questions',questions:[['How is FLOW different from ROOT?','ROOT is an eight-week structured beginners’ course. FLOW is a library of standalone recorded classes.'],['Can I join as a beginner?','If you are starting out, I recommend ROOT. Contact me first if you have individual limitations.'],['Can I join live classes?','Live classes are included in LIFE, not standalone FLOW access.']],root:'Start with ROOT.'},
+ fr:{title:'Bougez à votre rythme.',lead:'Une bibliothèque de mes séances en direct enregistrées. Choisissez une pratique selon votre journée, votre envie et vos possibilités, à votre rythme.',price:'2 000 UAH',period:'30 jours d’accès',cta:'Me contacter pour le lancement',details:'Découvrir le contenu',photo:'Domenica en pratique',facts:['Séances en direct enregistrées','Pratiques en ukrainien','À votre rythme'],fit:'FLOW. est fait pour vous si…',benefits:[['Vous cherchez la régularité','Pratiquez quand cela s’intègre à votre vie.'],['Vous connaissez les bases','Choisissez des vidéos plutôt qu’un programme progressif pour débutants.'],['Vous souhaitez de la variété','Explorez la force, la mobilité, le contrôle et le mouvement doux.']],how:'Comment ça marche',steps:[['Ouvrez la bibliothèque','Retrouvez les vidéos dans votre espace.'],['Choisissez une pratique','Consultez la durée, le type de mouvement et le matériel.'],['Bougez à votre rythme','Revenez aux vidéos disponibles durant vos 30 jours d’accès.']],pricing:'Votre mois de mouvement',closed:'Le paiement en ligne de FLOW n’est pas encore ouvert. Contactez-moi pour connaître le lancement.',life:'Envie de pratiquer en direct ? LIFE. inclut FLOW.',goLife:'Découvrir LIFE.',faq:'Questions fréquentes',questions:[['Quelle différence avec ROOT ?','ROOT est un programme progressif de huit semaines pour débutants. FLOW est une bibliothèque de séances indépendantes en vidéo.'],['Puis-je commencer sans expérience ?','Si vous débutez, je recommande ROOT. Contactez-moi d’abord en cas de limitations individuelles.'],['Puis-je participer en direct ?','Les séances en direct sont incluses dans LIFE, pas dans l’accès FLOW seul.']],root:'Commencer avec ROOT.'}
+}[lang];
+const contact=primaryContact(lang).href;
+---
+<BaseLayout lang={lang} title="FLOW. — Domenica Yoga" description={t.lead} canonicalPath={flowPath(lang)} alternatePaths={flowAlternates}>
+<SiteHeader lang={lang} active="flow"/>
+<main class="flow-page">
+  <section class="flow-hero"><div class="shell flow-hero-grid"><div>
+    <div class="studio-product-label"><StudioMark kind="flow"/> FLOW.</div>
+    <h1>{t.title}</h1><p class="lead">{t.lead}</p>
+    <div class="flow-price"><strong>{t.price}</strong><span>{t.period}</span></div>
+    <div class="actions"><a class="btn flow-button" href={contact} target="_blank" rel="noopener">{t.cta} ↗</a><a class="btn" href="#inside">{t.details}</a></div>
+  </div><div class="flow-photo"><img src="/assets/group-detail-v04.webp" alt={t.photo} /><ProductHint kind="flow"/></div></div></section>
+  <div class="flow-facts"><div class="shell">{t.facts.map(x=><strong>{x}</strong>)}</div></div>
+  <section class="flow-section" id="inside"><div class="shell"><h2>{t.fit}</h2><div class="flow-grid">{t.benefits.map(([title,desc])=><article><h3>{title}</h3><p>{desc}</p></article>)}</div></div></section>
+  <section class="flow-section flow-how"><div class="shell"><div class="flow-heading"><h2>{t.how}</h2><ProductHint kind="flow"/></div><div class="flow-grid">{t.steps.map(([title,desc],i)=><article><span class="flow-step">{i+1}</span><h3>{title}</h3><p>{desc}</p></article>)}</div></div></section>
+  <section class="flow-section flow-pricing"><div class="shell flow-pricing-grid"><div><h2>{t.pricing}</h2><p>{t.closed}</p><a class="btn flow-button" href={contact} target="_blank" rel="noopener">{t.cta} ↗</a></div><div class="flow-price-box"><StudioMark kind="flow"/><strong>{t.price}</strong><span>{t.period}</span></div></div></section>
+  <section class="faq-section flow-section"><div class="shell faq-grid"><div><h2>{t.faq}</h2><a class="text-link" href={coursePath(lang)}>{t.root} →</a></div><div class="faq-list">{t.questions.map(([q,a])=><details><summary>{q}</summary><p>{a}</p></details>)}</div></div></section>
+  <section class="flow-life"><div class="shell"><ProductHint kind="flow"/><p>{t.life}</p><a class="btn" href={groupPath(lang)}>{t.goLife} →</a></div></section>
+  <StudioJourney lang={lang}/>
+</main>
+<SiteFooter lang={lang}/>
+<script is:inline type="module" src="/studio-details.mjs?v=172"></script>
+</BaseLayout>

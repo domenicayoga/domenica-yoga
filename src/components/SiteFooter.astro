@@ -1,14 +1,14 @@
 ---
 import type { Lang } from '../data/locales';
 import { articlePaths } from '../data/articles';
-import { homeAlternates, aboutAlternates, groupAlternates, individualAlternates, courseAlternates, resourcesAlternates, contactAlternates, legalAlternates, privacyAlternates, termsAlternates } from '../data/site';
+import { homeAlternates, aboutAlternates, groupAlternates, individualAlternates, courseAlternates, flowAlternates, resourcesAlternates, contactAlternates, legalAlternates, privacyAlternates, termsAlternates } from '../data/site';
 import { content } from '../data/locales';
-import { aboutPath, groupPath, coursePath, resourcesPath, contactPath, legalPath, privacyPath, termsPath, socialsFor } from '../data/site';
+import { aboutPath, groupPath, coursePath, flowPath, resourcesPath, contactPath, legalPath, privacyPath, termsPath, socialsFor } from '../data/site';
 const { lang } = Astro.props as { lang: Lang };
 const c = content[lang];
 const normalized = (path: string) => path.replace(/\/+$/, '') + '/';
 const path = normalized(Astro.url.pathname);
-const routes = [homeAlternates, aboutAlternates, groupAlternates, individualAlternates, courseAlternates, resourcesAlternates, contactAlternates, legalAlternates, privacyAlternates, termsAlternates, ...Object.values(articlePaths), {en:'/en/account/',fr:'/fr/account/',ua:'/ua/account/'}];
+const routes = [homeAlternates, aboutAlternates, groupAlternates, individualAlternates, courseAlternates, flowAlternates, resourcesAlternates, contactAlternates, legalAlternates, privacyAlternates, termsAlternates, ...Object.values(articlePaths), {en:'/en/account/',fr:'/fr/account/',ua:'/ua/account/'}];
 const matching = routes.find(route => normalized(route[lang]) === path) ?? homeAlternates;
 const langs: {key:Lang, code:string, title:string}[] = [{key:'en',code:'en',title:'English'},{key:'fr',code:'fr',title:'Français'},{key:'ua',code:'uk',title:'Українська'}];
 const socials = socialsFor(lang);
@@ -22,8 +22,9 @@ const termsLabel = lang === 'fr' ? 'Conditions' : lang === 'ua' ? 'Умови' :
       <div class="footer-brand"><div class="brand brand-wordmark"><span>DOMENIC</span><span class="brand-a">A</span><span class="brand-yoga">YOGA</span></div><span>{c.footer.tag}</span></div>
       <div class="footer-inline-links">
         <a href={aboutPath(lang)}>{c.nav.about}</a>
-        <a href={groupPath(lang)}>{c.nav.training}</a>
-        <a href={coursePath(lang)}>{c.nav.course}</a>
+        <a href={coursePath(lang)}>ROOT.</a>
+        <a href={flowPath(lang)}>FLOW.</a>
+        <a href={groupPath(lang)}>LIFE.</a>
         <a href={resourcesPath(lang)}>{c.nav.resources}</a>
         <a href={contactPath(lang)}>{c.nav.contact}</a>
       </div>

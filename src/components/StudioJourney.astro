@@ -1,27 +1,26 @@
 ---
 import StudioMark from './StudioMark.astro';
-import { coursePath, groupPath } from '../data/site';
-import type { Lang } from '../data/locales';
-const { lang } = Astro.props as { lang: Lang };
-const t = {
- ua:{title:'Твій маршрут до регулярного руху',lead:'Почни з основ або одразу приєднуйся до клубу, якщо вже маєш досвід.',b:'РУХ. БАЗА',bt:'Навчись рухатися',bd:'8 тижнів · 40 тренувань · у записі',bp:'2 450 грн',bn:'Ціна при відкритті продажів',bl:'Детальніше про курс',c:'РУХ. КЛУБ',ct:'Зроби рух звичкою',cd:'3 тренування наживо щотижня',cp:'1 500 грн / місяць',cl:'Детальніше про клуб',next:'Далі — регулярність'},
- en:{title:'Your route to regular movement',lead:'Start with the foundations or join the club directly if you already have experience.',b:'MOVE. BASE',bt:'Learn to move',bd:'8 weeks · 40 workouts · recorded',bp:'€49',bn:'Planned launch price',bl:'Explore the course',c:'MOVE. CLUB',ct:'Make movement a habit',cd:'3 live sessions every week',cp:'1,500 UAH / month',cl:'Explore the club',next:'Next — consistency'},
- fr:{title:'Votre parcours vers une pratique régulière',lead:'Commencez par les bases ou rejoignez directement le club si vous avez déjà de l’expérience.',b:'MOVE. BASE',bt:'Apprendre à bouger',bd:'8 semaines · 40 séances · en vidéo',bp:'49 €',bn:'Prix prévu au lancement',bl:'Découvrir le programme',c:'MOVE. CLUB',ct:'Bouger régulièrement',cd:'3 séances en direct par semaine',cp:'1 500 UAH / mois',cl:'Découvrir le club',next:'Et ensuite — la régularité'}
+import {coursePath,flowPath,groupPath} from '../data/site';
+import type {Lang} from '../data/locales';
+const {lang}=Astro.props as {lang:Lang};
+const t={
+ ua:{title:'Твій маршрут до регулярного руху',lead:'Почни з основ, тренуйся у своєму ритмі або приєднуйся до живих занять.',link:'Детальніше',root:['Навчись рухатися','8 тижнів · 40 тренувань','2 450 грн','Планова ціна · 90 днів доступу'],flow:['Рухайся у своєму ритмі','Бібліотека записів тренувань','2 000 грн','30 днів доступу'],life:['Тренуйся разом зі мною','3 заняття наживо на тиждень','1 500 грн','30 днів · FLOW включено']},
+ en:{title:'Your route to regular movement',lead:'Start with the foundations, practice at your pace or join live sessions.',link:'Explore',root:['Learn to move','8 weeks · 40 workouts','2,450 UAH','Planned price · 90 days of access'],flow:['Move at your own pace','Library of recorded classes','2,000 UAH','30 days of access'],life:['Train together','3 live sessions every week','1,500 UAH','30 days · FLOW included']},
+ fr:{title:'Votre parcours vers une pratique régulière',lead:'Commencez par les bases, pratiquez à votre rythme ou rejoignez les séances en direct.',link:'Découvrir',root:['Apprendre à bouger','8 semaines · 40 séances','2 450 UAH','Prix prévu · 90 jours d’accès'],flow:['Bouger à votre rythme','Bibliothèque de séances en vidéo','2 000 UAH','30 jours d’accès'],life:['Pratiquer ensemble','3 séances en direct par semaine','1 500 UAH','30 jours · FLOW inclus']}
 }[lang];
+const items=[{key:'root',href:coursePath(lang),copy:t.root},{key:'flow',href:flowPath(lang),copy:t.flow},{key:'life',href:groupPath(lang),copy:t.life}];
 ---
-<section class="studio-journey" id="training" data-studio-catalog={lang}>
+<section class="studio-journey three-journey" id="training" data-studio-catalog={lang}>
   <div class="shell">
     <h2>{t.title}</h2><p class="studio-journey-lead">{t.lead}</p>
-    <div class="studio-route">
-      <a class="studio-route-card base" href={coursePath(lang)}>
-        <div class="studio-route-art"><StudioMark kind="base"/><span class="studio-orbit one"></span><span class="studio-orbit two"></span></div>
-        <div class="studio-route-copy"><div class="studio-brand-label">{t.b}</div><h3>{t.bt}</h3><p>{t.bd}</p><strong class="studio-route-price" data-studio-price>{t.bp}</strong><small data-studio-price-note>{t.bn}</small><span class="studio-route-link">{t.bl} <span aria-hidden="true">↗</span></span></div>
-      </a>
-      <div class="studio-route-connection" role="img" aria-label={t.next}><svg viewBox="0 0 96 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 18 H85 L72 7 M85 18 L72 29"/></svg></div>
-      <a class="studio-route-card club" href={groupPath(lang)}>
-        <div class="studio-route-art"><StudioMark kind="club"/><span class="studio-orbit one"></span><span class="studio-orbit two"></span></div>
-        <div class="studio-route-copy"><div class="studio-brand-label">{t.c}</div><h3>{t.ct}</h3><p>{t.cd}</p><strong class="studio-route-price">{t.cp}</strong><span class="studio-route-link">{t.cl} <span aria-hidden="true">↗</span></span></div>
-      </a>
+    <div class="three-route">
+      {items.map(({key,href,copy})=><a href={href} class:list={['three-route-card','three-'+key]}>
+        <div class="three-route-brand"><StudioMark kind={key}/><strong>{key.toUpperCase()}.</strong></div>
+        <h3>{copy[0]}</h3><p>{copy[1]}</p>
+        <div class="three-route-price" data-studio-price={key==='root'?true:undefined}>{copy[2]}</div>
+        <small data-studio-price-note={key==='root'?true:undefined}>{copy[3]}</small>
+        <span class="three-route-link">{t.link} <span aria-hidden="true">↗</span></span>
+      </a>)}
     </div>
   </div>
 </section>
