@@ -5,11 +5,18 @@ const rootOutline = 'M649 48L663 48L663 49L667 49L667 50L670 50L670 51L678 54L67
 ---
 <span class:list={['studio-mark','brand-product-mark','mark-'+key]} data-detail-reveal={key==='root'||key==='flow'?true:undefined} aria-hidden="true">
  {key === 'flow' ? (
-  <svg aria-hidden="true" focusable="false" viewBox="-58 -69 116 144"><path class="sprout-stem" d="M-1 59 Q6 27 0 -21" stroke="#526C65" pathLength="100" stroke-width="3.6" fill="none" stroke-linecap="round"/><path class="sprout-leaf sprout-left" d="M1 24 C-25 22 -42 5 -40 -18 C-15 -18 1 -1 1 24Z" fill="#526C65"/><path class="sprout-leaf sprout-right" d="M4 1 C5 -28 25 -45 52 -44 C50 -17 30 1 4 1Z" fill="#F2B500"/><path class="sprout-leaf sprout-top" d="M0 -20 C-15 -32 -17 -46 -5 -61 C14 -50 15 -33 0 -20Z" fill="#526C65"/><path class="sprout-ground" d="M-35 59 H35 M-27 65 H27" fill="none" stroke="#526C65" stroke-width="1.7" stroke-linecap="round"/></svg>
+  <svg aria-hidden="true" focusable="false" viewBox="-58 -69 116 144">
+    <path class="sprout-ground" d="M-35 59 H35 M-27 65 H27" fill="none" stroke="#526C65" stroke-width="1.7" stroke-linecap="round"/>
+    <path class="sprout-stem" d="M-1 59 Q6 27 0 -21" stroke="#526C65" pathLength="100" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+    <g transform="translate(1 24)"><g data-leaf-delay="0.84"><path transform="translate(-1 -24)" d="M1 24 C-25 22 -42 5 -40 -18 C-15 -18 1 -1 1 24Z" fill="#526C65"/><animateTransform attributeName="transform" type="scale" from="0 0" to="1 1" dur="0.62s" begin="indefinite" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".25 .55 .3 1"/></g></g>
+    <g transform="translate(4 1)"><g data-leaf-delay="1.46"><path transform="translate(-4 -1)" d="M4 1 C5 -28 25 -45 52 -44 C50 -17 30 1 4 1Z" fill="#F2B500"/><animateTransform attributeName="transform" type="scale" from="0 0" to="1 1" dur="0.62s" begin="indefinite" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".25 .55 .3 1"/></g></g>
+    <g transform="translate(0 -20)"><g data-leaf-delay="2.08"><path transform="translate(0 20)" d="M0 -20 C-15 -32 -17 -46 -5 -61 C14 -50 15 -33 0 -20Z" fill="#526C65"/><animateTransform attributeName="transform" type="scale" from="0 0" to="1 1" dur="0.62s" begin="indefinite" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".25 .55 .3 1"/></g></g>
+  </svg>
  ) : key === 'life' ? (
-  <svg aria-hidden="true" focusable="false" viewBox="0 0 80 80" fill="none"><path d="M35 17C26 27 17 38 13 48H35Z" fill="#242B38" stroke="none"/><path d="M40 7V48H70C67 32 54 17 40 7Z" fill="#F2B500" stroke="none"/><path d="M9 55Q37 60 73 52L63 64H23Z" fill="#242B38" stroke="none"/></svg>
+  <svg aria-hidden="true" focusable="false" viewBox="0 0 80 80" fill="none"><g class="life-boat-rock"><path d="M35 17C26 27 17 38 13 48H35Z" fill="#242B38" stroke="none"/><path d="M40 7V48H70C67 32 54 17 40 7Z" fill="#F2B500" stroke="none"/><path d="M9 55Q37 60 73 52L63 64H23Z" fill="#242B38" stroke="none"/></g><path d="M6 67 Q15 63 24 67 T42 67 T60 67 T78 67" stroke="#F4F1EA" stroke-width="1.7" stroke-linecap="round" opacity=".85"/></svg>
  ) : (
   <svg viewBox="0 0 1254 1254" aria-hidden="true" focusable="false">
+    <ellipse class="beet-seed" cx="627" cy="520" rx="49" ry="33" fill="#242B38"/>
     <path class="beet-final" fill="#242B38" fill-rule="evenodd" d={rootOutline}/>
     <svg class="beet-stage" x="0" y="520" width="1254" height="734" viewBox="0 520 1254 734" overflow="hidden"><g class="beet-root-body"><path fill="#242B38" fill-rule="evenodd" d={rootOutline}/></g></svg>
     <svg class="beet-stage" x="0" y="0" width="1254" height="520" viewBox="0 0 1254 520" overflow="hidden"><g class="beet-leaves"><path fill="#242B38" fill-rule="evenodd" d={rootOutline}/></g></svg>
@@ -19,22 +26,21 @@ const rootOutline = 'M649 48L663 48L663 49L667 49L667 50L670 50L670 51L678 54L67
 <style>
 .brand-product-mark > svg { display:block; width:77%; height:77%; flex:none; }
 .brand-product-mark.mark-flow > svg { width:63%; height:76%; }
-.beet-stage { visibility:hidden; }
+.beet-stage, .beet-seed { visibility:hidden; }
 @media (prefers-reduced-motion:no-preference) {
- .mark-root.is-seen .beet-final { animation:beet-final-show 2200ms steps(1,end) both; }
- .mark-root.is-seen .beet-stage { animation:beet-stage-show 2200ms steps(1,end) both; }
- .mark-flow.is-seen .sprout-stem { stroke-dasharray:100; animation:grow-stem 850ms cubic-bezier(.33,.1,.25,1) both; }
- .mark-flow.is-seen .sprout-leaf { transform-box:view-box; animation:grow-leaf 700ms cubic-bezier(.25,.55,.3,1) both; }
- .mark-flow.is-seen .sprout-left { transform-origin:51% 65%; animation-delay:620ms; }
- .mark-flow.is-seen .sprout-right { transform-origin:53% 49%; animation-delay:940ms; }
- .mark-flow.is-seen .sprout-top { transform-origin:50% 34%; animation-delay:1260ms; }
- .mark-root.is-seen .beet-root-body { transform-box:view-box; transform-origin:50% 100%; animation:grow-beet 1500ms cubic-bezier(.3,.15,.25,1) both; }
- .mark-root.is-seen .beet-leaves { transform-box:view-box; transform-origin:50% 100%; animation:grow-beet-leaves 1050ms cubic-bezier(.25,.6,.25,1) 1150ms both; }
+ .mark-root.is-seen .beet-final { animation:beet-final-show 2540ms steps(1,end) both; }
+ .mark-root.is-seen .beet-stage { animation:beet-stage-show 2540ms steps(1,end) both; }
+ .mark-root.is-seen .beet-seed { animation:beet-seed-show 620ms ease-in-out both; }
+ .mark-flow.is-seen .sprout-stem { stroke-dasharray:100; animation:grow-stem 840ms cubic-bezier(.33,.1,.25,1) both; }
+ .mark-root.is-seen .beet-root-body { transform-box:view-box; transform-origin:50% 0%; animation:grow-beet 1740ms ease-in-out both; }
+ .mark-root.is-seen .beet-leaves { transform-box:view-box; transform-origin:50% 100%; animation:grow-beet-leaves 1240ms cubic-bezier(.25,.6,.25,1) 1300ms both; }
+ .life-boat-rock { transform-box:fill-box; transform-origin:50% 90%; animation:life-rock 4.8s ease-in-out infinite; }
 }
 @keyframes beet-final-show { from {visibility:hidden;} to {visibility:visible;} }
 @keyframes beet-stage-show { from {visibility:visible;} to {visibility:hidden;} }
+@keyframes beet-seed-show { 0%,35% {visibility:visible;opacity:1;} 100% {visibility:hidden;opacity:0;} }
 @keyframes grow-stem { from { stroke-dashoffset:100; } to { stroke-dashoffset:0; } }
-@keyframes grow-leaf { from { opacity:0; transform:scale(.02); } 35% {opacity:1;} to {opacity:1; transform:scale(1);} }
-@keyframes grow-beet { 0% { opacity:0; transform:scale(.12,.06); } 20% {opacity:1;transform:scale(.22,.32);} 60% {transform:scale(.62,.85);} 100% {opacity:1;transform:scale(1);} }
-@keyframes grow-beet-leaves { from { opacity:0; transform:scale(.15,.03); } 35% {opacity:1;} to {opacity:1;transform:scale(1);} }
+@keyframes grow-beet { 0% { opacity:0; transform:scale(.035,.015); } 16% {opacity:1;transform:scale(.065,.24);} 43% {transform:scale(.16,.88);} 60% {transform:scale(.42,1);} 100% {opacity:1;transform:scale(1);} }
+@keyframes grow-beet-leaves { from { opacity:0; transform:scale(.12,.025); } 24% {opacity:1;} to {opacity:1;transform:scale(1);} }
+@keyframes life-rock { 0%,100% {transform:rotate(-3deg) translateY(0)} 50% {transform:rotate(3deg) translateY(-1px)} }
 </style>

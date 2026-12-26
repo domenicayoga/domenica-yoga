@@ -1,14 +1,18 @@
 ---
 type Kind = 'cat' | 'tide' | 'heart' | 'breath' | 'week' | 'spark' | 'buoy' | 'sail';
 const { kind } = Astro.props as {kind:Kind};
+const seaSurface = 'M0 49 C52 33 104 33 156 49 S260 63 312 49 S416 31 468 48 S572 65 624 49 S728 35 780 51 S884 62 936 46 S1040 31 1092 48 S1196 65 1248 48 S1376 35 1440 49';
 ---
 {kind === 'sail' ? <div class="detail-dock" data-detail-dock aria-hidden="true">
   <div class="detail-sail-track" data-detail-sail>
-    <svg viewBox="0 0 1440 44" preserveAspectRatio="none" class="detail-water" fill="none" aria-hidden="true">
-      <path d="M0 32 C45 18 76 43 128 31 S218 22 266 33 S350 43 408 29 S525 18 576 34 S676 38 731 29 S816 20 880 33 S982 42 1044 30 S1152 18 1206 31 S1340 42 1440 28" stroke="currentColor" opacity=".58" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
-      <path d="M0 40 C63 30 85 48 150 39 S245 31 310 40 S425 31 488 39 S602 31 666 39 S779 46 838 38 S962 31 1031 41 S1148 34 1211 40 S1351 33 1440 39" stroke="currentColor" opacity=".30" stroke-width="1.25" vector-effect="non-scaling-stroke"/>
+    <svg viewBox="0 0 1440 64" preserveAspectRatio="none" class="detail-water detail-water-back" aria-hidden="true">
+      <path d="M0 40 C90 28 130 51 214 39 S340 26 426 41 S560 48 641 36 S760 29 850 40 S980 51 1064 38 S1180 27 1260 42 S1380 46 1440 36 V64 H0Z" fill="#607C91" opacity=".24"/>
     </svg>
-    <svg class="detail-moving-ship" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M35 17C26 27 17 38 13 48H35Z" fill="#242B38" stroke="none"/><path d="M40 7V48H70C67 32 54 17 40 7Z" fill="#F2B500" stroke="none"/><path d="M9 55Q37 60 73 52L63 64H23Z" fill="#242B38" stroke="none"/></svg>
+    <svg class="detail-moving-ship" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g class="detail-ship-rock"><path d="M35 17C26 27 17 38 13 48H35Z" fill="#242B38" stroke="none"/><path d="M40 7V48H70C67 32 54 17 40 7Z" fill="#F2B500" stroke="none"/><path d="M9 55Q37 60 73 52L63 64H23Z" fill="#242B38" stroke="none"/></g></svg>
+    <svg viewBox="0 0 1440 64" preserveAspectRatio="none" class="detail-water detail-water-front" aria-hidden="true">
+      <path d={seaSurface+' V64 H0Z'} fill="#607C91"/>
+      <path data-sea-surface d={seaSurface} fill="none" stroke="#F4F1EA" stroke-width="1.3" vector-effect="non-scaling-stroke"/>
+    </svg>
   </div>
 </div> : <span class:list={['studio-detail','detail-'+kind]} data-detail-reveal aria-hidden="true">
   {kind === 'cat' && <svg viewBox="0 0 70 48" fill="none"><g class="detail-cat-head" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="M12 47 V11 L25 22 Q35 18 45 22 L58 11 V47" fill="#F4F1EA"/><path d="M18 21 L23 26 M52 21 L47 26" stroke="#E58C7C"/><g class="detail-cat-eyes" fill="currentColor" stroke="none"><circle cx="27" cy="33" r="2"/><circle cx="43" cy="33" r="2"/></g><path d="M33 37 L35 39 L37 37 M35 39 Q32 42 30 39 M35 39 Q38 42 40 39 M8 35 L18 37 M8 40 L18 40 M52 37 L62 35 M52 40 L62 40"/><path d="M18 46 Q18 40 24 40 Q30 40 30 46 M40 46 Q40 40 46 40 Q52 40 52 46" fill="#F4F1EA"/></g></svg>}

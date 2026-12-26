@@ -43,11 +43,15 @@
 .detail-buoy.is-seen .detail-buoy-lamp{animation:detail-buoy-lamp 4.8s ease-in-out infinite}
 .detail-buoy.is-seen .detail-buoy-ray.left{animation:detail-buoy-ray-left 4.8s ease-in-out infinite}
 .detail-buoy.is-seen .detail-buoy-ray.right{animation:detail-buoy-ray-right 4.8s ease-in-out infinite}
-.detail-dock{height:44px;background:#F4F1EA;pointer-events:none}
-.detail-sail-track{position:relative;width:100%;height:44px;color:#607C91;pointer-events:none;--sail-progress:0%;overflow:hidden}
-.detail-water{width:100%;height:100%;display:block}
-.detail-moving-ship{position:absolute;left:var(--sail-progress);top:0;width:39px;height:39px;transform:translateX(calc(-1 * var(--sail-progress)));color:#607C91;pointer-events:none}
-.detail-sail-track.is-sailing{position:fixed;left:0;right:0;bottom:0;z-index:8;background:linear-gradient(transparent,#F4F1EAe8);padding:0}
-.detail-sail-track.is-sailing .detail-moving-ship{transition:none}
+.detail-dock{height:64px;background:#F4F1EA;pointer-events:none}
+.detail-sail-track{position:relative;width:100%;height:64px;color:#607C91;pointer-events:none;overflow:hidden;--ship-size:46px;isolation:isolate}
+.detail-water{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.detail-water-back{z-index:0}
+.detail-moving-ship{position:absolute;left:var(--sail-x,23px);top:var(--sail-y,14px);width:var(--ship-size);height:var(--ship-size);transform:translateX(-50%) rotate(var(--sail-tilt,0deg));transform-origin:50% 74%;z-index:1;pointer-events:none}
+.detail-water-front{z-index:2}
+.detail-sail-track.is-sailing{position:fixed;left:0;right:0;bottom:0;z-index:8;padding:0}
+@media(prefers-reduced-motion:no-preference){.detail-ship-rock{transform-box:view-box;transform-origin:50% 74%;animation:detail-ship-rock 4.8s ease-in-out infinite}}
+@keyframes detail-ship-rock{0%,100%{transform:rotate(-2.5deg) translateY(0)}50%{transform:rotate(2.5deg) translateY(-1px)}}
+@media(max-width:650px){.detail-dock,.detail-sail-track{height:60px}.detail-sail-track{--ship-size:40px}}
 @media(max-width:650px){.studio-home .studio-individual .shell{padding-bottom:36px}.detail-buoy{width:60px}.detail-heart{width:40px}.detail-spark{width:34px}}
 @media(prefers-reduced-motion:reduce){.studio-detail *,.detail-sail-track *{animation:none!important;transition:none!important}}
