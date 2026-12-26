@@ -70,7 +70,7 @@ export function initAnalytics(doc=document,win=window){
   const banner=doc.getElementById('dy-cookie-banner');
   if(!banner)return;
   const prefs=[...doc.querySelectorAll('[data-cookie-preferences]')];
-  const close=banner.querySelector('[data-cookie-close]');
+  const options=banner.querySelector('[data-cookie-options]');
   const analyticsBox=banner.querySelector('[data-cookie-analytics]');
   const marketingBox=banner.querySelector('[data-cookie-marketing]');
   let storage;try{storage=win.localStorage;}catch{}
@@ -127,7 +127,7 @@ export function initAnalytics(doc=document,win=window){
   }
   function render(){
     analyticsBox.checked=choice.analytics;marketingBox.checked=choice.marketing;
-    banner.hidden=choice.complete;close.hidden=!choice.complete;
+    banner.hidden=choice.complete;options.open=false;
   }
   function setChoice(analytics,marketing){
     const next={analytics,marketing,complete:true};
@@ -135,13 +135,12 @@ export function initAnalytics(doc=document,win=window){
     apply(next);render();
   }
   prefs.forEach(button=>{button.hidden=false;button.addEventListener('click',()=>{
-    render();banner.hidden=false;banner.querySelector('[data-cookie-choice="denied"]').focus();
+    render();banner.hidden=false;options.open=true;banner.querySelector('[data-cookie-choice="denied"]').focus();
   });});
   banner.querySelectorAll('[data-cookie-choice]').forEach(button=>button.addEventListener('click',()=>{
     const yes=button.dataset.cookieChoice==='granted';setChoice(yes,yes);
   }));
   banner.querySelector('[data-cookie-save]').addEventListener('click',()=>setChoice(analyticsBox.checked,marketingBox.checked));
-  close.addEventListener('click',()=>{if(choice.complete){banner.hidden=true;prefs[0]?.focus();}});
   win.addEventListener('storage',event=>{
     if(event.key!==KEY&&event.key!==LEGACY_KEY&&event.key!==null)return;
     const updated=readPreferences(storage);
