@@ -65,6 +65,19 @@ export function metaPage(href,referrer=''){
     return r.pathname==='/' && /^(?:(?:www|l|lm|m)\.)?(?:instagram\.com|facebook\.com|google\.com|google\.fr|google\.com\.ua)$/.test(r.hostname);
   }catch{return false;}
 }
+const rootPages=new Set(['/ua/kurs-8-tyzhniv','/en/8-week-course','/fr/programme-8-semaines']);
+export function isRootPage(path){return rootPages.has(path.replace(/\/$/,''));}
+export function rootItem(){return {item_id:'ROOT',item_name:'ROOT.',quantity:1};}
+export function rootAccountClick(event,location){
+  const a=event.target?.closest?.('a');
+  if(!a||!a.closest('[data-course-sales]')||
+     !(a.hasAttribute('data-course-buy')||a.closest('[data-course-offers]')))return false;
+  try{
+    const url=new URL(a.href,location.href);
+    const lang=location.pathname.split('/')[1];
+    return url.origin===new URL(location.href).origin&&url.pathname.replace(/\/$/,'')===`/${lang}/account`&&!url.search&&!url.hash;
+  }catch{return false;}
+}
 export function initAnalytics(doc=document,win=window){
   if(!publicPage(win.location.pathname))return;
   const banner=doc.getElementById('dy-cookie-banner');
@@ -90,6 +103,13 @@ export function initAnalytics(doc=document,win=window){
     const referrer=cleanReferrer(doc.referrer);
     win.gtag('config',ID,{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,cookie_expires:MAX_AGE,cookie_update:false,page_location:location,page_referrer:referrer});
     win.gtag('event','page_view',{send_to:ID,page_location:location,page_referrer:referrer,page_title:doc.title});
+    if(isRootPage(win.location.pathname)){
+      win.gtag('event','view_item',{send_to:ID,items:[rootItem()],page_location:location,page_referrer:referrer});
+      doc.addEventListener('click',event=>{
+        if(!choice.analytics||win[disable]||event.isTrusted===false||!rootAccountClick(event,win.location))return;
+        win.gtag('event','root_account_click',{send_to:ID,items:[rootItem()],page_location:location,transport_type:'beacon'});
+      },true);
+    }
     const tag=doc.createElement('script');tag.async=true;tag.src='https://www.googletagmanager.com/gtag/js?id='+ID;
     tag.dataset.dyAnalytics='true';doc.head.appendChild(tag);
   }
