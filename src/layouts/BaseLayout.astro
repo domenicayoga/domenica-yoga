@@ -4,6 +4,7 @@ import '../styles/studio-v172.css';
 import '../styles/studio-v188.css';
 import { localeMeta, type Lang } from '../data/locales';
 import { socialsFor } from '../data/site';
+import AnalyticsConsent from '../components/AnalyticsConsent.astro';
 
 interface Props {
   lang: Lang;
@@ -83,5 +84,5 @@ if (extraSchema) graph.push(extraSchema);
   <meta name="twitter:image" content={new URL(ogImage, base)} />
   <script type="application/ld+json" set:html={JSON.stringify({'@context':'https://schema.org','@graph':graph})} />
 </head>
-<body><slot /></body>
+<body><slot /><AnalyticsConsent lang={lang} /></body>
 </html>

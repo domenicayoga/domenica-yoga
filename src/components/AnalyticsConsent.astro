@@ -1,0 +1,32 @@
+---
+import type { Lang } from '../data/locales';
+import { privacyPath } from '../data/site';
+const { lang } = Astro.props as { lang: Lang };
+const copy = {
+  ua: {title:'Аналітичні cookies', text:'Дозволити Google Analytics вимірювати відвідування публічних сторінок? Це допомагає покращувати сайт. Відмова не обмежує доступ.', privacy:'Політика конфіденційності', yes:'Дозволити', no:'Відхилити', close:'Закрити'},
+  fr: {title:'Cookies de mesure d’audience', text:'Autoriser Google Analytics à mesurer les visites des pages publiques ? Cela nous aide à améliorer le site. Le refus ne limite pas votre accès.', privacy:'Politique de confidentialité', yes:'Accepter', no:'Refuser', close:'Fermer'},
+  en: {title:'Analytics cookies', text:'Allow Google Analytics to measure visits to public pages? This helps improve the website. Declining does not limit access.', privacy:'Privacy policy', yes:'Accept', no:'Decline', close:'Close'},
+}[lang];
+---
+<section id="dy-cookie-banner" class="cookie-banner" aria-labelledby="dy-cookie-title" hidden>
+  <div class="cookie-copy">
+    <strong id="dy-cookie-title">{copy.title}</strong>
+    <p>{copy.text} <a href={privacyPath(lang)}>{copy.privacy}</a></p>
+  </div>
+  <div class="cookie-actions">
+    <button type="button" data-cookie-choice="denied">{copy.no}</button>
+    <button type="button" data-cookie-choice="granted">{copy.yes}</button>
+    <button type="button" data-cookie-close aria-label={copy.close} hidden>×</button>
+  </div>
+</section>
+<script is:inline type="module" src="/analytics-consent.mjs?v=191"></script>
+<style>
+.cookie-banner[hidden],.cookie-actions button[hidden]{display:none!important}
+.cookie-banner{box-sizing:border-box;position:fixed;z-index:100;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(760px,calc(100% - 24px));display:flex;align-items:center;gap:18px;padding:16px 18px;background:#F4F1EA;border:1px solid #607C91;border-radius:20px;box-shadow:0 6px 24px #242b3820;color:#242B38;line-height:1.45}
+.cookie-copy{flex:1;min-width:0}.cookie-copy strong{font-size:17px}.cookie-copy p{font-size:14px;margin:4px 0 0}.cookie-copy a{text-decoration:underline;text-underline-offset:2px;color:inherit}
+.cookie-actions{display:flex;gap:8px;align-items:center;flex:none}
+.cookie-actions button{font:inherit;font-size:14px;min-height:44px;padding:8px 14px;border:1px solid #242B38;border-radius:30px;background:transparent;color:#242B38;cursor:pointer;font-weight:600;white-space:nowrap}
+.cookie-actions button[data-cookie-close]{border:0;font-size:22px;padding:8px;min-width:40px}
+.cookie-actions button:hover{background:#e5e6e1}.cookie-actions button:focus-visible,.cookie-copy a:focus-visible{outline:2px solid #607C91;outline-offset:3px}
+@media(max-width:640px){.cookie-banner{display:block;padding:14px}.cookie-actions{margin-top:12px}.cookie-actions button:not([data-cookie-close]){flex:1}.cookie-copy p{font-size:14px}}
+</style>

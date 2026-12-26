@@ -14,6 +14,7 @@ const langs: {key:Lang, code:string, title:string}[] = [{key:'en',code:'en',titl
 const socials = socialsFor(lang);
 const legalLabel = lang === 'fr' ? 'Informations légales' : lang === 'ua' ? 'Юридична інформація' : 'Legal information';
 const privacyLabel = lang === 'fr' ? 'Confidentialité' : lang === 'ua' ? 'Конфіденційність' : 'Privacy';
+const cookieLabel = lang === 'fr' ? 'Préférences cookies' : lang === 'ua' ? 'Налаштування cookies' : 'Cookie preferences';
 const termsLabel = lang === 'fr' ? 'Conditions' : lang === 'ua' ? 'Умови' : 'Terms';
 ---
 <footer>
@@ -34,7 +35,7 @@ const termsLabel = lang === 'fr' ? 'Conditions' : lang === 'ua' ? 'Умови' :
         {(lang==='en'||lang==='fr') && <a href={socials.whatsapp} target="_blank" rel="noopener">WhatsApp ↗</a>}
       </div>
     </div>
-    <div class="footer-bottom compact"><span>© 2026 Domenica Yoga</span><span class="legal-inline"><a href={privacyPath(lang)}>{privacyLabel}</a><span>·</span><a href={termsPath(lang)}>{termsLabel}</a><span>·</span><a href={legalPath(lang)}>{legalLabel}</a></span><span class="footer-language" role="group" aria-label={lang==='ua'?'Мова сайту':lang==='fr'?'Langue du site':'Website language'}>{langs.map((item,i)=><>{i>0 && <span aria-hidden="true">·</span>}<a href={matching[item.key]} lang={item.code} hreflang={item.code} aria-label={item.title} aria-current={lang===item.key?'page':undefined}>{item.key.toUpperCase()}</a></>)}</span></div>
+    <div class="footer-bottom compact"><span>© 2026 Domenica Yoga</span><span class="legal-inline"><a href={privacyPath(lang)}>{privacyLabel}</a><span>·</span><a href={termsPath(lang)}>{termsLabel}</a><span>·</span><a href={legalPath(lang)}>{legalLabel}</a><span>·</span><button type="button" class="cookie-preferences-link" data-cookie-preferences hidden>{cookieLabel}</button></span><span class="footer-language" role="group" aria-label={lang==='ua'?'Мова сайту':lang==='fr'?'Langue du site':'Website language'}>{langs.map((item,i)=><>{i>0 && <span aria-hidden="true">·</span>}<a href={matching[item.key]} lang={item.code} hreflang={item.code} aria-label={item.title} aria-current={lang===item.key?'page':undefined}>{item.key.toUpperCase()}</a></>)}</span></div>
   </div>
 </footer>
 
@@ -44,4 +45,6 @@ const termsLabel = lang === 'fr' ? 'Conditions' : lang === 'ua' ? 'Умови' :
 .footer-language a[aria-current="page"] {font-weight:700;text-decoration-thickness:2px}
 .footer-language a:hover {color:#242B38}
 .footer-language a:focus-visible {outline:2px solid #607C91;outline-offset:2px;border-radius:4px}
+.cookie-preferences-link:not([hidden]){display:inline;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer;text-align:left}
+.cookie-preferences-link:focus-visible{outline:2px solid #607C91;outline-offset:3px}
 </style>
