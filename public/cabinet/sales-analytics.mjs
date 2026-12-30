@@ -40,3 +40,30 @@ export async function saleReturned(api,win=window,attempt=0){
  else if(attempt<3&&typeof win.setTimeout==='function')win.setTimeout(()=>saleReturned(api,win,attempt+1),5000);
  }catch{}
 }
+
+// Refund adjustments use active consent and an existing GA browser identifier;
+// no tracking tag is loaded in the cabinet. No personal data is sent.
+export function refundContext(win=window){
+ try{
+ const p=read(win.localStorage,KEY),now=Date.now();
+ if(!p||p.analytics!==true||p.sales!==true||!Number.isFinite(p.at)||p.at>now||now-p.at>=MAX)return null;
+ const c=salesContext(win);
+ if(c)return {client_id:c.client_id,consent:true};
+ const ga=win.document.cookie.split(';').map(s=>s.trim()).find(s=>s.startsWith('_ga='));
+ const m=/^_ga=GA\d+\.\d+\.(\d{1,20}\.\d{1,20})$/.exec(ga||'');
+ return m?{client_id:m[1],consent:true}:null;
+ }catch{return null}
+}
+let refundRunning=false;
+export async function saleRefunds(api,win=window){
+ if(refundRunning||!refundContext(win))return;
+ refundRunning=true;
+ try{
+ const result=await api('sales/orders');
+ for(const order of (result.orders||[]).filter(o=>o.course_id===ROOT&&['Refunded','Voided'].includes(o.provider_status)).slice(0,20)){
+ const c=refundContext(win);if(!c)break;
+ if(!/^dy-[a-f0-9-]{36}$/i.test(order.order_reference))continue;
+ try{const r=await api('sales/analytics',{...c,event:'refund',order_reference:order.order_reference});report('refund',r.state)}catch{report('refund','request_failed')}
+ }
+ }catch{}finally{refundRunning=false}
+}

@@ -1,4 +1,4 @@
-import {saleStarted,saleReturned,isRootCourseOffer} from './sales-analytics.mjs?v=196';
+import {saleStarted,saleReturned,saleRefunds,isRootCourseOffer} from './sales-analytics.mjs?v=198';
 import {renderClubSpace,renderClubAdmin} from './club.mjs?v=187';
 import {inventory,equipmentLang} from './equipment.mjs';
 const root=document.querySelector('#dy-cabinet'), app=document.querySelector('#dy-app'), lang=root.dataset.lang;
@@ -39,7 +39,7 @@ async function init(){try{const c=await api('config',undefined,true);if(!c.enabl
 function auth(mode){app.replaceChildren();const p=panel();p.classList.add('dy-auth');const nav=el('div','dy-row');const target=el('div','');target.id='dy-clerk';p.append(nav,target);app.append(p);const url=location.origin+location.pathname;nav.append(btn(t[1],()=>switchAuth('in')),btn(t[2],()=>switchAuth('up')));const options={routing:'hash',forceRedirectUrl:url,appearance:{variables:{colorPrimary:'#242B38',colorBackground:'#FFFFFF',colorText:'#242B38',borderRadius:'12px',fontFamily:'Manrope, Arial, sans-serif'}}};if(mode==='up')clerk.mountSignUp(target,options);else clerk.mountSignIn(target,options)}
 function switchAuth(mode){const old=document.querySelector('#dy-clerk');if(old){try{clerk.unmountSignIn(old)}catch{}try{clerk.unmountSignUp(old)}catch{}}history.replaceState(null,'',location.pathname);auth(mode)}
 let firstRefresh=true;
-async function refresh(){model=await api('me?lang='+lang);if(!model.admin)saleReturned(api).catch(()=>{});if(firstRefresh){firstRefresh=false;localeRestore=takeLocaleNavigation()}render();if(!(model.admin&&studioMode)&&!(studentTab==='training'&&selected!==null))restoreLocaleScroll();}
+async function refresh(){model=await api('me?lang='+lang);if(!model.admin){saleReturned(api).catch(()=>{});saleRefunds(api).catch(()=>{});}if(firstRefresh){firstRefresh=false;localeRestore=takeLocaleNavigation()}render();if(!(model.admin&&studioMode)&&!(studentTab==='training'&&selected!==null))restoreLocaleScroll();}
 // Preserve cabinet navigation only during an explicit locale change in this tab.
 const localeStateKey='dy-cabinet-locale-navigation-v1';
 let localeRestore=null;
