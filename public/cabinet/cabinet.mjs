@@ -26,15 +26,49 @@ function videoFrame(url,title){const player=el('div','dy-player'),f=el('iframe')
 const prepIcons={
  1:'<circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4Z"/>',
  2:'<path d="m6 18 12-12M3 16l5 5m8-18 5 5M2 19l3 3m14-20 3 3"/><rect x="3" y="12" width="4" height="9" rx="1" transform="rotate(-45 5 16.5)"/><rect x="17" y="3" width="4" height="9" rx="1" transform="rotate(-45 19 7.5)"/>',
- 3:'<rect x="5" y="4" width="15" height="18" rx="2"/><rect x="9" y="2" width="7" height="5" rx="1.5" fill="white"/><path d="m8 11 1.5 1.5 2.5-3M14 11h3M8 16l1.5 1.5 2.5-3M14 16h3"/>',
+ 3:'<path d="M9 4H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect x="9" y="2" width="7" height="5" rx="1.5"/><path d="m8 11 1.5 1.5 2.5-3M14 11h3M8 16l1.5 1.5 2.5-3M14 16h3"/>',
  4:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
  5:'<path d="M4 2c5 7 5 13 0 20M20 2c-5 7-5 13 0 20M10 6v8m4-8v8m-2 2v2"/>',
  6:'<path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5Z"/>',
  7:'<path d="M10.4 3.9 2 19a1.7 1.7 0 0 0 1.5 2.5h17A1.7 1.7 0 0 0 22 19L13.6 3.9a1.8 1.8 0 0 0-3.2 0ZM12 9v5m0 3v.1"/>',
  8:'<path d="M3 13v-2a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-3"/><rect x="3" y="12" width="4" height="6" rx="1.5"/><rect x="17" y="12" width="4" height="6" rx="1.5"/><path d="M12 20h2"/>'
 };
-function studentPrepIcon(icon,id){const path=prepIcons[id];if(path){icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>'}}
-function materialGrid(section,container){const list=(model.materials||[]).filter(m=>m.section===section);if(!list.length){container.append(el('p','dy-muted',ui[16]));return}for(let i=0;i<list.length;i+=2){const row=el('div','dy-prep-grid');if(section==='prep'&&root.classList.contains('dy-student-ui'))row.classList.add('dy-student-prep-grid');for(const m of list.slice(i,i+2)){const b=btn('',()=>{openMaterial=openMaterial===m.id?null:m.id;render()},openMaterial===m.id);b.classList.add('dy-prep-button');const symbols=['↗','▦','✓','▤','◇','+','!','○'];const icon=el('span','dy-prep-icon',section==='prep'?(symbols[m.id-1]||'◇'):'▤');icon.setAttribute('aria-hidden','true');if(section==='prep'&&root.classList.contains('dy-student-ui'))studentPrepIcon(icon,m.id);const title=el('span','dy-prep-title',m.title+(m.completed?' ✓':''));const toggle=el('span','dy-prep-toggle',openMaterial===m.id?'−':'+');toggle.setAttribute('aria-hidden','true');b.append(icon,title,toggle);b.setAttribute('aria-expanded',String(openMaterial===m.id));row.append(b)}container.append(row);const m=list.slice(i,i+2).find(x=>x.id===openMaterial);if(m){const d=panel();d.append(el('h3','',m.title),el('p','dy-text',m.text||''));if(m.id===2)d.append(inventoryCards());if(m.id===8)d.append(contact());if(m.hasVideo)d.append(btn(ui[15],async()=>{await localizedPlayer(d,'material/'+m.id+'/play',m.videoLanguages,m.videoLanguage,m.title)}));if(section==='prep'&&model.state==='active'){const b=btn(m.completed?'✓ '+ui[17]:t[12],async()=>{await api('material/'+m.id+'/complete',{completed:!m.completed});await refresh()},!m.completed);d.append(b)}container.append(d)}}}
+function studentPrepIcon(icon,id){const path=prepIcons[id];if(path){icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>'}}
+const studentLinePaths={
+ sprout:'<path d="M12 21V10M12 14C5 14 2 9 2 4c6 0 10 3 10 10ZM12 10C12 4 17 2 22 2c0 6-4 9-10 9"/>',
+ training:'<path d="m8 16 8-8M5 10 14 19M10 5 19 14"/><rect x="3" y="12" width="3" height="9" rx="1" transform="rotate(-45 4.5 16.5)"/><rect x="18" y="3" width="3" height="9" rx="1" transform="rotate(-45 19.5 7.5)"/>',
+ book:'<path d="M12 5C9 3 5 3 2 4v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-3-1-7-1-10 1Zm0 0v15"/>',
+ graph:'<path d="M3 21v-5m5 5V12m5 9V8m5 13V4m-3 3 3-3 3 3"/>',
+ mat:'<path d="M4 20a4 4 0 1 1 0-8c2.3 0 4 1.7 4 4s-1.7 4-4 4h13l5-8h-9M4 12l8-9a4 4 0 0 1 6 5L8 18"/><circle cx="4" cy="16" r="1.3"/>',
+ check:'<path d="m5 12 4 4L19 6"/>',arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>'
+};
+function lineIcon(path){const n=el('span','dy-line-icon');n.setAttribute('aria-hidden','true');n.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';return n}
+function preparationJourney(container){
+ const all=(model.materials||[]).filter(m=>m.section==='prep');
+ if(!all.length){container.append(el('p','dy-muted',ui[16]));return}
+ const supportIds=[2,4,6,8],steps=all.filter(m=>!supportIds.includes(m.id)),support=supportIds.map(id=>all.find(m=>m.id===id)).filter(Boolean);
+ const next=steps.find(m=>!m.completed),done=steps.filter(m=>m.completed).length;
+ const count={ua:done+' з '+steps.length+' кроків',en:done+' of '+steps.length+' steps',fr:done+' étapes sur '+steps.length}[lang];
+ const head=el('div','dy-journey-head');head.append(el('h2','',ui[5]),el('span','',count));container.append(head);
+ const rail=el('div','dy-prep-journey');rail.style.setProperty('--steps',String(Math.max(1,steps.length)));
+ const toggle=m=>{openMaterial=openMaterial===m.id?null:m.id;render();if(openMaterial!==null)requestAnimationFrame(()=>document.querySelector('.dy-journey-detail')?.scrollIntoView({block:'nearest',behavior:'smooth'}))};
+ for(const m of steps){
+  const b=btn('',()=>toggle(m));b.className='dy-journey-step'+(m.completed?' done':m.id===next?.id?' next':'');
+  b.setAttribute('aria-expanded',String(openMaterial===m.id));
+  const circle=el('span','dy-journey-circle'),icon=lineIcon(prepIcons[m.id]||studentLinePaths.mat);circle.append(icon);
+  if(m.completed||m.id===next?.id){const state=el('span','dy-journey-state');state.append(lineIcon(m.completed?studentLinePaths.check:studentLinePaths.arrow));circle.append(state)}
+  b.append(circle,el('span','dy-journey-title',m.title));rail.append(b)
+ }
+ container.append(rail);
+ const actions=el('div','dy-journey-actions');actions.append(btn(({ua:'Продовжити',en:'Continue',fr:'Continuer'}[lang])+' →',()=>{if(next){openMaterial=next.id;render();requestAnimationFrame(()=>document.querySelector('.dy-journey-detail')?.scrollIntoView({block:'nearest'}))}else{studentTab='training';openMaterial=null;render()}},true));container.append(actions);
+ const links=el('div','dy-journey-links');
+ for(const m of support){const b=btn('',()=>toggle(m));b.className='dy-journey-link';b.setAttribute('aria-expanded',String(openMaterial===m.id));b.append(lineIcon(prepIcons[m.id]),el('span','',m.title+(m.completed?' ✓':'')),el('span','dy-journey-chevron','›'));links.append(b)}
+ if(support.length)container.append(links);
+ const active=all.find(m=>m.id===openMaterial);
+ if(active){const detail=el('div','dy-journey-detail');container.append(detail);renderMaterialDetails(active,'prep',detail)}
+}
+function materialGrid(section,container){const list=(model.materials||[]).filter(m=>m.section===section);if(!list.length){container.append(el('p','dy-muted',ui[16]));return}for(let i=0;i<list.length;i+=2){const row=el('div','dy-prep-grid');if(section==='prep'&&root.classList.contains('dy-student-ui'))row.classList.add('dy-student-prep-grid');for(const m of list.slice(i,i+2)){const b=btn('',()=>{openMaterial=openMaterial===m.id?null:m.id;render()},openMaterial===m.id);b.classList.add('dy-prep-button');const symbols=['↗','▦','✓','▤','◇','+','!','○'];const icon=el('span','dy-prep-icon',section==='prep'?(symbols[m.id-1]||'◇'):'▤');icon.setAttribute('aria-hidden','true');if(section==='prep'&&root.classList.contains('dy-student-ui'))studentPrepIcon(icon,m.id);const title=el('span','dy-prep-title',m.title+(m.completed?' ✓':''));const toggle=el('span','dy-prep-toggle',openMaterial===m.id?'−':'+');toggle.setAttribute('aria-hidden','true');b.append(icon,title,toggle);b.setAttribute('aria-expanded',String(openMaterial===m.id));row.append(b)}container.append(row);const m=list.slice(i,i+2).find(x=>x.id===openMaterial);if(m)renderMaterialDetails(m,section,container)}}
+function renderMaterialDetails(m,section,container){const d=panel();d.append(el('h3','',m.title),el('p','dy-text',m.text||''));if(m.id===2)d.append(inventoryCards());if(m.id===8)d.append(contact());if(m.hasVideo)d.append(btn(ui[15],async()=>{await localizedPlayer(d,'material/'+m.id+'/play',m.videoLanguages,m.videoLanguage,m.title)}));if(section==='prep'&&model.state==='active'){const b=btn(m.completed?'✓ '+ui[17]:t[12],async()=>{await api('material/'+m.id+'/complete',{completed:!m.completed});await refresh()},!m.completed);d.append(b)}container.append(d)}
 const practiceWords={ua:['Мої тренування','Доступно з','Без додаткового обладнання','Додатковий інвентар','Усі тренування','Попереднє тренування','Наступне тренування','Мій прогрес','Мій шлях','Відкрито за графіком','Твій прогрес','Підготовка','Тренування виконано','Ще один крок до себе!','Опис та рекомендації','Доступні для практики'],en:['My sessions','Available from','No additional equipment','Additional equipment','All sessions','Previous session','Next session','My progress','My journey','Released by schedule','Your progress','Preparation','Session completed','One more step towards yourself!','Description and guidance','Ready to practise'],fr:['Mes séances','Disponible dès le','Aucun matériel supplémentaire','Matériel supplémentaire','Toutes les séances','Séance précédente','Séance suivante','Mes progrès','Mon parcours','Ouvertes selon le calendrier','Vos progrès','Préparation','Séance terminée','Un pas de plus vers soi !','Description et recommandations','Prêtes à pratiquer']}[lang];
 const shortDate=x=>new Intl.DateTimeFormat(lang==='ua'?'uk-UA':lang,{day:'2-digit',month:'2-digit',year:'2-digit',timeZone:'Europe/Paris'}).format(new Date(x*1000));
 const future=l=>l.unlock!=null&&l.unlock>Date.now()/1000;
@@ -191,7 +225,7 @@ function studentHeader(row,enabled){
  if(enabled&&slot){const name=row.querySelector('span');if(name){if(model.admin)name.textContent=displayName();else{const trigger=btn(displayName(),()=>openStudentProfile());trigger.className='dy-profile-trigger';trigger.title=profileCopy.title;if(profileRoute())trigger.setAttribute('aria-current','page');name.replaceWith(trigger)}}slot.replaceChildren(row)}
  else {slot?.replaceChildren();root.querySelector('.dy-heading').append(row)}
 }
-function lifeCard(){const card=el('a','dy-practice-card life');card.href=root.dataset.lifeHref;const symbol=originalMark('life');const content=el('span','dy-practice-copy');content.append(productTitle('strong','LIFE'),el('span','dy-practice-status',lifeMore+' ↗'));const lock=el('span','dy-practice-indicator');lock.setAttribute('aria-hidden','true');lock.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>';card.append(symbol,content,lock);return card}
+function lifeCard(){const card=el('a','dy-practice-card life');card.href=root.dataset.lifeHref;const symbol=originalMark('life');const content=el('span','dy-practice-copy');content.append(productTitle('strong','LIFE'),el('span','dy-practice-status',lifeMore+' ↗'));const lock=el('span','dy-practice-indicator');lock.setAttribute('aria-hidden','true');lock.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>';card.append(symbol,content,lock);return card}
 function publicPracticePicker(){
  const c=studioProductCopy,grid=el('div','dy-practice-picker');
  const copy={
@@ -214,7 +248,7 @@ function practicePicker(){
   const card=el('button','dy-practice-card '+(id===CLUB_ID?'club':'base'));card.type='button';card.setAttribute('aria-pressed',String(practiceProduct===id));
   const symbol=studentUI?originalMark(id===BASE_ID?'root':'flow'):el('span','dy-practice-mark');symbol.setAttribute('aria-hidden','true');
   if(!studentUI)symbol.innerHTML=id===BASE_ID?'<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M23 30 C43 17 65 43 97 30 M23 45 C43 32 65 58 97 45 M23 60 C43 47 65 73 97 60"/></svg>':'<svg viewBox="0 0 80 80"><path d="M35 17C26 27 17 38 13 48H35Z" fill="#242B38"/><path d="M40 7V48H70C67 32 54 17 40 7Z" fill="#F2B500"/><path d="M9 55Q37 60 73 52L63 64H23Z" fill="#242B38"/></svg>';
-  const content=el('span','dy-practice-copy');content.append(studentUI?productTitle('strong',title):el('strong','',title),el('small','',sub),el('span','dy-practice-status',statusLabel(access)));card.append(symbol,content);if(studentUI&&practiceProduct===id&&access?.state==='active'){const indicator=el('span','dy-practice-indicator','✓');indicator.setAttribute('aria-hidden','true');card.append(indicator)}card.onclick=()=>{practiceProduct=id;selected=null;openMaterial=null;render()};grid.append(card)
+  const content=el('span','dy-practice-copy');content.append(studentUI?productTitle('strong',title):el('strong','',title),el('small','',sub),el('span','dy-practice-status',statusLabel(access)));card.append(symbol,content);if(studentUI&&practiceProduct===id&&access?.state==='active'){const indicator=el('span','dy-practice-indicator');indicator.append(lineIcon(studentLinePaths.check));indicator.setAttribute('aria-hidden','true');card.append(indicator)}card.onclick=()=>{practiceProduct=id;selected=null;openMaterial=null;render()};grid.append(card)
  }
  if(studentUI)grid.append(lifeCard());const wrap=el('section','dy-practice-switch');wrap.append(el('h2','',c.title),grid);return wrap;
 }
@@ -271,9 +305,28 @@ const labels={ua:['Профіль','Опис заняття','Тиждень','�
 let weekView=0;
 function compact(){return installed && !model.admin && model.state==='active' && practiceProduct!==CLUB_ID}
 function compactStudentProgress(target,percent,released){
- const week=Math.max(1,Math.min(8,Math.ceil(released/5))),v={ua:[`${t[7]} ${week} із 8`,`${t[13]} ${model.completed} з 40`],en:[`${t[7]} ${week} of 8`,`${model.completed} of 40 completed`],fr:[`${t[7]} ${week} sur 8`,`${model.completed} sur 40 terminées`]}[lang];
- const row=el('div','dy-student-progress-label');row.append(el('strong','',v[0]),el('strong','',v[1]+' · '+Number(percent.toFixed(1)).toLocaleString(lang==='ua'?'uk-UA':lang)+'%'));
- const bar=el('div','dy-progress'),fill=el('span');bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',t[5]);bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow',String(percent));fill.style.width=percent+'%';bar.append(fill);target.classList.add('dy-student-progress');target.append(row,bar)
+ const week=Math.max(1,Math.min(8,Math.ceil(released/5))),lessons=new Map(model.lessons.map(l=>[l.id,l])),next=Array.from({length:40},(_,i)=>i+1).find(id=>!lessons.get(id)?.completed);
+ const text={ua:{week:'Тиждень '+week+' із 8',count:model.completed+' з 40 тренувань',open:'Відкрити'},en:{week:'Week '+week+' of 8',count:model.completed+' of 40 sessions',open:'Open'},fr:{week:'Semaine '+week+' sur 8',count:model.completed+' séances sur 40',open:'Ouvrir'}}[lang];
+ const row=el('div','dy-student-progress-label'),value=el('span','dy-segment-percent');
+ const format=p=>Number(p.toFixed(1)).toLocaleString(lang==='ua'?'uk-UA':lang)+'%';
+ value.textContent=format(percent);const count=el('span','dy-segment-count');count.append(document.createTextNode(text.count+' · '),value);row.append(el('span','',text.week),count);
+ const animated=celebrateId!=null&&lessons.get(celebrateId)?.completed&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(animated){const from=Math.max(0,percent-2.5);value.textContent=format(from);let start;const tick=now=>{if(!value.isConnected)return;if(start===undefined)start=now;const f=Math.min(1,(now-start)/400);value.textContent=format(from+(percent-from)*f);if(f<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+ const grid=el('div','dy-segment-grid');grid.setAttribute('aria-label',text.week+' · '+text.count+' · '+format(percent));
+ for(let w=0;w<8;w++){
+  const group=el('div','dy-segment-week'),track=el('div','dy-segment-track');
+  for(let d=0;d<5;d++){
+   const id=w*5+d+1,l=lessons.get(id),state=l?.completed?'done':id===next?'next':'future';
+   const b=el('button','dy-segment '+state+(animated&&id===celebrateId?' filling':'')+(animated&&id===next?' pulsing':''));b.type='button';
+   const status=l?.available?text.open:l&&future(l)?practiceWords[1]+' '+shortDate(l.unlock):t[11];
+   const tip=el('span','dy-segment-tip', (l?.title||t[8]+' '+id)+' · '+status);tip.setAttribute('aria-hidden','true');
+   b.setAttribute('aria-label',tip.textContent);b.setAttribute('aria-disabled',String(!l?.available));b.append(el('span','dy-segment-fill'),tip);
+   if(l?.available)b.onclick=()=>openSession(id);
+   track.append(b)
+  }
+  group.append(track,el('span','dy-segment-week-number',String(w+1)));grid.append(group)
+ }
+ target.classList.add('dy-student-progress');target.append(row,grid);
 }
 function render(){
  root.classList.remove('dy-auth-page');
@@ -290,7 +343,8 @@ function render(){
  bar.append(name,el('span','ra-count',model.completed+' / 40'),menu);app.prepend(bar);
  if(selected!=null)weekView=Math.ceil(selected/5);
  }
- const nav=el('div','dy-course-nav');for(const [i,key] of ['prep','training','library','progress'].entries()){const b=btn(compact()?labels[i+3]:ui[i],()=>{studentTab=key;selected=null;openMaterial=null;render()},studentTab===key);b.setAttribute('aria-pressed',String(studentTab===key));nav.append(b)}app.append(nav);const area=el('section','dy-course-area');app.append(area);
+ const nav=el('div','dy-course-nav');for(const [i,key] of ['prep','training','library','progress'].entries()){const b=btn(compact()?labels[i+3]:ui[i],()=>{studentTab=key;selected=null;openMaterial=null;render()},studentTab===key);b.setAttribute('aria-pressed',String(studentTab===key));if(studentUI)b.prepend(lineIcon(studentLinePaths[['sprout','training','book','graph'][i]]));nav.append(b)}const area=el('section','dy-course-area');if(studentUI){const deck=panel();deck.classList.add('dy-student-deck');deck.append(nav,area);app.append(deck)}else app.append(nav,area);
+ if(studentTab==='prep'&&studentUI){preparationJourney(area);return}
  if(studentTab==='prep'){area.append(el('h2','',ui[5]));materialGrid('prep',area);area.append(btn(ui[1]+' →',()=>{studentTab='training';render()},true));return}
  if(studentTab==='library'){area.append(el('h2','',ui[2]));materialGrid('library',area);return}
  if(studentTab==='progress'){const p=panel(),prep=(model.materials||[]).filter(m=>m.section==='prep');p.classList.add('dy-personal-progress');p.append(el('h3','',practiceWords[7]),meter(practiceWords[11],prep.filter(m=>m.completed).length,prep.length,'#607C91'),meter(t[5],model.completed,40,'#F2B500'));if(studentUI)p.append(meter(practiceWords[9],released,40,'#242B38'));area.append(p);releaseCalendar(area);return}
