@@ -238,14 +238,44 @@ function refundActions(o,reload){
  const check=btn(refundDiag.button,async()=>{const r=await api('admin/sales/refund/check',{order_reference:o.order_reference});result.textContent=diagnosticText(r);notice(result.textContent,!!r.diagnostic)});
  box.append(toggle,form,check,result);return box;
 }
+const orderCopy=({
+ ua:{expired:'Термін оплати минув',link_expired:'Термін посилання минув',processing:'Платіж перевіряється',check:'Перевірити оплату',retry:'Спробувати ще раз',continue:'Продовжити оплату',notFound:'Платіж ще не знайдено. Якщо кошти списано, не плати повторно.',unknown:'Статус платежу не підтверджено. Не повторюй оплату, доки не буде підтвердження.',blocked:'Попередній платіж ще не підтверджено. Перевір історію замовлень, перш ніж платити знову.',updated:'Статус платежу оновлено.'},
+ en:{expired:'Payment window expired',link_expired:'Payment link expired',processing:'Payment being checked',check:'Check payment',retry:'Try again',continue:'Continue payment',notFound:'Payment not found yet. If you were charged, do not pay again.',unknown:'Payment status is unconfirmed. Do not retry until confirmed.',blocked:'Your previous payment is unconfirmed. Check your order history before paying again.',updated:'Payment status updated.'},
+ fr:{expired:'Délai de paiement expiré',link_expired:'Lien de paiement expiré',processing:'Paiement en cours de vérification',check:'Vérifier le paiement',retry:'Réessayer',continue:'Continuer le paiement',notFound:'Paiement introuvable pour le moment. Si vous avez été débité, ne payez pas à nouveau.',unknown:'Statut du paiement non confirmé. Ne réessayez pas avant confirmation.',blocked:'Le paiement précédent n’est pas confirmé. Vérifiez vos commandes avant de payer à nouveau.',updated:'Statut du paiement actualisé.'}
+})[lang];
 function saleStatus(o){
  if(['revoke','rollback'].includes(o.refund_action))return saleUI.status[4];
  if(o.refund_action==='keep')return ['Refunded','Voided'].includes(o.provider_status)?saleUI.status[4]+' · '+saleUI.status[5]:saleUI.status[5];
  if(o.status==='review'&&['Refunded','Voided'].includes(o.provider_status))return saleUI.status[4]+' · '+saleUI.status[3];
- return saleUI.status[({pending:0,paid:1,declined:2,review:3})[o.status]??3];
+ return orderCopy[o.display_status]||saleUI.status[({pending:0,paid:1,declined:2,review:3})[o.display_status||o.status]??3];
 }
-function statusChip(o){const s=el('span','dy-sale-chip',saleStatus(o));s.dataset.status=o.refund_action?'resolved':o.status;return s}
-function studentOrderCards(orders){const box=el('div','dy-sale-history');for(const o of orders){const row=el('div','dy-sale-order');const a=el('div');a.append(el('strong','',o.product_title),el('small','dy-muted',date(o.created_at)));const b=el('div','dy-sale-order-right');b.append(el('strong','',salesMoney(o.amount_minor,o.currency)),statusChip(o));row.append(a,b);box.append(row)}return box}
+function statusChip(o){const s=el('span','dy-sale-chip',saleStatus(o));s.dataset.status=o.refund_action?'resolved':o.display_status||o.status;return s}
+function studentOrderCards(orders,products=[]){
+ const box=el('div','dy-sale-history');
+ for(const o of orders){
+  const row=el('div','dy-sale-order'),a=el('div'),b=el('div','dy-sale-order-right');
+  a.append(el('strong','',o.product_title),el('small','dy-muted',date(o.created_at)));
+  b.append(el('strong','',salesMoney(o.amount_minor,o.currency)),statusChip(o));
+  if(o.can_check)b.append(btn(orderCopy.check,async()=>{
+   const r=await api('sales/orders/check',{order_reference:o.order_reference});
+   if(r.state==='not_found'){notice(orderCopy.notFound);return}
+   if(r.state==='unknown'){notice(orderCopy.unknown,true);return}
+   await refresh();notice(orderCopy.updated);
+  }));
+  const offer=products.find(p=>p.id===o.product_id)||products.find(p=>p.product_type===o.product_type);
+  if(offer&&!o.refund_action&&['pending','link_expired','expired','declined'].includes(o.display_status)){
+   b.append(btn(o.display_status==='pending'?orderCopy.continue:orderCopy.retry,()=>{
+    const card=[...document.querySelectorAll('[data-sale-product-id]')].find(x=>x.dataset.saleProductId===offer.id);
+    if(!card)return;
+    const details=card.closest('details');if(details)details.open=true;
+    card.scrollIntoView({behavior:'smooth',block:'center'});
+    card.querySelector('button')?.focus({preventScroll:true});
+   }));
+  }
+  row.append(a,b);box.append(row);
+ }
+ return box;
+}
 function selectField(form,label,name,options){const lab=el('label','',label),sel=el('select');sel.name=name;for(const [v,title] of options){const op=el('option','',title);op.value=v;sel.append(op)}lab.append(sel);form.append(lab);return sel}
 let selectedSaleOffer=null,selectedSaleCourse=BASE_ID;
 async function loadSalesStudio(target,adminTarget){
@@ -302,7 +332,7 @@ const paymentCopy=({
 })[lang];
 
 function paymentCard(product,{compact=false,label=salesWords[9]}={}){
- const card=el('div',compact?'dy-club-offer':'');
+ const card=el('div',compact?'dy-club-offer':'');card.dataset.saleProductId=product.id;
  const description=compact?el('strong','dy-club-price',salesMoney(product.price_minor,product.currency)):el('p','',(isRootCourseOffer(product)?'ROOT.':product.title)+' · '+salesMoney(product.price_minor,product.currency)+' · '+product.access_days+' '+salesWords[7]);
  const action=el('div');
  const prepare=btn(label,async()=>{
@@ -336,7 +366,7 @@ function paymentCard(product,{compact=false,label=salesWords[9]}={}){
    form.append(amount,pay,feedback);
    action.replaceChildren(form);
    pay.focus({preventScroll:true});
-  }finally{prepare.textContent=label}
+  }catch(err){if(err?.code==='payment_check_required'){notice(orderCopy.blocked,true);return}throw err}finally{prepare.textContent=label}
  },true);
  action.append(prepare);card.append(description);if(compact)card.append(el('small','dy-muted',product.access_days+' '+salesWords[7]));card.append(action);return card;
 }
@@ -351,6 +381,6 @@ async function loadStudentSales(target,courseId=BASE_ID){
   target.append(box);
  }
  if(orders.length){
-  const d=el('details');d.append(el('summary','',salesWords[12]),el('p','dy-muted',salesWords[15]),studentOrderCards(orders));target.append(d);
+  const d=el('details');d.append(el('summary','',salesWords[12]),el('p','dy-muted',salesWords[15]),studentOrderCards(orders,products));target.append(d);
  }
 }

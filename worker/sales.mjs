@@ -36,7 +36,7 @@ async function seed(e){
 }
 export async function salesAdmin(e,path,method,b,actor){
  const clubReady=await seed(e);
- if(method==='GET'&&path.endsWith('/sales')){const {results:products}=await q(e,'SELECT * FROM sales_products WHERE course_id IN (?,?) ORDER BY course_id,product_type,id',COURSE,CLUB).all();const {results:orders}=await q(e,"SELECT o.*,g.status AS grant_status,d.action AS refund_action,d.actor AS refund_actor,f.state AS refund_request_state,f.reason_code AS refund_reason_code,f.created_at AS refund_requested_at FROM sales_orders o LEFT JOIN sales_access_grants g USING(order_reference) LEFT JOIN sales_refund_decisions d USING(order_reference) LEFT JOIN sales_refund_requests f USING(order_reference) ORDER BY CASE WHEN o.status='review' AND d.order_reference IS NULL OR f.state IN ('requested','unknown','processing','declined') THEN 0 ELSE 1 END,o.created_at DESC LIMIT 200").all();const dt=new Date(),month=Math.floor(Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),1)/1000);const summary=await q(e,"SELECT COALESCE(SUM(amount_minor),0) AS confirmed_minor,COALESCE(SUM(CASE WHEN product_type='course' AND course_id='healthy-body-stage-1' THEN 1 ELSE 0 END),0) AS courses,COALESCE(SUM(CASE WHEN product_type='extension' THEN 1 ELSE 0 END),0) AS extensions,COALESCE(SUM(CASE WHEN course_id='movement-club' THEN 1 ELSE 0 END),0) AS club FROM sales_orders WHERE status='paid' AND paid_at>=?",month).first();const review=await q(e,"SELECT COUNT(*) AS n FROM sales_orders o WHERE status='review' AND NOT EXISTS(SELECT 1 FROM sales_refund_decisions d WHERE d.order_reference=o.order_reference)").first();const {results:reviews}=await q(e,"SELECT o.*,g.status AS grant_status,g.new_starts_at,g.new_ends_at,g.previous_ends_at,r.starts_at AS current_start,r.ends_at AS current_end,r.revoked AS current_revoked FROM sales_orders o LEFT JOIN sales_access_grants g USING(order_reference) LEFT JOIN enrollments r ON r.email=o.email AND o.course_id='healthy-body-stage-1' WHERE o.status='review' AND NOT EXISTS(SELECT 1 FROM sales_refund_decisions d WHERE d.order_reference=o.order_reference) ORDER BY o.created_at DESC LIMIT 200").all();const candidates=await q(e,reversalCandidate(false).replace('o.order_reference=? AND ','')).all();const reversible=new Set(candidates.results.map(x=>x.order_reference));for(const row of reviews){row.can_reverse=reversible.has(row.order_reference);if(row.course_id===CLUB){const ca=await clubAccess(e,{id:row.user_id});row.current_start=ca.start;row.current_end=ca.end;row.current_revoked=ca.state==='none';row.can_reverse=!!await q(e,clubReversal,row.order_reference).first();}}return {products,orders,reviews,courseId:COURSE,catalog:clubReady?catalog:catalog.slice(0,1),clubReady,clubLiveEnabled:e.STUDIO_CLUB_SALES_ENABLED==='true',testEmail:configured(e)&&!ready(e)?(e.WAYFORPAY_TEST_EMAIL||null):null,summary:{...summary,review:review.n},enabled:ready(e),testMode:configured(e)&&!!e.WAYFORPAY_TEST_EMAIL&&!ready(e)}}
+ if(method==='GET'&&path.endsWith('/sales')){const {results:products}=await q(e,'SELECT * FROM sales_products WHERE course_id IN (?,?) ORDER BY course_id,product_type,id',COURSE,CLUB).all();const {results:orders}=await q(e,"SELECT o.*,g.status AS grant_status,d.action AS refund_action,d.actor AS refund_actor,f.state AS refund_request_state,f.reason_code AS refund_reason_code,f.created_at AS refund_requested_at FROM sales_orders o LEFT JOIN sales_access_grants g USING(order_reference) LEFT JOIN sales_refund_decisions d USING(order_reference) LEFT JOIN sales_refund_requests f USING(order_reference) ORDER BY CASE WHEN o.status='review' AND d.order_reference IS NULL OR f.state IN ('requested','unknown','processing','declined') THEN 0 ELSE 1 END,o.created_at DESC LIMIT 200").all();const dt=new Date(),month=Math.floor(Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),1)/1000);const summary=await q(e,"SELECT COALESCE(SUM(amount_minor),0) AS confirmed_minor,COALESCE(SUM(CASE WHEN product_type='course' AND course_id='healthy-body-stage-1' THEN 1 ELSE 0 END),0) AS courses,COALESCE(SUM(CASE WHEN product_type='extension' THEN 1 ELSE 0 END),0) AS extensions,COALESCE(SUM(CASE WHEN course_id='movement-club' THEN 1 ELSE 0 END),0) AS club FROM sales_orders WHERE status='paid' AND paid_at>=?",month).first();const review=await q(e,"SELECT COUNT(*) AS n FROM sales_orders o WHERE status='review' AND NOT EXISTS(SELECT 1 FROM sales_refund_decisions d WHERE d.order_reference=o.order_reference)").first();const {results:reviews}=await q(e,"SELECT o.*,g.status AS grant_status,g.new_starts_at,g.new_ends_at,g.previous_ends_at,r.starts_at AS current_start,r.ends_at AS current_end,r.revoked AS current_revoked FROM sales_orders o LEFT JOIN sales_access_grants g USING(order_reference) LEFT JOIN enrollments r ON r.email=o.email AND o.course_id='healthy-body-stage-1' WHERE o.status='review' AND NOT EXISTS(SELECT 1 FROM sales_refund_decisions d WHERE d.order_reference=o.order_reference) ORDER BY o.created_at DESC LIMIT 200").all();const candidates=await q(e,reversalCandidate(false).replace('o.order_reference=? AND ','')).all();const reversible=new Set(candidates.results.map(x=>x.order_reference));for(const row of reviews){row.can_reverse=reversible.has(row.order_reference);if(row.course_id===CLUB){const ca=await clubAccess(e,{id:row.user_id});row.current_start=ca.start;row.current_end=ca.end;row.current_revoked=ca.state==='none';row.can_reverse=!!await q(e,clubReversal,row.order_reference).first();}}return {products,orders:orders.map(o=>({...o,display_status:paymentView(o)})),reviews,courseId:COURSE,catalog:clubReady?catalog:catalog.slice(0,1),clubReady,clubLiveEnabled:e.STUDIO_CLUB_SALES_ENABLED==='true',testEmail:configured(e)&&!ready(e)?(e.WAYFORPAY_TEST_EMAIL||null):null,summary:{...summary,review:review.n},enabled:ready(e),testMode:configured(e)&&!!e.WAYFORPAY_TEST_EMAIL&&!ready(e)}}
  if(method==='POST'&&path.endsWith('/sales/refund/check'))return adminRefund(e,b,actor,true);
  if(method==='POST'&&path.endsWith('/sales/refund'))return adminRefund(e,b,actor,false);
  if(method==='POST'&&path.endsWith('/sales/save')){
@@ -85,7 +85,79 @@ export async function checkout(e,a,b,lang){need(allowed(e,a),'sales_disabled',50
    insert]);
   need(snapshot.meta.changes===1,'access_changed',409);
  }else await insert.run();return {fields,amount_minor:fx.minor,order_reference:order}}
-export async function myOrders(e,a){const {results}=await q(e,'SELECT o.order_reference,o.course_id,o.product_title,o.amount_minor,o.currency,o.status,o.created_at,o.provider_status,d.action AS refund_action FROM sales_orders o LEFT JOIN sales_refund_decisions d USING(order_reference) WHERE o.user_id=? ORDER BY o.created_at DESC LIMIT 10',a.id).all();return {orders:results}}
+const PAYMENT_WINDOW=900;
+const pendingStatus=o=>!o.paid_at&&(o.status==='pending'||(o.status==='declined'&&!!o.provider_status))&&!['Declined','Expired'].includes(o.provider_status);
+function paymentView(o){
+ if(o.refund_action||o.status==='review'||o.status==='paid')return o.status;
+ if(o.provider_status==='Expired')return 'expired';
+ if(o.provider_status==='Declined')return 'declined';
+ if(o.provider_status)return 'processing';
+ return o.status==='pending'&&now()>=o.created_at+PAYMENT_WINDOW?'link_expired':o.status;
+}
+function existingForm(e,o){
+ const amount=(o.amount_minor/100).toFixed(2),lang=o.language;
+ const fields={merchantAccount:e.WAYFORPAY_MERCHANT_ACCOUNT,merchantAuthType:'SimpleSignature',merchantDomainName:'domenicayoga.com',merchantTransactionType:'SALE',merchantTransactionSecureType:'AUTO',regularMode:'none',orderReference:o.order_reference,orderDate:String(o.created_at),amount,currency:o.currency,'productName[]':o.product_title,'productCount[]':'1','productPrice[]':amount,orderTimeout:String(PAYMENT_WINDOW),clientEmail:o.email,serviceUrl:ORIGIN+'/api/cabinet/sales/callback',returnUrl:ORIGIN+'/api/cabinet/sales/return/'+lang,language:lang==='ua'?'UA':lang.toUpperCase()};
+ fields.merchantSignature=sign(e.WAYFORPAY_SECRET_KEY,[fields.merchantAccount,fields.merchantDomainName,o.order_reference,o.created_at,amount,o.currency,o.product_title,1,amount]);
+ return {fields,amount_minor:o.amount_minor,order_reference:o.order_reference};
+}
+async function inspectOutstanding(e,o){
+ let b;
+ try{b=await checkedStatus(e,o)}catch(err){
+  // The documented no-transaction response can omit signed order fields. It
+  // is never used to mark payment as failed or alter grants.
+  if(err.code==='refund_check_fields_1127'&&!o.provider_status&&!o.paid_at)return 'not_found';
+  return 'unknown';
+ }
+ await callback(e,new Request(ORIGIN+'/api/cabinet/sales/callback',{method:'POST',body:JSON.stringify(b)}));
+ return canonicalStatus(b.transactionStatus);
+}
+export async function checkStudentOrder(e,a,b){
+ need(configured(e)&&!a.admin,'sales_disabled',403);
+ const o=await q(e,"SELECT * FROM sales_orders WHERE order_reference=? AND user_id=? AND email=?",String(b.order_reference||''),a.id,a.email).first();
+ need(o,'not_found',404);need(pendingStatus(o),'access_changed',409);
+ const state=await inspectOutstanding(e,o);
+ return {state:['not_found','unknown','Expired','Declined','Approved'].includes(state)?state:'processing'};
+}
+// Serialize checkout preparation across tabs. No charge is initiated here.
+// Reuse the same still-valid offer if the provider has not registered it;
+// signed in-flight or unknown payment states must not create another order.
+export async function checkoutForStudent(e,a,b,lang){
+ need(allowed(e,a),'sales_disabled',503);need(langs.includes(lang));
+ const p=await q(e,'SELECT * FROM sales_products WHERE id=? AND course_id IN (?,?) AND active=1 AND price_minor>0',String(b.id||''),COURSE,CLUB).first();
+ need(p,'not_found',404);
+ const r=await getEnrollment(e,a);need(p.course_id===CLUB?clubAllowed(e,a):eligible(p,a,r),'access_changed',409);
+ await q(e,'CREATE TABLE IF NOT EXISTS sales_checkout_locks (user_id TEXT PRIMARY KEY, token TEXT NOT NULL, expires_at INTEGER NOT NULL)').run();
+ const token=crypto.randomUUID(),ts=now();
+ const lock=await q(e,'INSERT INTO sales_checkout_locks(user_id,token,expires_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET token=excluded.token,expires_at=excluded.expires_at WHERE sales_checkout_locks.expires_at<=?',a.id,token,ts+180,ts).run();
+ need(lock.meta.changes===1,'payment_check_required',409);
+ try{
+  const {results}=await q(e,"SELECT * FROM sales_orders WHERE user_id=? AND course_id=? AND product_type=? AND paid_at IS NULL AND (status='pending' OR (status='declined' AND COALESCE(provider_status,'') NOT IN ('Declined','Expired'))) AND COALESCE(provider_status,'') NOT IN ('Declined','Expired') ORDER BY created_at DESC LIMIT 11",a.id,p.course_id,p.product_type).all();
+  need(results.length<=10,'payment_check_required',409);
+  let reuse=null;
+  for(const o of results){
+   const state=await inspectOutstanding(e,o);
+   if(state==='Expired'||state==='Declined')continue;
+   need(state==='not_found','payment_check_required',409);
+   if(now()>=o.created_at+PAYMENT_WINDOW)continue;
+   need(!reuse&&o.email===a.email&&o.product_id===p.id&&o.access_days===p.access_days&&o.original_price_minor===p.price_minor&&o.original_currency===p.currency,'payment_check_required',409);
+   if(p.course_id===COURSE&&p.product_type==='course'&&r){
+    await ensureRootRepurchase(e);
+    const snap=await q(e,'SELECT * FROM sales_root_repurchase WHERE order_reference=? AND valid=1',o.order_reference).first();
+    need(snap&&snap.email===r.email&&snap.user_id===r.user_id&&snap.starts_at===r.starts_at&&snap.ends_at===r.ends_at&&snap.enrollment_created_at===r.created_at&&snap.revoked===r.revoked,'payment_check_required',409);
+   }
+   reuse=o;
+  }
+  if(reuse){
+   const latest=await q(e,'SELECT * FROM sales_orders WHERE order_reference=?',reuse.order_reference).first();
+   need(latest&&latest.status==='pending'&&!latest.paid_at&&!latest.provider_status&&now()<latest.created_at+PAYMENT_WINDOW,'payment_check_required',409);
+   need(p.course_id===CLUB?clubAllowed(e,a):eligible(p,a,await getEnrollment(e,a)),'access_changed',409);
+   return existingForm(e,latest);
+  }
+  return await checkout(e,a,b,lang);
+ }finally{await q(e,'DELETE FROM sales_checkout_locks WHERE user_id=? AND token=?',a.id,token).run()}
+}
+export async function myOrders(e,a){const {results}=await q(e,'SELECT o.order_reference,o.product_id,o.course_id,o.product_type,o.product_title,o.amount_minor,o.currency,o.status,o.created_at,o.provider_status,o.paid_at,o.email AS order_email,d.action AS refund_action FROM sales_orders o LEFT JOIN sales_refund_decisions d USING(order_reference) WHERE o.user_id=? ORDER BY o.created_at DESC LIMIT 10',a.id).all();return {orders:results.map(({order_email,...o})=>({...o,display_status:paymentView(o),can_check:configured(e)&&!a.admin&&order_email===a.email&&pendingStatus(o)}))}}
+
 function minorAmount(x){const s=String(x);if(!/^\d{1,9}(\.\d{1,2})?$/.test(s))return -1;const [a,b='']=s.split('.');return Number(a)*100+Number(b.padEnd(2,'0'))}
 // Only the access that can still be attributed to this exact purchase may be reversed.
 // All comparisons and the decision are committed in the same D1 batch.
