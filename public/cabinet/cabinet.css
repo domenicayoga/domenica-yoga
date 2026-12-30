@@ -155,7 +155,7 @@
 .dy-cabinet.dy-student-ui .dy-student-progress{padding:12px 16px;margin:0 0 14px;border-radius:14px}
 .dy-cabinet.dy-student-ui .dy-student-progress-label{font:400 15px/1.3 'Favorit Book C','FavoritBookC',Manrope,Arial,sans-serif}
 .dy-segment-count{text-align:right;font-variant-numeric:tabular-nums}
-.dy-segment-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:11px;margin-top:8px;overflow:visible}
+.dy-segment-grid{position:relative;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:11px;margin-top:8px;overflow:visible}
 .dy-segment-week{position:relative;min-width:0;text-align:center}
 .dy-segment-track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
 .dy-cabinet .dy-segment{position:relative;display:grid;align-items:center;width:100%;min-width:0;height:24px;padding:0;border:0;background:transparent;color:inherit;cursor:pointer}
@@ -164,10 +164,8 @@
 .dy-segment.done .dy-segment-fill{background:#F2B500}
 .dy-segment.next .dy-segment-fill{background:transparent;border-color:#F2B500;box-shadow:0 0 0 .4px #F2B500}
 .dy-segment:focus-visible{outline:2px solid #607c91;outline-offset:1px;border-radius:5px}
-.dy-segment-tip{display:none;position:absolute;z-index:20;bottom:calc(100% - 1px);left:50%;transform:translateX(-50%);width:max-content;max-width:198px;padding:7px 10px;background:#242B38;color:#fff;border-radius:7px;font:400 12px/1.35 'Favorit Book C','FavoritBookC',Manrope,Arial,sans-serif;pointer-events:none;white-space:normal;text-align:center}
-.dy-segment:is(:hover,:focus) .dy-segment-tip{display:block}
-.dy-segment-week:first-child .dy-segment-tip{left:0;transform:none}
-.dy-segment-week:last-child .dy-segment-tip{left:auto;right:0;transform:none}
+.dy-segment-tip{position:absolute;z-index:20;box-sizing:border-box;width:max-content;max-width:min(210px,100%);padding:7px 10px;background:#242B38;color:#fff;border-radius:7px;font:400 12px/1.35 'Favorit Book C','FavoritBookC',Manrope,Arial,sans-serif;pointer-events:none;white-space:normal;text-align:center}
+.dy-segment-tip[hidden]{display:none}
 .dy-segment-week-number{display:block;font-size:12px;line-height:1.1;margin-top:0}
 .dy-segment.filling .dy-segment-fill{background:linear-gradient(to right,#F2B500 50%,#d1cec6 50%);background-size:200% 100%;animation:dy-segment-fill .4s ease-out both}
 @keyframes dy-segment-fill{from{background-position:100% 0}to{background-position:0 0}}
@@ -200,5 +198,5 @@
 .dy-cabinet .dy-journey-link:last-child{border-right:0}
 .dy-journey-chevron{font-size:20px}
 .dy-journey-detail{margin-top:14px}
-@media(max-width:720px){.dy-cabinet.dy-student-ui .dy-top{font-size:12px;gap:7px}.dy-cabinet.dy-student-ui .dy-student-crumbs{font-size:12px}.dy-cabinet.dy-student-ui .dy-practice-picker .dy-practice-card{grid-template-columns:1fr;min-height:92px;gap:5px;padding:8px 4px}.dy-cabinet.dy-student-ui .dy-practice-copy strong{font-size:17px}.dy-cabinet.dy-student-ui .dy-practice-status{font-size:11px}.dy-cabinet.dy-student-ui .dy-student-progress-label{font-size:13px}.dy-segment-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 9px}.dy-segment-week:nth-child(4n) .dy-segment-tip{left:auto;right:0;transform:none}.dy-segment-week:nth-child(4n+1) .dy-segment-tip{left:0;transform:none}.dy-cabinet.dy-student-ui .dy-student-deck{padding:0 10px 12px}.dy-cabinet.dy-student-ui .dy-student-deck .dy-course-nav .dy-btn{flex-direction:column;gap:4px;font-size:11px;min-height:53px}.dy-cabinet.dy-student-ui .dy-student-deck .dy-course-nav .dy-line-icon{width:18px;height:18px}.dy-cabinet.dy-student-ui .dy-journey-head h2{font-size:21px}.dy-prep-journey{grid-template-columns:repeat(auto-fit,minmax(60px,1fr))}.dy-journey-step:not(:last-child)::after{display:none}.dy-journey-title{font-size:11px}.dy-journey-links{grid-template-columns:repeat(2,minmax(0,1fr))}.dy-cabinet .dy-journey-link{font-size:12px;justify-content:flex-start}.dy-cabinet .dy-journey-link:nth-child(2n){border-right:0}}
+@media(max-width:720px){.dy-cabinet.dy-student-ui .dy-top{font-size:12px;gap:7px}.dy-cabinet.dy-student-ui .dy-student-crumbs{font-size:12px}.dy-cabinet.dy-student-ui .dy-practice-picker .dy-practice-card{grid-template-columns:1fr;min-height:92px;gap:5px;padding:8px 4px}.dy-cabinet.dy-student-ui .dy-practice-copy strong{font-size:17px}.dy-cabinet.dy-student-ui .dy-practice-status{font-size:11px}.dy-cabinet.dy-student-ui .dy-student-progress-label{font-size:13px}.dy-segment-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 9px}.dy-cabinet.dy-student-ui .dy-student-deck{padding:0 10px 12px}.dy-cabinet.dy-student-ui .dy-student-deck .dy-course-nav .dy-btn{flex-direction:column;gap:4px;font-size:11px;min-height:53px}.dy-cabinet.dy-student-ui .dy-student-deck .dy-course-nav .dy-line-icon{width:18px;height:18px}.dy-cabinet.dy-student-ui .dy-journey-head h2{font-size:21px}.dy-prep-journey{grid-template-columns:repeat(auto-fit,minmax(60px,1fr))}.dy-journey-step:not(:last-child)::after{display:none}.dy-journey-title{font-size:11px}.dy-journey-links{grid-template-columns:repeat(2,minmax(0,1fr))}.dy-cabinet .dy-journey-link{font-size:12px;justify-content:flex-start}.dy-cabinet .dy-journey-link:nth-child(2n){border-right:0}}
 @media(prefers-reduced-motion:reduce){.dy-segment.filling .dy-segment-fill,.dy-segment.pulsing .dy-segment-fill{animation:none}.dy-segment.filling .dy-segment-fill{background:#F2B500}}

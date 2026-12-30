@@ -39,8 +39,8 @@ const studentLinePaths={
  training:'<path d="m8 16 8-8M5 10 14 19M10 5 19 14"/><rect x="3" y="12" width="3" height="9" rx="1" transform="rotate(-45 4.5 16.5)"/><rect x="18" y="3" width="3" height="9" rx="1" transform="rotate(-45 19.5 7.5)"/>',
  book:'<path d="M12 5C9 3 5 3 2 4v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-3-1-7-1-10 1Zm0 0v15"/>',
  graph:'<path d="M3 21v-5m5 5V12m5 9V8m5 13V4m-3 3 3-3 3 3"/>',
- mat:'<path d="M4 20a4 4 0 1 1 0-8c2.3 0 4 1.7 4 4s-1.7 4-4 4h13l5-8h-9M4 12l8-9a4 4 0 0 1 6 5L8 18"/><circle cx="4" cy="16" r="1.3"/>',
- check:'<path d="m5 12 4 4L19 6"/>',arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>'
+ mat:'<path d="M3.6 14.6 13.1 5.1a3.4 3.4 0 0 1 4.8 4.8l-9.5 9.5M6 20.4h11.7l4.3-6.6h-8"/><circle cx="6" cy="17" r="3.4"/><circle cx="6" cy="17" r="1.35"/>',
+ check:'<path d="m5 12 4 4L19 6"/>',arrow:'<path d="M6 12h12m-5-5 5 5-5 5"/>'
 };
 function lineIcon(path){const n=el('span','dy-line-icon');n.setAttribute('aria-hidden','true');n.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';return n}
 function preparationJourney(container){
@@ -313,20 +313,37 @@ function compactStudentProgress(target,percent,released){
  const animated=celebrateId!=null&&lessons.get(celebrateId)?.completed&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  if(animated){const from=Math.max(0,percent-2.5);value.textContent=format(from);let start;const tick=now=>{if(!value.isConnected)return;if(start===undefined)start=now;const f=Math.min(1,(now-start)/400);value.textContent=format(from+(percent-from)*f);if(f<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
  const grid=el('div','dy-segment-grid');grid.setAttribute('aria-label',text.week+' · '+text.count+' · '+format(percent));
+ const tip=el('span','dy-segment-tip');tip.setAttribute('aria-hidden','true');tip.hidden=true;
+ let tipOwner=null,hovered=null,keyboardFocused=null,lastPointer='';
+ function hideTip(){tipOwner=null;tip.hidden=true}
+ function showTip(b){
+  tipOwner=b;tip.textContent=b.getAttribute('aria-label');tip.hidden=false;
+  const r=b.getBoundingClientRect(),g=grid.getBoundingClientRect();
+  tip.style.left=Math.max(0,Math.min(grid.clientWidth-tip.offsetWidth,r.left-g.left+(r.width-tip.offsetWidth)/2))+'px';
+  tip.style.top=(r.top-g.top-tip.offsetHeight-3)+'px';
+ }
+ grid.addEventListener('focusout',e=>{if(!grid.contains(e.relatedTarget)){keyboardFocused=null;hovered=null;hideTip()}});
+ grid.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'){hovered=null;hideTip()}});
+
  for(let w=0;w<8;w++){
   const group=el('div','dy-segment-week'),track=el('div','dy-segment-track');
   for(let d=0;d<5;d++){
    const id=w*5+d+1,l=lessons.get(id),state=l?.completed?'done':id===next?'next':'future';
    const b=el('button','dy-segment '+state+(animated&&id===celebrateId?' filling':'')+(animated&&id===next?' pulsing':''));b.type='button';
    const status=l?.available?text.open:l&&future(l)?practiceWords[1]+' '+shortDate(l.unlock):t[11];
-   const tip=el('span','dy-segment-tip', (l?.title||t[8]+' '+id)+' · '+status);tip.setAttribute('aria-hidden','true');
-   b.setAttribute('aria-label',tip.textContent);b.setAttribute('aria-disabled',String(!l?.available));b.append(el('span','dy-segment-fill'),tip);
-   if(l?.available)b.onclick=()=>openSession(id);
+   b.setAttribute('aria-label',(l?.title||t[8]+' '+id)+' · '+status);b.setAttribute('aria-disabled',String(!l?.available));b.append(el('span','dy-segment-fill'));
+   b.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch'){hovered=b;showTip(b)}});
+   b.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&hovered===b){hovered=null;if(keyboardFocused?.matches(':focus-visible'))showTip(keyboardFocused);else hideTip()}});
+   b.addEventListener('pointerdown',e=>{lastPointer=e.pointerType;keyboardFocused=null;hideTip()});
+   b.addEventListener('focus',()=>{if(b.matches(':focus-visible')){keyboardFocused=b;if(!hovered)showTip(b)}});
+   b.addEventListener('blur',()=>{if(keyboardFocused===b)keyboardFocused=null;if(tipOwner===b&&hovered!==b)hideTip()});
+   b.addEventListener('keydown',e=>{if(e.key==='Escape'){keyboardFocused=null;hideTip()}});
+   b.addEventListener('click',e=>{if(l?.available){hideTip();openSession(id)}else if(e.detail===0||lastPointer==='touch'){showTip(b)}else hideTip()});
    track.append(b)
   }
   group.append(track,el('span','dy-segment-week-number',String(w+1)));grid.append(group)
  }
- target.classList.add('dy-student-progress');target.append(row,grid);
+ grid.append(tip);target.classList.add('dy-student-progress');target.append(row,grid);
 }
 function render(){
  root.classList.remove('dy-auth-page');
