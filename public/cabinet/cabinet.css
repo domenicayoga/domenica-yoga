@@ -29,7 +29,7 @@
 .dy-cabinet .dy-language-menu,.dy-cabinet .dy-student-account{display:none}
 .dy-cabinet.dy-student-ui .dy-heading{display:none}
 .dy-cabinet.dy-student-ui .dy-top{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:17px 0;min-height:60px;font-size:15px}
-.dy-cabinet.dy-student-ui .dy-top .brand{margin:0;white-space:nowrap;font-size:clamp(14px,2.2vw,24px)}
+.dy-cabinet.dy-student-ui .dy-top .brand{margin:0;white-space:nowrap;font-size:clamp(14px,2vw,20px)}
 .dy-cabinet.dy-student-ui .dy-student-crumbs{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:clamp(13px,1.8vw,18px);font-weight:600;min-width:0;margin-right:auto}
 .dy-cabinet.dy-student-ui .dy-crumb-separator{opacity:.75}
 .dy-cabinet.dy-student-ui .dy-top>a:last-child{display:none}
@@ -53,11 +53,11 @@
 .dy-cabinet.dy-student-ui .dy-practice-picker .dy-practice-card.club[aria-pressed=true]{border:1.5px solid #607e70;background:#e8f0e9}
 .dy-cabinet.dy-student-ui .dy-practice-picker .dy-practice-card.life{background:#e5e5e5;color:#404040;border-color:#e5e5e5}
 .dy-cabinet.dy-student-ui .dy-practice-mark{display:grid;place-items:center;width:100%;aspect-ratio:1;border:1px solid #242b38;border-radius:50%;background:#F2B500;color:#242b38;overflow:hidden}
-.dy-cabinet.dy-student-ui .dy-practice-mark svg{width:80%;height:80%}
+.dy-cabinet.dy-student-ui .dy-practice-mark.brand-product-mark>svg{width:77%;height:77%}.dy-cabinet.dy-student-ui .dy-practice-mark.brand-product-mark.mark-flow>svg{width:63%;height:76%}
 .dy-cabinet.dy-student-ui .dy-practice-card.club .dy-practice-mark{background:#e6ebe4;color:#607e70}
 .dy-cabinet.dy-student-ui .dy-practice-card.life .dy-practice-mark{background:#aaa;border-color:#fff}
 .dy-cabinet.dy-student-ui .dy-practice-copy{display:grid;gap:4px;padding-right:10px;min-width:0}
-.dy-cabinet.dy-student-ui .dy-practice-copy strong{font-family:'Favorit C','FavoritC',Manrope,Arial,sans-serif;font-size:clamp(20px,2.9vw,29px);line-height:1.05;letter-spacing:-.03em}
+.dy-cabinet.dy-student-ui .dy-practice-copy strong{font-family:'Favorit C','FavoritC',Manrope,Arial,sans-serif;font-size:clamp(20px,2.5vw,25px);line-height:1.05;letter-spacing:-.03em}
 .dy-cabinet.dy-student-ui .dy-practice-copy small{display:none}
 .dy-cabinet.dy-student-ui .dy-practice-status{font-size:clamp(12px,1.45vw,15px);line-height:1.35;font-weight:500;overflow-wrap:anywhere;color:inherit}
 .dy-cabinet.dy-student-ui .dy-practice-indicator{position:absolute;right:10px;top:12px;font-size:21px;font-weight:700;line-height:1;color:inherit}
@@ -69,19 +69,19 @@
 .dy-cabinet.dy-student-ui .dy-practice-picker .dy-practice-card::before,.dy-cabinet.dy-student-ui .dy-practice-picker .dy-practice-card::after{content:none}
 
 /* Student cabinet: final visual layer, scoped away from the studio and installed ROOTS app. */
-@media(min-width:901px){.dy-cabinet.dy-student-ui .dy-top,.dy-cabinet.dy-student-ui .dy-main,.dy-cabinet.dy-student-ui .dy-footer{width:min(84%,1330px);max-width:1330px}.dy-cabinet.dy-student-ui .dy-top{padding:18px 0 20px;gap:17px}.dy-cabinet.dy-student-ui .dy-main{padding:28px 0 45px}.dy-cabinet.dy-student-ui .dy-practice-picker .dy-practice-card{grid-template-columns:clamp(70px,6.3vw,100px) minmax(0,1fr);padding:20px 34px 20px 20px;gap:16px;min-height:clamp(128px,9.5vw,150px);border-radius:20px}.dy-cabinet.dy-student-ui .dy-practice-copy strong{font-size:clamp(24px,2.4vw,36px)}.dy-cabinet.dy-student-ui .dy-practice-status{font-size:clamp(14px,1.3vw,20px)}.dy-cabinet.dy-student-ui .dy-practice-indicator{top:50%;right:14px;transform:translateY(-50%);font-size:27px}.dy-cabinet.dy-student-ui .dy-practice-indicator svg{width:26px;height:26px}}
+
 .dy-cabinet.dy-student-ui .dy-practice-switch{margin-bottom:20px}
 .dy-cabinet.dy-student-ui .dy-student-progress{padding:16px 24px;margin:0 0 20px;border-radius:17px}
-.dy-cabinet.dy-student-ui .dy-student-progress-label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-family:'Favorit C','FavoritC',Manrope,Arial,sans-serif;font-size:clamp(15px,1.8vw,25px);line-height:1.2}
+.dy-cabinet.dy-student-ui .dy-student-progress-label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-family:'Favorit C','FavoritC',Manrope,Arial,sans-serif;font-size:clamp(14px,1.7vw,18px);line-height:1.2}
 .dy-cabinet.dy-student-ui .dy-student-progress-label strong:last-child{text-align:right}
 .dy-cabinet.dy-student-ui .dy-student-progress>.dy-progress{height:10px;margin:12px 0 0;border-radius:10px;background:#E5E1D8}
 .dy-cabinet.dy-student-ui .dy-student-progress>.dy-progress>span{border-radius:10px;background:#F2B500}
 .dy-cabinet.dy-student-ui .dy-course-nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:19px}
-.dy-cabinet.dy-student-ui .dy-course-nav .dy-btn{font-family:'Favorit C','FavoritC',Manrope,Arial,sans-serif;min-height:46px;font-size:clamp(13px,1.8vw,23px);padding:10px 4px;border-radius:12px;line-height:1.15;white-space:normal}
+.dy-cabinet.dy-student-ui .dy-course-nav .dy-btn{font-family:'Favorit C','FavoritC',Manrope,Arial,sans-serif;min-height:46px;font-size:clamp(13px,1.6vw,16px);padding:10px 4px;border-radius:12px;line-height:1.15;white-space:normal}
 .dy-cabinet.dy-student-ui .dy-course-nav .dy-btn[aria-pressed=true]{background:#F2B500;border-color:#F2B500;color:#242B38}
-.dy-cabinet.dy-student-ui .dy-course-area>h2{font-size:clamp(29px,3.8vw,46px);margin:12px 0 19px;line-height:1.1}
+.dy-cabinet.dy-student-ui .dy-course-area>h2{font-size:clamp(24px,3vw,34px);margin:12px 0 19px;line-height:1.1}
 .dy-cabinet.dy-student-ui .dy-student-prep-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-bottom:8px}
-.dy-cabinet.dy-student-ui .dy-student-prep-grid .dy-prep-button{grid-template-columns:clamp(24px,3vw,38px) minmax(0,1fr) 20px;gap:12px;min-height:48px;padding:8px 15px;border-radius:12px;font-family:'Favorit C','FavoritC',Manrope,Arial,sans-serif;font-size:clamp(13px,1.65vw,22px);line-height:1.18;color:var(--navy);background:#fff;text-align:left;white-space:normal}
+.dy-cabinet.dy-student-ui .dy-student-prep-grid .dy-prep-button{grid-template-columns:clamp(24px,3vw,38px) minmax(0,1fr) 20px;gap:12px;min-height:48px;padding:8px 15px;border-radius:12px;font-family:'Favorit C','FavoritC',Manrope,Arial,sans-serif;font-size:clamp(13px,1.6vw,16px);line-height:1.18;color:var(--navy);background:#fff;text-align:left;white-space:normal}
 .dy-cabinet.dy-student-ui .dy-student-prep-grid .dy-prep-button[aria-expanded=true]{background:#fff4d4;border-color:#F2B500;color:var(--navy)}
 .dy-cabinet.dy-student-ui .dy-student-prep-grid .dy-prep-icon{display:grid;place-items:center;color:var(--navy)}
 .dy-cabinet.dy-student-ui .dy-student-prep-grid .dy-prep-icon svg{display:block;width:100%;height:auto;max-height:38px}
@@ -90,3 +90,28 @@
 .dy-cabinet.dy-student-ui .dy-student-sales:not(:empty){display:grid;gap:9px;margin-top:22px}
 .dy-cabinet.dy-student-ui .dy-student-sales>details:not(.dy-panel){padding:12px 16px;border:1px solid #dcd8d0;border-radius:12px;background:#fff}
 @media(max-width:720px){.dy-cabinet.dy-student-ui .dy-student-progress{padding:12px 13px}.dy-cabinet.dy-student-ui .dy-student-progress-label{font-size:13px;gap:4px}.dy-cabinet.dy-student-ui .dy-student-progress>.dy-progress{height:8px;margin-top:8px}.dy-cabinet.dy-student-ui .dy-course-nav{gap:5px}.dy-cabinet.dy-student-ui .dy-course-nav .dy-btn{min-height:40px;font-size:12px}.dy-cabinet.dy-student-ui .dy-student-prep-grid{gap:6px;margin-bottom:6px}.dy-cabinet.dy-student-ui .dy-student-prep-grid .dy-prep-button{grid-template-columns:22px minmax(0,1fr) 13px;gap:5px;min-height:52px;padding:8px 6px;font-size:12px}.dy-cabinet.dy-student-ui .dy-student-prep-grid .dy-prep-toggle{font-size:17px}}
+
+/* Student profile: shared cabinet scale, original product marks, no background/font change. */
+.dy-cabinet.dy-student-ui .dy-practice-mark.brand-product-mark{height:auto;aspect-ratio:1;min-width:0;max-width:100%;margin:0}
+.dy-cabinet.dy-student-ui .dy-practice-card.life .dy-practice-mark{filter:grayscale(1)}
+.dy-cabinet.dy-student-ui .dy-product-name{white-space:nowrap;display:inline-block}
+.dy-cabinet.dy-student-ui .dy-product-dot{font-size:.52em;vertical-align:top;line-height:1;position:relative;top:.12em;margin-left:.06em}
+.dy-cabinet.dy-student-ui .dy-profile-trigger{font:inherit;font-weight:600;color:var(--navy);border:0;background:none;cursor:pointer;padding:6px 2px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dy-cabinet.dy-student-ui .dy-profile-trigger:hover{text-decoration:underline}
+.dy-cabinet.dy-student-ui .dy-profile-trigger:focus-visible{outline:2px solid #607c91;outline-offset:3px}
+.dy-cabinet.dy-student-ui .dy-student-profile{width:min(640px,calc(100% - 28px));max-height:calc(100dvh - 28px);overflow:auto;border:1px solid #dcd8d0;border-radius:17px;padding:0;background:var(--chalk);color:var(--navy);font:inherit;box-shadow:0 12px 50px #242b3833}
+.dy-student-profile::backdrop{background:#242b3870}
+.dy-profile-inner{padding:20px;display:grid;gap:14px}
+.dy-profile-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dy-profile-head h2,.dy-profile-inner h3{margin:0}
+.dy-profile-name-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.dy-profile-name-form label{display:grid;gap:6px}
+.dy-profile-name-form input{font:inherit;min-width:0;width:100%;border:1px solid #dcd8d0;border-radius:10px;padding:10px;background:white;color:var(--navy)}
+.dy-profile-name-form .dy-btn{margin:0}
+.dy-profile-email{margin:0;overflow-wrap:anywhere}
+.dy-profile-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.dy-profile-tabs .dy-btn{margin:0}
+.dy-profile-sales-content{display:grid;gap:10px}
+.dy-profile-sales-content>details,.dy-profile-orders>details{background:#fff;padding:12px;border:1px solid #dcd8d0;border-radius:12px}
+.dy-profile-sales-content .dy-sale-purchase{margin:0}
+@media(max-width:720px){.dy-cabinet.dy-student-ui .dy-profile-trigger{max-width:92px}.dy-profile-inner{padding:13px}.dy-profile-name-form{grid-template-columns:1fr}}
