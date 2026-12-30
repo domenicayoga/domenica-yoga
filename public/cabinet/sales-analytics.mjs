@@ -1,5 +1,18 @@
 const KEY='dy_cookie_preferences_v2',CONTEXT='dy_root_sales_context_v1',ORDER='dy_root_sales_order_v1';
 const MAX=180*864e5;
+const ROOT='healthy-body-stage-1';
+// Stable product identity, independent of title or locale. The Worker separately
+// verifies course_id, product_type, order owner and payment state against D1.
+export function isRootCourseOffer(product){
+ if(!product||(product.course_id&&product.course_id!==ROOT))return false;
+ if(product.product_type!=null)return product.course_id===ROOT&&product.product_type==='course';
+ return typeof product.id==='string'&&/^stage1-course(?:-[a-f0-9-]{36})?$/i.test(product.id);
+}
+function report(event,state){
+ // Only fixed status labels, never identity, order reference or analytics identifiers.
+ const safe=['recorded','skipped','pending','unconfirmed','no_context','request_failed'];
+ console.info('[Domenica GA4] '+event+': '+(safe.includes(state)?state:'unconfirmed'));
+}
 function read(store,key){try{return JSON.parse(store.getItem(key))}catch{return null}}
 export function salesContext(win=window){
  try{
@@ -11,9 +24,9 @@ export function salesContext(win=window){
  }catch{return null}
 }
 export async function saleStarted(api,ref,win=window){
- const c=salesContext(win);if(!c||!/^dy-[a-f0-9-]{36}$/i.test(ref))return;
+ const c=salesContext(win);if(!c){report('begin_checkout','no_context');return}if(!/^dy-[a-f0-9-]{36}$/i.test(ref))return;
  try{win.sessionStorage.setItem(ORDER,JSON.stringify({ref,at:Date.now()}));}catch{return}
- try{await api('sales/analytics',{...c,event:'begin_checkout',order_reference:ref})}catch{}
+ try{const result=await api('sales/analytics',{...c,event:'begin_checkout',order_reference:ref});report('begin_checkout',result.state)}catch{report('begin_checkout','request_failed')}
 }
 export async function saleReturned(api,win=window,attempt=0){
  let order;try{order=read(win.sessionStorage,ORDER)}catch{return}
@@ -22,6 +35,7 @@ export async function saleReturned(api,win=window,attempt=0){
  try{
  if(!c||Date.now()-order.at>72*3600e3){win.sessionStorage.removeItem(ORDER);return}
  const result=await api('sales/analytics',{...c,event:'purchase',order_reference:order.ref});
+ report('purchase',result.state);
  if(result.state!=='pending')win.sessionStorage.removeItem(ORDER);
  else if(attempt<3&&typeof win.setTimeout==='function')win.setTimeout(()=>saleReturned(api,win,attempt+1),5000);
  }catch{}

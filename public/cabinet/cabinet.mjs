@@ -1,4 +1,4 @@
-import {saleStarted,saleReturned} from './sales-analytics.mjs?v=195';
+import {saleStarted,saleReturned,isRootCourseOffer} from './sales-analytics.mjs?v=196';
 import {renderClubSpace,renderClubAdmin} from './club.mjs?v=187';
 import {inventory,equipmentLang} from './equipment.mjs';
 const root=document.querySelector('#dy-cabinet'), app=document.querySelector('#dy-app'), lang=root.dataset.lang;
@@ -303,7 +303,7 @@ const paymentCopy=({
 
 function paymentCard(product,{compact=false,label=salesWords[9]}={}){
  const card=el('div',compact?'dy-club-offer':'');
- const description=compact?el('strong','dy-club-price',salesMoney(product.price_minor,product.currency)):el('p','',product.title+' · '+salesMoney(product.price_minor,product.currency)+' · '+product.access_days+' '+salesWords[7]);
+ const description=compact?el('strong','dy-club-price',salesMoney(product.price_minor,product.currency)):el('p','',(isRootCourseOffer(product)?'ROOT.':product.title)+' · '+salesMoney(product.price_minor,product.currency)+' · '+product.access_days+' '+salesWords[7]);
  const action=el('div');
  const prepare=btn(label,async()=>{
   prepare.textContent=paymentCopy.preparing;
@@ -311,7 +311,7 @@ function paymentCard(product,{compact=false,label=salesWords[9]}={}){
    const data=await api('sales/checkout?lang='+lang,{id:product.id});
    if(!action.isConnected)return;
    if(!data.fields?.merchantSignature||!data.fields?.orderReference||!Number.isSafeInteger(data.amount_minor)||data.amount_minor<=0)throw Error(t[36]);
-   if((product.course_id||BASE_ID)===BASE_ID&&product.title==='ROOT.'&&!model.admin)saleStarted(api,data.order_reference).catch(()=>{});
+   if(isRootCourseOffer(product)&&!model.admin)saleStarted(api,data.order_reference).catch(()=>{});
    const form=el('form');
    form.method='POST';
    form.action='https://secure.wayforpay.com/pay';
