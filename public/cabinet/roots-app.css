@@ -29,3 +29,22 @@
 .roots-app #dy-detail .dy-text{font-size:16px;line-height:1.45;white-space:pre-line}
 .roots-app .dy-root-week{padding:10px}
 .roots-app .dy-catalog-row{padding:9px 0;min-height:50px}
+
+/* ROOT 0.3 */
+#dy-cabinet.roots-app, #dy-cabinet.roots-app *{box-sizing:border-box}
+#dy-cabinet.roots-app{width:100%!important;margin-inline:auto!important;overflow-wrap:anywhere}
+#dy-cabinet.roots-app :is(.dy-main,#dy-app,.dy-course-area,.ra-bar,.dy-root-weeks,.dy-root-week){width:100%;min-width:0;max-width:100%}
+.ra-bar>strong .ra-dot{display:inline-block;width:.22em;height:.22em;border-radius:50%;background:var(--sun);margin-left:.08em;vertical-align:.48em;vertical-align:calc(1cap - .22em)}
+#dy-cabinet.roots-app .dy-course-nav{width:100%;grid-template-columns:1.24fr 1.36fr .88fr 1fr;gap:2px}
+#dy-cabinet.roots-app .dy-course-nav button{font:inherit;font-weight:500!important;font-size:clamp(11px,3.05vw,14px)!important;width:100%;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+#dy-cabinet.roots-app .dy-prep-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 8px;width:100%}
+#dy-cabinet.roots-app .dy-prep-button{display:grid;grid-template-columns:16px minmax(0,1fr) 12px;gap:5px;align-items:center;text-align:left;min-width:0;width:100%;padding:9px 7px;min-height:54px;font:inherit}
+.roots-app .dy-prep-button:only-child{grid-column:1/-1}
+#dy-cabinet.roots-app .dy-prep-title{font-size:clamp(12px,3.3vw,15px);line-height:1.25;font-weight:500;white-space:normal;overflow-wrap:anywhere}
+#dy-cabinet.roots-app .dy-course-area h2{font-size:clamp(20px,5.4vw,25px);font-weight:600;line-height:1.15}
+#dy-cabinet.roots-app .dy-catalog-info strong{font-size:15px;line-height:1.25;font-weight:500}
+.roots-app .ra-tools{display:inline-flex;vertical-align:middle;flex-wrap:wrap;gap:4px;margin-inline-start:5px;color:var(--ink)}
+.roots-app .ra-tools .dy-line-icon,.roots-app .ra-tools svg{display:inline-block;width:19px;height:19px}
+.roots-app .ra-tools svg{stroke-width:1.25}
+.roots-app .dy-catalog-info{min-width:0;white-space:normal}
+.roots-app .dy-catalog-status{max-width:22vw;white-space:normal}
