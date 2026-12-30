@@ -1,0 +1,34 @@
+.dy-root-weeks {
+  display: grid;
+  gap: 1rem;
+}
+.dy-root-weeks .dy-root-week {
+  margin: 0;
+}
+.dy-root-week-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+  padding: .6rem .5rem .85rem;
+  margin: 0 0 .1rem;
+  border-bottom: 1px solid rgba(36,43,56,.16);
+}
+.dy-root-week-heading h3 {
+  color: #242B38;
+  font-size: clamp(1.05rem,2.2vw,1.35rem);
+  margin: 0;
+  line-height: 1.25;
+}
+.dy-root-week-progress {
+  color: #526D80;
+  font-size: .82rem;
+}
+.dy-root-week .dy-catalog-row:last-child {
+  border-bottom: 0;
+}
+@media (max-width: 480px) {
+  .dy-root-weeks { gap: .75rem; }
+  .dy-root-week-heading { padding: .45rem .25rem .7rem; }
+}
