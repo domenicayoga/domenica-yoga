@@ -3,9 +3,9 @@ import type { Lang } from '../data/locales';
 import { privacyPath } from '../data/site';
 const { lang } = Astro.props as { lang: Lang };
 const copy = {
-  ua: {title:'Cookies', text:'Cookies допомагають мені робити сайт і майбутній застосунок кориснішими, а також вимірювати й персоналізувати рекламу. Дякую!', analytics:'Аналітика · Google Analytics', marketing:'Маркетинг · Meta Pixel', privacy:'Конфіденційність', settings:'Налаштувати', yes:'Так, дозволяю', no:'Відхилити', save:'Зберегти вибір'},
-  fr: {title:'Cookies', text:'Les cookies m’aident à améliorer le site et la future application, ainsi qu’à mesurer et personnaliser la publicité. Merci !', analytics:'Mesure d’audience · Google Analytics', marketing:'Marketing · Pixel Meta', privacy:'Confidentialité', settings:'Personnaliser', yes:'Oui, j’accepte', no:'Refuser', save:'Enregistrer'},
-  en: {title:'Cookies', text:'Cookies help me improve the site and future app, and measure and personalise advertising. Thank you!', analytics:'Analytics · Google Analytics', marketing:'Marketing · Meta Pixel', privacy:'Privacy', settings:'Customise', yes:'Yes, I accept', no:'Decline', save:'Save choices'},
+  ua: {title:'Cookies', text:'Cookies допомагають мені робити сайт і майбутній застосунок кориснішими, оцінювати покупки ROOT, а також вимірювати й персоналізувати рекламу. Дякую!', analytics:'Аналітика · Google Analytics', marketing:'Маркетинг · Meta Pixel', privacy:'Конфіденційність', settings:'Налаштувати', yes:'Так, дозволяю', no:'Відхилити', save:'Зберегти вибір'},
+  fr: {title:'Cookies', text:'Les cookies m’aident à améliorer le site et la future application, à mesurer les achats ROOT, ainsi qu’à mesurer et personnaliser la publicité. Merci !', analytics:'Mesure d’audience · Google Analytics', marketing:'Marketing · Pixel Meta', privacy:'Confidentialité', settings:'Personnaliser', yes:'Oui, j’accepte', no:'Refuser', save:'Enregistrer'},
+  en: {title:'Cookies', text:'Cookies help me improve the site and future app, measure ROOT purchases, and measure and personalise advertising. Thank you!', analytics:'Analytics · Google Analytics', marketing:'Marketing · Meta Pixel', privacy:'Privacy', settings:'Customise', yes:'Yes, I accept', no:'Decline', save:'Save choices'},
 }[lang];
 ---
 <section id="dy-cookie-banner" class="cookie-banner" aria-label={copy.title} hidden>
@@ -28,7 +28,7 @@ const copy = {
     </details>
   </div>
 </section>
-<script is:inline type="module" src="/analytics-consent.mjs?v=194"></script>
+<script is:inline type="module" src="/analytics-consent.mjs?v=195"></script>
 <style>
 .cookie-banner[hidden]{display:none!important}
 .cookie-banner{box-sizing:border-box;position:fixed;z-index:100;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(510px,calc(100% - 24px));max-height:calc(100vh - 24px);overflow:auto;display:grid;gap:8px;padding:13px 15px;background:#F4F1EA;border:1px solid #607C91;border-radius:16px;box-shadow:0 6px 24px #242b3820;color:#242B38;line-height:1.45}

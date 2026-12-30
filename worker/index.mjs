@@ -1,3 +1,4 @@
+import {saleAnalytics} from './sales-analytics.mjs';
 import {salesAdmin,salesProducts,publicCourseOffers,checkout,myOrders,callback} from './sales.mjs';
 import {effectiveClubAccess,clubApi} from './club.mjs';
 import {rememberLanguage,enqueue,completeEvent,tick,emailAdmin} from './email.mjs';
@@ -82,6 +83,7 @@ async function api(req,env,url){
  if(path==='/api/cabinet/admin/sales'&&req.method==='GET'||['/api/cabinet/admin/sales/save','/api/cabinet/admin/sales/review','/api/cabinet/admin/sales/refund','/api/cabinet/admin/sales/refund/check'].includes(path)&&req.method==='POST')return json(await salesAdmin(env,path,req.method,req.method==='POST'?await body(req):{},a.email));
  if(path==='/api/cabinet/sales/products'&&req.method==='GET')return json(await salesProducts(env,a,lang));
  if(path==='/api/cabinet/sales/orders'&&req.method==='GET')return json(await myOrders(env,a));
+ if(path==='/api/cabinet/sales/analytics'&&req.method==='POST'){try{return json(await saleAnalytics(env,a,await body(req,4000)))}catch{return json({state:'unconfirmed'})}}
  if(path==='/api/cabinet/sales/checkout'&&req.method==='POST')return json(await checkout(env,a,await body(req),lang));
  if(['/api/cabinet/admin/email','/api/cabinet/admin/email/save','/api/cabinet/admin/email/test'].includes(path)&&['GET','POST'].includes(req.method))return json(await emailAdmin(env,path,req.method,req.method==='POST'?await body(req):{},a.email));
  if(path==='/api/cabinet/admin/drafts'&&req.method==='GET'){

@@ -32,7 +32,7 @@ export function readPreferences(storage,now=Date.now()){
     const v=JSON.parse(storage.getItem(KEY));
     if(v && typeof v.analytics==='boolean' && typeof v.marketing==='boolean' &&
        Number.isFinite(v.at) && v.at<=now && now-v.at<MAX_AGE*1000)
-      return {analytics:v.analytics,marketing:v.marketing,complete:true};
+      return {analytics:v.analytics,marketing:v.marketing,complete:typeof v.sales==='boolean'};
   }catch{}
   // Reuse a still-valid analytics choice, never extend it to marketing.
   return {analytics:readChoice(storage,now)==='granted',marketing:false,complete:false};
@@ -89,6 +89,23 @@ export function initAnalytics(doc=document,win=window){
   let storage;try{storage=win.localStorage;}catch{}
   let choice=readPreferences(storage);
   let analyticsLoaded=false,metaLoaded=false;
+  const salesKey='dy_root_sales_context_v1';
+  function captureSalesContext(){
+    if(!isRootPage(win.location.pathname)||!analyticsLoaded||!choice.analytics)return;
+    let p;try{p=JSON.parse(storage.getItem(KEY));}catch{return}
+    if(!p||p.sales!==true||p.analytics!==true)return;
+    const at=p.at;
+    win.gtag('get',ID,'client_id',client_id=>{
+      win.gtag('get',ID,'session_id',raw=>{
+        try{
+          const latest=JSON.parse(storage.getItem(KEY)),session_id=Number(raw);
+          if(latest?.at!==at||latest.sales!==true||latest.analytics!==true||
+            !/^\d{1,20}\.\d{1,20}$/.test(client_id)||!Number.isSafeInteger(session_id)||session_id<=0)return;
+          win.sessionStorage.setItem(salesKey,JSON.stringify({client_id,session_id,consentAt:at,at:Date.now()}));
+        }catch{}
+      });
+    });
+  }
   const disable='ga-disable-'+ID;
   win[disable]=true;
   function startAnalytics(){
@@ -137,13 +154,13 @@ export function initAnalytics(doc=document,win=window){
   function apply(next){
     const revokeGA=analyticsLoaded&&!next.analytics, revokeMeta=metaLoaded&&!next.marketing;
     choice=next;
-    if(!choice.analytics){win[disable]=true;clearCookies(/^_ga(?:_[A-Z0-9]+)?$/i);}
+    if(!choice.analytics){try{win.sessionStorage.removeItem(salesKey);win.sessionStorage.removeItem('dy_root_sales_order_v1');}catch{}win[disable]=true;clearCookies(/^_ga(?:_[A-Z0-9]+)?$/i);}
     if(!choice.marketing){
       if(revokeMeta)win.fbq('consent','revoke');
       clearCookies(/^_fb[pc]$/);
     }
     if(revokeGA||revokeMeta){win.location.reload();return;}
-    startAnalytics();startMeta();
+    startAnalytics();startMeta();captureSalesContext();
   }
   function render(){
     analyticsBox.checked=choice.analytics;marketingBox.checked=choice.marketing;
@@ -151,7 +168,7 @@ export function initAnalytics(doc=document,win=window){
   }
   function setChoice(analytics,marketing){
     const next={analytics,marketing,complete:true};
-    try{storage?.setItem(KEY,JSON.stringify({analytics,marketing,at:Date.now()}));storage?.removeItem(LEGACY_KEY);}catch{}
+    try{storage?.setItem(KEY,JSON.stringify({analytics,marketing,sales:analytics,at:Date.now()}));storage?.removeItem(LEGACY_KEY);}catch{}
     apply(next);render();
   }
   prefs.forEach(button=>{button.hidden=false;button.addEventListener('click',()=>{
