@@ -23,3 +23,47 @@
 .dy-cabinet .dy-inventory-card small{color:#607C91}.dy-cabinet .dy-inventory{align-items:start;gap:14px 10px}.dy-cabinet .dy-session-equipment{align-items:start}.dy-bulk{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0 16px}.dy-bulk .dy-btn{width:auto;max-width:100%;white-space:normal;text-align:center}
 
 .dy-crm-actions .dy-btn+.dy-btn{margin-left:4px}.dy-access-editor{margin-top:12px}.dy-access-editor .dy-form .dy-row{flex-wrap:wrap}
+
+/* Student cabinet, step 1: header and product picker only. */
+.dy-cabinet .dy-language-inline{display:flex;gap:8px;align-items:center}
+.dy-cabinet .dy-language-menu,.dy-cabinet .dy-student-account{display:none}
+.dy-cabinet.dy-student-ui .dy-heading{display:none}
+.dy-cabinet.dy-student-ui .dy-top{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:17px 0;min-height:60px;font-size:15px}
+.dy-cabinet.dy-student-ui .dy-top .brand{margin:0;white-space:nowrap;font-size:clamp(14px,2.2vw,24px)}
+.dy-cabinet.dy-student-ui .dy-student-crumbs{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:clamp(13px,1.8vw,18px);font-weight:600;min-width:0;margin-right:auto}
+.dy-cabinet.dy-student-ui .dy-crumb-separator{opacity:.75}
+.dy-cabinet.dy-student-ui .dy-top>a:last-child{display:none}
+.dy-cabinet.dy-student-ui .dy-language-inline{display:none}
+.dy-cabinet.dy-student-ui .dy-language-menu{display:block;position:relative;z-index:10}
+.dy-language-menu summary{cursor:pointer;list-style:none;padding:7px 4px;font-weight:800;white-space:nowrap}
+.dy-language-menu summary::-webkit-details-marker{display:none}
+.dy-language-menu summary span{font-size:18px;margin-left:3px}
+.dy-language-options{position:absolute;right:0;top:100%;display:grid;min-width:72px;background:white;border:1px solid #dcd8d0;border-radius:10px;padding:5px;box-shadow:0 6px 15px #242b381a}
+.dy-language-options a{padding:7px 12px;text-align:center;border-radius:6px;white-space:nowrap}
+.dy-language-options a:hover,.dy-language-options a:focus-visible{background:#f4f1ea}
+.dy-cabinet.dy-student-ui .dy-student-account{display:block;min-width:0}
+.dy-cabinet.dy-student-ui .dy-student-account .dy-account-inline{margin:0;display:flex;flex-flow:row nowrap;gap:10px;justify-content:flex-end;align-items:center}
+.dy-cabinet.dy-student-ui .dy-student-account .dy-account-inline span{font-weight:600;color:var(--navy);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dy-cabinet.dy-student-ui .dy-student-account .dy-btn{white-space:nowrap;border-radius:12px;padding:8px 15px}
+.dy-cabinet.dy-student-ui .dy-practice-switch{margin:0 0 20px}
+.dy-cabinet.dy-student-ui .dy-practice-switch>h2{display:none}
+.dy-cabinet.dy-student-ui .dy-practice-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dy-cabinet.dy-student-ui .dy-practice-picker .dy-practice-card{position:relative;display:grid;grid-template-columns:clamp(48px,6.5vw,76px) minmax(0,1fr);align-items:center;text-align:left;gap:13px;width:100%;min-width:0;min-height:118px;padding:16px 13px;border:1px solid #ddd9d2;border-radius:17px;color:var(--navy);background:#fff;text-decoration:none;box-shadow:none}
+.dy-cabinet.dy-student-ui .dy-practice-picker .dy-practice-card.base[aria-pressed=true]{border:1.5px solid #F2B500;background:#fff3d3}
+.dy-cabinet.dy-student-ui .dy-practice-picker .dy-practice-card.club[aria-pressed=true]{border:1.5px solid #607e70;background:#e8f0e9}
+.dy-cabinet.dy-student-ui .dy-practice-picker .dy-practice-card.life{background:#e5e5e5;color:#404040;border-color:#e5e5e5}
+.dy-cabinet.dy-student-ui .dy-practice-mark{display:grid;place-items:center;width:100%;aspect-ratio:1;border:1px solid #242b38;border-radius:50%;background:#F2B500;color:#242b38;overflow:hidden}
+.dy-cabinet.dy-student-ui .dy-practice-mark svg{width:80%;height:80%}
+.dy-cabinet.dy-student-ui .dy-practice-card.club .dy-practice-mark{background:#e6ebe4;color:#607e70}
+.dy-cabinet.dy-student-ui .dy-practice-card.life .dy-practice-mark{background:#aaa;border-color:#fff}
+.dy-cabinet.dy-student-ui .dy-practice-copy{display:grid;gap:4px;padding-right:10px;min-width:0}
+.dy-cabinet.dy-student-ui .dy-practice-copy strong{font-family:'Favorit C','FavoritC',Manrope,Arial,sans-serif;font-size:clamp(20px,2.9vw,29px);line-height:1.05;letter-spacing:-.03em}
+.dy-cabinet.dy-student-ui .dy-practice-copy small{display:none}
+.dy-cabinet.dy-student-ui .dy-practice-status{font-size:clamp(12px,1.45vw,15px);line-height:1.35;font-weight:500;overflow-wrap:anywhere;color:inherit}
+.dy-cabinet.dy-student-ui .dy-practice-indicator{position:absolute;right:10px;top:12px;font-size:21px;font-weight:700;line-height:1;color:inherit}
+.dy-cabinet.dy-student-ui .dy-practice-indicator svg{width:21px;height:21px}
+.dy-cabinet.dy-student-ui .dy-practice-card:focus-visible,.dy-cabinet.dy-student-ui .dy-language-menu summary:focus-visible{outline:2px solid #607c91;outline-offset:3px}
+@media(max-width:720px){.dy-cabinet.dy-student-ui .dy-top{gap:8px;font-size:12px}.dy-cabinet.dy-student-ui .dy-student-crumbs{gap:6px;flex:1;font-size:12px}.dy-cabinet.dy-student-ui .dy-student-account .dy-account-inline span{max-width:92px}.dy-cabinet.dy-student-ui .dy-student-account .dy-btn{padding:6px 10px}.dy-cabinet.dy-student-ui .dy-practice-picker .dy-practice-card{grid-template-columns:1fr;justify-items:center;gap:7px;padding:10px 6px;min-height:110px;text-align:center}.dy-cabinet.dy-student-ui .dy-practice-mark{width:48px}.dy-cabinet.dy-student-ui .dy-practice-copy{padding:0}.dy-cabinet.dy-student-ui .dy-practice-copy strong{font-size:19px}.dy-cabinet.dy-student-ui .dy-practice-status{font-size:11px}.dy-cabinet.dy-student-ui .dy-practice-indicator{font-size:16px;top:7px;right:6px}.dy-cabinet.dy-student-ui .dy-practice-indicator svg{width:16px;height:16px}}
+@media(max-width:420px){.dy-cabinet.dy-student-ui .dy-top{gap:7px}.dy-cabinet.dy-student-ui .dy-student-crumbs{order:4;flex-basis:100%}.dy-cabinet.dy-student-ui .dy-top .brand{margin-right:auto}.dy-cabinet.dy-student-ui .dy-practice-picker{gap:5px}.dy-cabinet.dy-student-ui .dy-practice-picker .dy-practice-card{padding:9px 3px}.dy-cabinet.dy-student-ui .dy-practice-status{font-size:10px}}
+
+.dy-cabinet.dy-student-ui .dy-practice-picker .dy-practice-card::before,.dy-cabinet.dy-student-ui .dy-practice-picker .dy-practice-card::after{content:none}

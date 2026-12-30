@@ -85,8 +85,23 @@ const studioProductCopy={
 const BASE_ID='healthy-body-stage-1',CLUB_ID='movement-club';
 let practiceProduct=null;
 function statusLabel(v){const c=studioProductCopy;return v?.state==='active'?c.active+' '+date(v.end):v?.state==='upcoming'?c.upcoming+' '+date(v.start):v?.state==='expired'||v?.state==='revoked'?c.expired:c.none}
+const lifeMore={ua:'Дізнатися більше',en:'Learn more',fr:'En savoir plus'}[lang];
+const studentMarks={
+ root:'<svg viewBox="0 0 80 80" aria-hidden="true"><path fill="#242B38" d="M40 68c-4-10-12-15-16-23-4-9 4-15 16-14 12-1 20 5 16 14-4 8-12 13-16 23Z"/><path fill="none" stroke="#242B38" stroke-width="2.6" stroke-linecap="round" d="M40 49V16M40 34 27 23M40 34l13-11"/><path fill="#242B38" d="M40 24C30 18 35 9 40 6c5 3 10 12 0 18ZM36 31C19 31 16 19 18 17c10 0 17 2 18 14Zm8 0c17 0 20-12 18-14-10 0-17 2-18 14Z"/></svg>',
+ flow:'<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M39 69V25M39 51 24 40m15-3 15-12M24 70h32" stroke="#607e70" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M39 31C25 23 25 12 33 8c9 4 12 13 6 23ZM34 53C15 53 13 38 14 35c14-1 21 5 20 18Z" fill="#607e70"/><path d="M44 38c2-17 13-23 23-22-2 14-11 20-23 22Z" fill="#F2B500"/></svg>',
+ life:'<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M35 17C26 27 17 38 13 48H35Z" fill="#454545"/><path d="M40 7V48H70C67 32 54 17 40 7Z" fill="#eeeeee"/><path d="M9 55Q37 60 73 52L63 64H23Z" fill="#454545"/><path d="M8 70q12-5 24 0t24 0t20 0" stroke="#eee" fill="none" stroke-width="2" stroke-linecap="round"/></svg>'
+};
+function studentHeader(row,enabled){
+ root.classList.toggle('dy-student-ui',enabled);
+ const crumbs=root.querySelector('.dy-student-crumbs');
+ if(crumbs){crumbs.hidden=!enabled;crumbs.replaceChildren();if(enabled){const product=practiceProduct===CLUB_ID?studioProductCopy.club:studioProductCopy.base;const section=practiceProduct===CLUB_ID?'':ui[['prep','training','library','progress'].indexOf(studentTab)]||'';for(const label of [product,section].filter(Boolean)){crumbs.append(el('span','dy-crumb-separator','/'),el('span','',label))}}}
+ const slot=root.querySelector('.dy-student-account');
+ if(enabled&&slot){const name=row.querySelector('span');if(name)name.textContent=clerk?.user?.firstName||clerk?.user?.fullName||model.email;slot.replaceChildren(row)}
+ else {slot?.replaceChildren();root.querySelector('.dy-heading').append(row)}
+}
+function lifeCard(){const card=el('a','dy-practice-card life');card.href='/ua/grupovi-online-trenuvannya/';const symbol=el('span','dy-practice-mark');symbol.setAttribute('aria-hidden','true');symbol.innerHTML=studentMarks.life;const content=el('span','dy-practice-copy');content.append(el('strong','','LIFE.'),el('span','dy-practice-status',lifeMore+' ↗'));const lock=el('span','dy-practice-indicator');lock.setAttribute('aria-hidden','true');lock.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>';card.append(symbol,content,lock);return card}
 function practicePicker(){
- const c=studioProductCopy,grid=el('div','dy-practice-picker');
+ const c=studioProductCopy,grid=el('div','dy-practice-picker'),studentUI=!compact();
  const base={state:model.state,start:model.start,end:model.end};
  if(practiceProduct===null)practiceProduct=model.club?.state==='active'&&model.state!=='active'?CLUB_ID:BASE_ID;
  for(const [id,title,sub,access] of [[BASE_ID,c.base,c.baseSub,base],[CLUB_ID,c.club,c.clubSub,model.club]]){
@@ -94,9 +109,9 @@ function practicePicker(){
   const symbol=el('span','dy-practice-mark');symbol.setAttribute('aria-hidden','true');
   // Fixed, authored vector marks; no user input is interpolated.
   symbol.innerHTML=id===BASE_ID?'<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M23 30 C43 17 65 43 97 30 M23 45 C43 32 65 58 97 45 M23 60 C43 47 65 73 97 60"/></svg>':'<svg viewBox="0 0 80 80"><path d="M35 17C26 27 17 38 13 48H35Z" fill="#242B38"/><path d="M40 7V48H70C67 32 54 17 40 7Z" fill="#F2B500"/><path d="M9 55Q37 60 73 52L63 64H23Z" fill="#242B38"/></svg>';
-  const content=el('span','dy-practice-copy');content.append(el('strong','',title),el('small','',sub),el('span','dy-practice-status',statusLabel(access)));card.append(symbol,content);card.onclick=()=>{practiceProduct=id;selected=null;openMaterial=null;render()};grid.append(card)
+  if(studentUI)symbol.innerHTML=id===BASE_ID?studentMarks.root:studentMarks.flow;const content=el('span','dy-practice-copy');content.append(el('strong','',title),el('small','',sub),el('span','dy-practice-status',statusLabel(access)));card.append(symbol,content);if(studentUI&&practiceProduct===id&&access?.state==='active'){const indicator=el('span','dy-practice-indicator','✓');indicator.setAttribute('aria-hidden','true');card.append(indicator)}card.onclick=()=>{practiceProduct=id;selected=null;openMaterial=null;render()};grid.append(card)
  }
- const wrap=el('section','dy-practice-switch');wrap.append(el('h2','',c.title),grid);return wrap;
+ if(studentUI)grid.append(lifeCard());const wrap=el('section','dy-practice-switch');wrap.append(el('h2','',c.title),grid);return wrap;
 }
 const clubAccessCopy={
  ua:{join:'Приєднуйся до клубу',renew:'Повернись до регулярної практики',upcoming:'До зустрічі на тренуваннях!',starts:'Твій абонемент починається',benefits:'Заняття наживо українською та записи протягом 90 днів.',unavailable:'Онлайн-оформлення поки недоступне.',preview:'Оплата доступна в кабінеті учасника.',cta:'Приєднатися',renewCta:'Продовжити',loading:'Перевіряємо доступні тарифи…',error:'Не вдалося завантажити тарифи.',retry:'Повторити'},
@@ -152,7 +167,7 @@ function compact(){return installed && !model.admin && model.state==='active' &&
 function render(){
  root.classList.toggle('roots-app',compact());
  if(compact())window.scrollTo({top:0,behavior:'instant'});
- app.replaceChildren();document.querySelector('.dy-account-inline')?.remove();const row=el('div','dy-account-inline');row.append(el('span','dy-muted',model.email),btn(t[14],async()=>{await clerk.signOut();location.reload()}));document.querySelector('.dy-heading').append(row);if(model.admin){const nav=el('div','dy-studio-nav');nav.append(btn(studioWords[0],()=>{studioMode=true;selected=null;render()},studioMode),btn(studioWords[1],()=>{studioMode=false;selected=null;render()},!studioMode));app.append(nav);if(studioMode){const admin=el('div','dy-admin');app.append(admin);loadAdmin(admin).catch(e=>notice(e.message,true)).finally(restoreLocaleScroll);return}}const picker=practicePicker();app.append(picker);if(practiceProduct===CLUB_ID){renderClub();return}if(!model.admin&&model.state!=='active'){const p=panel();p.append(el('h2','',t[3]),el('p','',model.state==='upcoming'?t[47]+' '+date(model.start):model.state==='none'?t[15]:t[17]),contact());app.append(p);loadStudentSales(p).catch(()=>{});return}
+ app.replaceChildren();document.querySelector('.dy-account-inline')?.remove();const row=el('div','dy-account-inline');row.append(el('span','dy-muted',model.email),btn(t[14],async()=>{await clerk.signOut();location.reload()}));studentHeader(row,false);if(model.admin){const nav=el('div','dy-studio-nav');nav.append(btn(studioWords[0],()=>{studioMode=true;selected=null;render()},studioMode),btn(studioWords[1],()=>{studioMode=false;selected=null;render()},!studioMode));app.append(nav);if(studioMode){const admin=el('div','dy-admin');app.append(admin);loadAdmin(admin).catch(e=>notice(e.message,true)).finally(restoreLocaleScroll);return}}const picker=practicePicker();app.append(picker);studentHeader(row,!compact());if(practiceProduct===CLUB_ID){renderClub();return}if(!model.admin&&model.state!=='active'){const p=panel();p.append(el('h2','',t[3]),el('p','',model.state==='upcoming'?t[47]+' '+date(model.start):model.state==='none'?t[15]:t[17]),contact());app.append(p);loadStudentSales(p).catch(()=>{});return}
  const intro=panel();intro.classList.add('dy-course-intro','dy-compact-intro');const percent=model.completed/40*100;const pr=el('div','dy-course-progress'),copy=el('div');copy.append(el('h2','',ui[4]),el('p','',`${t[6]} ${date(model.end)}`));const ring=el('div','dy-ring',Number(percent.toFixed(1)).toLocaleString(lang==='ua'?'uk-UA':lang)+'%');ring.style.setProperty('--pct',percent+'%');pr.append(copy,ring);intro.append(pr,meter(practiceWords[10],model.completed,40,'#F2B500'),meter(practiceWords[9],model.lessons.filter(l=>l.unlock!=null&&!future(l)).length,40,'#242B38'));app.append(intro);if(!model.admin)loadStudentSales(intro).catch(()=>{});
  if(compact()){
  const bar=el('div','ra-bar'),menu=el('details','ra-menu');
