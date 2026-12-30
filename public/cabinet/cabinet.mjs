@@ -10,7 +10,7 @@ const words={
 const t=words[lang]||words.en;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 function btn(label,fn,primary=false){const b=el('button','dy-btn'+(primary?' primary':''),label);b.type='button';b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){notice(e.message||t[36],true)}finally{b.disabled=false}};return b}
-function notice(text,error=false){let n=root.querySelector('.dy-student-profile[open] #dy-profile-notice')||document.querySelector('#dy-notice');if(!n){n=el('p','dy-message');n.id='dy-notice';app.prepend(n)}n.hidden=false;n.textContent=text;n.classList.toggle('dy-error',error)}
+function notice(text,error=false){let n=app.querySelector('.dy-student-profile #dy-profile-notice')||document.querySelector('#dy-notice');if(!n){n=el('p','dy-message');n.id='dy-notice';app.prepend(n)}n.hidden=false;n.textContent=text;n.classList.toggle('dy-error',error)}
 const panel=()=>el('div','dy-panel');const date=x=>x?new Intl.DateTimeFormat(lang==='ua'?'uk-UA':lang,{dateStyle:'medium',timeZone:'Europe/Paris'}).format(new Date(x*1000)):'—';
 const contact=()=>{const a=el('a','dy-btn',t[16]);a.href=lang==='ua'?'https://t.me/domenicayoga':'https://wa.me/33769113567';return a};
 const studioWords={ua:['Моя студія','Перегляд учня','Активні доступи','Усього записів','Тренування','Відео додано','Керування доступом','Відео та тексти'],en:['My studio','Student preview','Active access','Enrollments','Lessons','Videos added','Manage access','Video and text'],fr:['Mon studio','Aperçu élève','Accès actifs','Inscriptions','Séances','Vidéos ajoutées','Gérer les accès','Vidéos et textes']}[lang]||[];
@@ -47,8 +47,17 @@ let clerk,model,selected=null;const errors={club_invalid_video:({ua:'Перев�
 async function api(path,body,publicCall=false){const h={};if(!publicCall){const token=await clerk.session?.getToken();if(!token)throw Error(t[1]);h.Authorization='Bearer '+token}if(body!==undefined)h['Content-Type']='application/json';const r=await fetch('/api/cabinet/'+path,{method:body===undefined?'GET':'POST',headers:h,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});let d;try{d=await r.json()}catch{throw Error(t[36])}if(!r.ok)throw Object.assign(Error(d.error==='drafts_changed'?bulkWords.changed:d.error==='access_changed'?accessWords[6]:errors[d.error]||t[36]),{code:d.error});return d}
 function loadScript(src,key){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.crossOrigin='anonymous';if(key)s.dataset.clerkPublishableKey=key;s.onload=ok;s.onerror=no;document.head.append(s)})}
 async function init(){try{const c=await api('config',undefined,true);if(!c.enabled){app.replaceChildren(panel());app.firstChild.append(el('p','',t[0]),contact());return}await loadScript(c.issuer+'/npm/@clerk/ui@1/dist/ui.browser.js');await loadScript(c.issuer+'/npm/@clerk/clerk-js@6/dist/clerk.browser.js',c.key);clerk=window.Clerk;if(!window.__internal_ClerkUICtor)throw new Error("Clerk UI bundle unavailable");await clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor}});if(clerk.session){await refresh()}else {try{sessionStorage.removeItem(localeStateKey)}catch{}auth(location.hash.includes('sign-up')?'up':'in')}}catch(e){console.error("[Domenica cabinet] Initialization failed",e?.name||"Error",e?.code||"");app.replaceChildren(panel());app.firstChild.append(el('p','',t[36]),btn(t[45],()=>location.reload(),true),contact())}}
-function auth(mode){app.replaceChildren();const p=panel();p.classList.add('dy-auth');const nav=el('div','dy-row');const target=el('div','');target.id='dy-clerk';p.append(nav,target);app.append(p);const url=location.origin+location.pathname;nav.append(btn(t[1],()=>switchAuth('in')),btn(t[2],()=>switchAuth('up')));const options={routing:'hash',forceRedirectUrl:url,appearance:{variables:{colorPrimary:'#242B38',colorBackground:'#FFFFFF',colorText:'#242B38',borderRadius:'12px',fontFamily:'Manrope, Arial, sans-serif'}}};if(mode==='up')clerk.mountSignUp(target,options);else clerk.mountSignIn(target,options)}
-function switchAuth(mode){const old=document.querySelector('#dy-clerk');if(old){try{clerk.unmountSignIn(old)}catch{}try{clerk.unmountSignUp(old)}catch{}}history.replaceState(null,'',location.pathname);auth(mode)}
+function auth(mode){
+ root.classList.add('dy-student-ui','dy-auth-page');
+ root.classList.remove('dy-profile-page','roots-app');
+ const crumbs=root.querySelector('.dy-student-crumbs');
+ if(crumbs){crumbs.hidden=false;crumbs.replaceChildren(el('span','dy-crumb-separator','/'),el('span','',mode==='up'?t[2]:t[1]))}
+ root.querySelector('.dy-student-account')?.replaceChildren();
+ updateProfileLocaleLinks();
+ app.replaceChildren();
+ app.append(publicPracticePicker());
+ const p=panel();p.classList.add('dy-auth');const nav=el('div','dy-row');const target=el('div','');target.id='dy-clerk';p.append(nav,target);app.append(p);const url=location.origin+location.pathname+(profileRoute()?'?view=profile':'');nav.append(btn(t[1],()=>switchAuth('in'),mode!=='up'),btn(t[2],()=>switchAuth('up'),mode==='up'));const options={routing:'hash',forceRedirectUrl:url,appearance:{variables:{colorPrimary:'#242B38',colorBackground:'#FFFFFF',colorText:'#242B38',borderRadius:'12px',fontFamily:'Manrope, Arial, sans-serif'}}};if(mode==='up')clerk.mountSignUp(target,options);else clerk.mountSignIn(target,options)}
+function switchAuth(mode){const old=document.querySelector('#dy-clerk');if(old){try{clerk.unmountSignIn(old)}catch{}try{clerk.unmountSignUp(old)}catch{}}history.replaceState(null,'',location.pathname+location.search);auth(mode)}
 let firstRefresh=true;
 async function refresh(){model=await api('me?lang='+lang);if(!model.admin){saleReturned(api).catch(()=>{});saleRefunds(api).catch(()=>{});}if(firstRefresh){firstRefresh=false;localeRestore=takeLocaleNavigation();
  if(!localeRestore&&compact()){
@@ -127,20 +136,36 @@ const profileCopy={
 }[lang];
 function displayName(){return clerk?.user?.firstName||clerk?.user?.fullName||model.email}
 function profileEnabled(){return root.classList.contains('dy-student-ui')&&!model.admin}
+let profileProduct=null;
+function profileRoute(){return new URL(location.href).searchParams.get('view')==='profile'}
+function profileUrl(open){const url=new URL(location.href);if(open)url.searchParams.set('view','profile');else url.searchParams.delete('view');return url}
+function updateProfileLocaleLinks(){for(const link of root.querySelectorAll('.dy-top nav a')){const url=new URL(link.href,location.href);if(profileRoute())url.searchParams.set('view','profile');else url.searchParams.delete('view');link.href=url.pathname+url.search}}
 function openStudentProfile(product=practiceProduct){
  if(!profileEnabled()||!clerk?.user)return;
- const existing=root.querySelector('.dy-student-profile');if(existing?.open)return;
- const dialog=el('dialog','dy-student-profile');dialog.setAttribute('aria-labelledby','dy-profile-title');
- const inner=el('div','dy-profile-inner'),head=el('div','dy-profile-head'),title=el('h2','',profileCopy.title);title.id='dy-profile-title';
- const close=btn(profileCopy.close,()=>dialog.close());head.append(title,close);inner.append(head);
+ profileProduct=product===CLUB_ID?CLUB_ID:BASE_ID;
+ if(profileRoute())return;
+ history.pushState({dyProfileFromCabinet:true},'',profileUrl(true));
+ render();window.scrollTo(0,0);app.querySelector('#dy-profile-title')?.focus({preventScroll:true});
+}
+function closeStudentProfile(){
+ if(profileRoute()&&history.state?.dyProfileFromCabinet){history.back();return}
+ if(profileRoute())history.replaceState(null,'',profileUrl(false));
+ render();window.scrollTo(0,0);root.querySelector('.dy-profile-trigger')?.focus({preventScroll:true});
+}
+window.addEventListener('popstate',()=>{if(model&&clerk?.session&&!model.admin&&!compact()){render();window.scrollTo(0,0)}});
+function renderStudentProfile(){
+ const page=el('section','dy-student-profile');page.setAttribute('aria-labelledby','dy-profile-title');
+ const inner=el('div','dy-profile-inner'),head=el('div','dy-profile-head'),title=el('h1','',profileCopy.title);title.id='dy-profile-title';title.tabIndex=-1;
+ const close=btn(({ua:'← До кабінету',en:'← Back to account',fr:'← Retour à mon espace'}[lang]),closeStudentProfile);head.append(title,close);inner.append(head);
  const msg=el('p','dy-message');msg.id='dy-profile-notice';msg.hidden=true;msg.setAttribute('role','status');inner.append(msg);
  const form=el('form','dy-profile-name-form'),label=el('label','',profileCopy.name),input=el('input');input.type='text';input.name='firstName';input.autocomplete='given-name';input.maxLength=80;input.required=true;input.value=clerk.user.firstName||'';label.append(input);
  const save=el('button','dy-btn primary',t[25]);save.type='submit';form.append(label,save);
  form.addEventListener('submit',async e=>{e.preventDefault();const name=input.value.trim();if(!name){input.focus();return}save.disabled=true;try{const updated=await clerk.user.update({firstName:name});input.value=updated.firstName||name;const trigger=root.querySelector('.dy-profile-trigger');if(trigger)trigger.textContent=input.value;notice(profileCopy.saved)}catch(err){notice(err?.errors?.[0]?.longMessage||err?.message||t[36],true)}finally{save.disabled=false}});
- const email=el('p','dy-profile-email');email.append(el('strong','',t[23]+': '),el('span','',model.email));inner.append(form,email);
- const heading=el('h3','',salesWords[20]),tabs=el('div','dy-profile-tabs'),sales=el('section','dy-profile-sales');inner.append(heading,tabs,sales);dialog.append(inner);root.append(dialog);
+ const email=el('p','dy-profile-email');email.append(el('span','dy-profile-email-label',({ua:'Електронна пошта',en:'Email address',fr:'Adresse e-mail'}[lang])+': '),el('span','',model.email));const identity=panel();identity.classList.add('dy-profile-identity');identity.append(form,email);inner.append(identity);
+ const heading=el('h3','',salesWords[20]),tabs=el('div','dy-profile-tabs'),sales=el('section','dy-profile-sales');inner.append(heading,tabs,sales);page.append(inner);app.append(page);
  const buttons=[];
  async function select(id){
+  profileProduct=id;
   for(const [key,b] of buttons){b.classList.toggle('primary',key===id);b.setAttribute('aria-pressed',String(key===id))}
   const target=el('div','dy-profile-sales-content');sales.replaceChildren(target);target.append(el('p','dy-muted',clubAccessCopy.loading));
   try{
@@ -155,18 +180,32 @@ function openStudentProfile(product=practiceProduct){
   }catch(e){if(target.isConnected)target.append(el('p','dy-error',e.message||t[36]),btn(clubAccessCopy.retry,()=>select(id)))}
  }
  for(const [id,name] of [[BASE_ID,'ROOT'],[CLUB_ID,'FLOW'],['life','LIFE']]){const b=btn(name,()=>select(id));b.replaceChildren(productTitle('span',name));buttons.push([id,b]);tabs.append(b)}
- dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();select(product===CLUB_ID?CLUB_ID:BASE_ID);
+ select(profileProduct|| (practiceProduct===CLUB_ID?CLUB_ID:BASE_ID));
 }
 function profilePurchase(){return btn(salesWords[20],()=>openStudentProfile(),true)}
 function studentHeader(row,enabled){
  root.classList.toggle('dy-student-ui',enabled);
  const crumbs=root.querySelector('.dy-student-crumbs');
- if(crumbs){crumbs.hidden=!enabled;crumbs.replaceChildren();if(enabled){const product=practiceProduct===CLUB_ID?studioProductCopy.club:studioProductCopy.base;const section=practiceProduct===CLUB_ID?'':ui[['prep','training','library','progress'].indexOf(studentTab)]||'';crumbs.append(el('span','dy-crumb-separator','/'),productTitle('span',product));if(section)crumbs.append(el('span','dy-crumb-separator','/'),el('span','',section))}}
+ if(crumbs){crumbs.hidden=!enabled;crumbs.replaceChildren();if(enabled&&profileRoute()&&!model.admin){crumbs.append(el('span','dy-crumb-separator','/'),el('span','',profileCopy.title))}else if(enabled){const product=practiceProduct===CLUB_ID?studioProductCopy.club:studioProductCopy.base;const section=practiceProduct===CLUB_ID?'':ui[['prep','training','library','progress'].indexOf(studentTab)]||'';crumbs.append(el('span','dy-crumb-separator','/'),productTitle('span',product));if(section)crumbs.append(el('span','dy-crumb-separator','/'),el('span','',section))}}
  const slot=root.querySelector('.dy-student-account');
- if(enabled&&slot){const name=row.querySelector('span');if(name){if(model.admin)name.textContent=displayName();else{const trigger=btn(displayName(),()=>openStudentProfile());trigger.className='dy-profile-trigger';trigger.title=profileCopy.title;trigger.setAttribute('aria-haspopup','dialog');name.replaceWith(trigger)}}slot.replaceChildren(row)}
+ if(enabled&&slot){const name=row.querySelector('span');if(name){if(model.admin)name.textContent=displayName();else{const trigger=btn(displayName(),()=>openStudentProfile());trigger.className='dy-profile-trigger';trigger.title=profileCopy.title;if(profileRoute())trigger.setAttribute('aria-current','page');name.replaceWith(trigger)}}slot.replaceChildren(row)}
  else {slot?.replaceChildren();root.querySelector('.dy-heading').append(row)}
 }
 function lifeCard(){const card=el('a','dy-practice-card life');card.href=root.dataset.lifeHref;const symbol=originalMark('life');const content=el('span','dy-practice-copy');content.append(productTitle('strong','LIFE'),el('span','dy-practice-status',lifeMore+' ↗'));const lock=el('span','dy-practice-indicator');lock.setAttribute('aria-hidden','true');lock.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>';card.append(symbol,content,lock);return card}
+function publicPracticePicker(){
+ const c=studioProductCopy,grid=el('div','dy-practice-picker');
+ const copy={
+  ua:['8 тижнів · 40 тренувань','12 тренувань на місяць','Живі заняття онлайн'],
+  en:['8 weeks · 40 sessions','12 sessions per month','Live online sessions'],
+  fr:['8 semaines · 40 séances','12 séances par mois','Séances en direct']
+ }[lang];
+ for(const [i,kind,variant] of [[0,'root','base'],[1,'flow','club'],[2,'life','life']]){
+  const card=el('a','dy-practice-card '+variant);card.href=root.dataset[kind+'Href'];
+  const content=el('span','dy-practice-copy');content.append(productTitle('strong',kind.toUpperCase()),el('span','dy-practice-status',copy[i]),el('span','dy-public-learn',lifeMore+' ↗'));
+  card.append(originalMark(kind),content);grid.append(card)
+ }
+ const wrap=el('section','dy-practice-switch');wrap.setAttribute('aria-label',c.title);wrap.append(grid);return wrap;
+}
 function practicePicker(){
  const c=studioProductCopy,grid=el('div','dy-practice-picker'),studentUI=!compact();
  const base={state:model.state,start:model.start,end:model.end};
@@ -237,9 +276,12 @@ function compactStudentProgress(target,percent,released){
  const bar=el('div','dy-progress'),fill=el('span');bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',t[5]);bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow',String(percent));fill.style.width=percent+'%';bar.append(fill);target.classList.add('dy-student-progress');target.append(row,bar)
 }
 function render(){
+ root.classList.remove('dy-auth-page');
+ root.classList.toggle('dy-profile-page',!model.admin&&!compact()&&profileRoute());
+ updateProfileLocaleLinks();
  root.classList.toggle('roots-app',compact());
  if(compact())window.scrollTo({top:0,behavior:'instant'});
- app.replaceChildren();document.querySelector('.dy-account-inline')?.remove();const row=el('div','dy-account-inline');row.append(el('span','dy-muted',model.email),btn(t[14],async()=>{await clerk.signOut();location.reload()}));studentHeader(row,false);if(model.admin){const nav=el('div','dy-studio-nav');nav.append(btn(studioWords[0],()=>{studioMode=true;selected=null;render()},studioMode),btn(studioWords[1],()=>{studioMode=false;selected=null;render()},!studioMode));app.append(nav);if(studioMode){const admin=el('div','dy-admin');app.append(admin);loadAdmin(admin).catch(e=>notice(e.message,true)).finally(restoreLocaleScroll);return}}const picker=practicePicker();app.append(picker);studentHeader(row,!compact());if(practiceProduct===CLUB_ID){renderClub();return}if(!model.admin&&model.state!=='active'){const p=panel();p.append(el('h2','',t[3]),el('p','',model.state==='upcoming'?t[47]+' '+date(model.start):model.state==='none'?t[15]:t[17]),contact());app.append(p);if(profileEnabled())p.append(profilePurchase());else loadStudentSales(p).catch(()=>{});return}
+ app.replaceChildren();document.querySelector('.dy-account-inline')?.remove();const row=el('div','dy-account-inline');row.append(el('span','dy-muted',model.email),btn(t[14],async()=>{await clerk.signOut();location.reload()}));studentHeader(row,false);if(model.admin){const nav=el('div','dy-studio-nav');nav.append(btn(studioWords[0],()=>{studioMode=true;selected=null;render()},studioMode),btn(studioWords[1],()=>{studioMode=false;selected=null;render()},!studioMode));app.append(nav);if(studioMode){const admin=el('div','dy-admin');app.append(admin);loadAdmin(admin).catch(e=>notice(e.message,true)).finally(restoreLocaleScroll);return}}if(!model.admin&&!compact()&&profileRoute()){if(practiceProduct===null)practiceProduct=model.club?.state==='active'&&model.state!=='active'?CLUB_ID:BASE_ID;studentHeader(row,true);renderStudentProfile();return}const picker=practicePicker();app.append(picker);studentHeader(row,!compact());if(practiceProduct===CLUB_ID){renderClub();return}if(!model.admin&&model.state!=='active'){const p=panel();p.append(el('h2','',t[3]),el('p','',model.state==='upcoming'?t[47]+' '+date(model.start):model.state==='none'?t[15]:t[17]),contact());app.append(p);if(profileEnabled())p.append(profilePurchase());else loadStudentSales(p).catch(()=>{});return}
  const intro=panel();intro.classList.add('dy-course-intro','dy-compact-intro');const percent=model.completed/40*100;const pr=el('div','dy-course-progress'),copy=el('div');copy.append(el('h2','',ui[4]),el('p','',`${t[6]} ${date(model.end)}`));const ring=el('div','dy-ring',Number(percent.toFixed(1)).toLocaleString(lang==='ua'?'uk-UA':lang)+'%');ring.style.setProperty('--pct',percent+'%');pr.append(copy,ring);const released=model.lessons.filter(l=>l.unlock!=null&&!future(l)).length;const studentUI=root.classList.contains('dy-student-ui');if(studentUI)compactStudentProgress(intro,percent,released);else intro.append(pr,meter(practiceWords[10],model.completed,40,'#F2B500'),meter(practiceWords[9],released,40,'#242B38'));app.append(intro);if(!model.admin&&!studentUI)loadStudentSales(intro).catch(()=>{});
  if(compact()){
  const bar=el('div','ra-bar'),menu=el('details','ra-menu');
