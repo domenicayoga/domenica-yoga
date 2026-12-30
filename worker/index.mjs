@@ -1,5 +1,5 @@
 import {saleAnalytics} from './sales-analytics.mjs';
-import {salesAdmin,salesProducts,publicCourseOffers,checkout,myOrders,callback} from './sales.mjs';
+import {salesAdmin,salesProducts,publicCourseOffers,checkout,myOrders,callback,ensureRootRepurchase} from './sales.mjs';
 import {effectiveClubAccess,clubApi} from './club.mjs';
 import {rememberLanguage,enqueue,completeEvent,tick,emailAdmin} from './email.mjs';
 import {ensureStudioTables,importStudio} from './studio.mjs';
@@ -130,10 +130,10 @@ async function api(req,env,url){
  if(path==='/api/cabinet/admin/edit-access'&&req.method==='POST'){
  const b=await body(req);const email=String(b.email||'').trim().toLowerCase();const start=b.start,end=b.end;
  need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&email.length<=254&&Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start>0&&end>start&&end<=253402300799,'invalid');
- const [result]=await env.DB.batch([env.DB.prepare('UPDATE enrollments SET starts_at=?,ends_at=? WHERE email=? AND starts_at=? AND ends_at=?').bind(start,end,email,b.previous_start,b.previous_end),env.DB.prepare('DELETE FROM sales_grant_guards WHERE email=?').bind(email),env.DB.prepare('UPDATE sales_refund_decisions SET reopen_allowed=0 WHERE email=?').bind(email)]);
+ await ensureRootRepurchase(env);const [result]=await env.DB.batch([env.DB.prepare('UPDATE enrollments SET starts_at=?,ends_at=? WHERE email=? AND starts_at=? AND ends_at=?').bind(start,end,email,b.previous_start,b.previous_end),env.DB.prepare('DELETE FROM sales_grant_guards WHERE email=?').bind(email),env.DB.prepare('UPDATE sales_refund_decisions SET reopen_allowed=0 WHERE email=?').bind(email),env.DB.prepare('UPDATE sales_root_repurchase SET valid=0 WHERE email=?').bind(email)]);
  need(result.meta?.changes===1,'access_changed',409);if(env.EMAIL_AUTOMATION_ENABLED==='true'&&end>b.previous_end)await enqueue(env,await env.DB.prepare('SELECT * FROM enrollments WHERE email=?').bind(email).first(),'extended').catch(()=>console.error('Email extension enqueue failed'));return json({ok:true});}
  if(path==='/api/cabinet/admin/revoke'&&req.method==='POST'){
- const b=await body(req);const email=String(b.email||'').trim().toLowerCase();await env.DB.batch([env.DB.prepare('UPDATE enrollments SET revoked=? WHERE email=?').bind(b.revoked===false?0:1,email),env.DB.prepare('DELETE FROM sales_grant_guards WHERE email=?').bind(email),env.DB.prepare('UPDATE sales_refund_decisions SET reopen_allowed=0 WHERE email=?').bind(email)]);return json({ok:true});}
+ const b=await body(req);const email=String(b.email||'').trim().toLowerCase();await ensureRootRepurchase(env);await env.DB.batch([env.DB.prepare('UPDATE enrollments SET revoked=? WHERE email=?').bind(b.revoked===false?0:1,email),env.DB.prepare('DELETE FROM sales_grant_guards WHERE email=?').bind(email),env.DB.prepare('UPDATE sales_refund_decisions SET reopen_allowed=0 WHERE email=?').bind(email),env.DB.prepare('UPDATE sales_root_repurchase SET valid=0 WHERE email=?').bind(email)]);return json({ok:true});}
  if(path==='/api/cabinet/admin/invite'&&req.method==='POST'){
  const b=await body(req);const email=String(b.email||'').trim().toLowerCase();const e=await env.DB.prepare('SELECT email FROM enrollments WHERE email=? AND revoked=0').bind(email).first();need(e,'invalid');
  try{await a.clerk.invitations.createInvitation({emailAddress:email,notify:true});}catch{throw err('invite_failed',409)}return json({ok:true});}
