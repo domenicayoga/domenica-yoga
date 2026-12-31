@@ -233,3 +233,67 @@
 @media(hover:none) and (min-width:721px){
  .dy-segment-grid>.dy-segment-tip{position:static;grid-column:1/-1;width:100%;max-width:100%;overflow-wrap:anywhere}
 }
+
+/* v2.0.6 — use the existing public-site header geometry in every cabinet state.
+   The main content and footer retain their existing narrower layout. */
+@font-face{
+ font-family:"DY Cabinet Wordmark";
+ src:url("/assets/fonts/FavoritC-Bold.otf") format("opentype");
+ font-style:normal;font-weight:800;font-display:block
+}
+html:has(#dy-cabinet){scrollbar-gutter:stable}
+.dy-cabinet .dy-top,.dy-cabinet.dy-student-ui .dy-top{
+ width:min(1180px,calc(100% - 36px));max-width:1180px;
+ display:flex;flex-wrap:nowrap;align-items:center;gap:12px;
+ height:65px;min-height:65px;flex-shrink:0;
+ margin:0 auto;padding:0;box-sizing:border-box
+}
+.dy-cabinet .dy-top .brand.brand-wordmark,
+.dy-cabinet.dy-student-ui .dy-top .brand.brand-wordmark{
+ position:static;transform:none;display:inline-flex;align-items:center;gap:0;
+ flex:0 0 auto;inline-size:10.952em;max-width:none;
+ margin:0;white-space:nowrap;line-height:1.42;
+ font-family:"DY Cabinet Wordmark",var(--font);font-weight:800;font-size:16px;
+ letter-spacing:.13em;color:var(--ink,#242B38);transition:none
+}
+.dy-cabinet .dy-top .brand-wordmark .brand-a{letter-spacing:0;color:#F2B500}
+.dy-cabinet .dy-top .brand-wordmark .brand-yoga{margin-left:.48em}
+.dy-cabinet .dy-top nav{margin-left:auto;flex-shrink:0;flex-wrap:nowrap}
+.dy-cabinet.dy-student-ui .dy-top .dy-student-crumbs{
+ flex:1 1 0;min-width:0;margin:0;white-space:nowrap;flex-wrap:nowrap;overflow:hidden
+}
+.dy-cabinet .dy-top .dy-student-account:empty{display:none}
+.dy-cabinet .dy-top .dy-student-account{flex-shrink:0;min-width:0}
+.dy-cabinet .dy-top>a:last-child:not(.brand){flex-shrink:0}
+@media(max-width:720px){
+ .dy-cabinet .dy-top,.dy-cabinet.dy-student-ui .dy-top{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-rows:64px 24px;align-items:center;column-gap:7px;row-gap:0;
+  height:89px;min-height:89px
+ }
+ .dy-cabinet .dy-top .brand.brand-wordmark{grid-row:1;grid-column:1;justify-self:start}
+ .dy-cabinet .dy-top nav{grid-row:1;grid-column:2;justify-self:end;margin:0}
+ .dy-cabinet .dy-top .dy-student-account,.dy-cabinet .dy-top>a:last-child:not(.brand){grid-row:1;grid-column:3;justify-self:end}
+ .dy-cabinet.dy-student-ui .dy-top .dy-student-crumbs{
+  grid-row:2;grid-column:1/-1;align-self:start;order:0;justify-self:start;
+  width:100%;margin:0;gap:6px
+ }
+ .dy-cabinet.dy-student-ui .dy-top .dy-profile-trigger{max-width:clamp(34px,15vw,85px)}
+ .dy-cabinet.dy-student-ui .dy-top .dy-student-account .dy-account-inline{gap:5px}
+ .dy-cabinet.dy-student-ui .dy-top .dy-student-account .dy-btn{padding:5px 8px;min-height:32px}
+}
+@media(max-width:640px){
+ .dy-cabinet .dy-top,.dy-cabinet.dy-student-ui .dy-top{
+  width:min(1180px,calc(100% - 28px));grid-template-rows:58px 24px;
+  height:83px;min-height:83px
+ }
+ .dy-cabinet .dy-top .brand.brand-wordmark,.dy-cabinet.dy-student-ui .dy-top .brand.brand-wordmark{font-size:13px}
+}
+@media(max-width:600px){
+ .dy-cabinet .dy-top .brand.brand-wordmark,.dy-cabinet.dy-student-ui .dy-top .brand.brand-wordmark{font-size:12px;letter-spacing:.06em;inline-size:10.182em}
+}
+@media(max-width:365px){
+ .dy-cabinet .dy-top .brand.brand-wordmark,.dy-cabinet.dy-student-ui .dy-top .brand.brand-wordmark{font-size:10px}
+ .dy-cabinet .dy-top,.dy-cabinet.dy-student-ui .dy-top{column-gap:5px}
+ .dy-cabinet .dy-top .dy-language-inline{gap:4px}
+}
