@@ -35,3 +35,8 @@
 .dy-knowledge-grid .dy-prep-icon .dy-pictogram{width:28px;height:28px}
 @media(max-width:850px){.dy-root-editor .dy-pictogram-title .dy-pictogram{width:25px;height:25px}}
 .dy-workout-pictogram-title{justify-content:center;flex-wrap:wrap}
+.dy-root-editor .dy-pictogram-add{justify-self:start;min-height:36px}
+.dy-pictogram-picker [role=status]{font-size:12px;color:var(--blue,#607C91)}
+.dy-pictogram-picker [role=status]:empty{display:none}
+.dy-pictogram-picker input[type=file][hidden]{display:none!important}
+.dy-pictogram-options{grid-template-columns:repeat(auto-fill,minmax(min(88px,100%),1fr))}

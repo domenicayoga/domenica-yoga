@@ -1,4 +1,4 @@
-import {pictogram,pictogramPicker,resizableEditor} from './editor-pictograms.mjs?v=2300';
+import {pictogram,pictogramPicker,resizableEditor} from './editor-pictograms.mjs?v=2310';
 // FLOW Studio: uses the same scoped editor styles and video component as ROOT.
 const copy={
  ua:['Записи','Редагування','Як бачить учень','Зберегти','Є незбережені зміни','Збережено','Місяць','Назва','Складність','Тривалість','Інвентар','Ціль тренування','Опис','Посилання на відео','Перевірити','Чернетка','Опубліковано','Скасувати зміни','Легкий','Середній','Високий','Не задано','хв','Дата запису (Париж)','Залишити незбережені зміни?','Натисни «Перевірити» та запусти відео.','Завантаження…','Позначити як виконане','Відео не додано','Додати','Без інвентарю','Попередній перегляд','Вище','Нижче','Джерело відео','У цьому місяці немає записів','Зберігаємо…','Змінено порядок','Інший місяць','Новий запис','Поточний запис','Відтворення потрібно перевірити вручну.'],
@@ -54,7 +54,7 @@ export function renderFlowEditor(target,{lang,api,inventory,equipmentLang,videoF
   const video=field(w[13],'video_uid'),linkRow=E('div','dy-re-video-row'),input=video.lastChild;linkRow.append(input,B(w[14]+' ↗',checkVideo,'dy-re-link'));video.append(linkRow);
   const bottom=E('div','dy-re-bottom'),pub=E('label','dy-flow-publish'),toggle=E('input');toggle.type='checkbox';toggle.checked=row.published;const pubText=E('span','',row.published?w[16]:w[15]);toggle.onchange=()=>{row.published=toggle.checked;pubText.textContent=row.published?w[16]:w[15];update();drawList()};pub.append(toggle,pubText);
   bottom.append(field(w[23],'recorded','datetime-local'),pub);
-  edit.append(title,pictogramPicker(row.pictogram,lang,v=>{row.pictogram=v;update();drawList()}),pair,fs,field(w[11],'goal'),field(w[12],'description','textarea'),field(w[34],'provider','text',[['youtube','YouTube'],['drive','Google Drive'],['stream','Cloudflare Stream']]),video,bottom,B(w[17],()=>{if(busy)return;if(!row.key){selectRecord(rows[0]||null);return}row=clone(baseline);resetVideo();drawForm();update();drawList()},'dy-re-link'));
+  edit.append(title,pictogramPicker(row.pictogram,lang,v=>{row.pictogram=v;update();drawList()},'workout',api),pair,fs,field(w[11],'goal'),field(w[12],'description','textarea'),field(w[34],'provider','text',[['youtube','YouTube'],['drive','Google Drive'],['stream','Cloudflare Stream']]),video,bottom,B(w[17],()=>{if(busy)return;if(!row.key){selectRecord(rows[0]||null);return}row=clone(baseline);resetVideo();drawForm();update();drawList()},'dy-re-link'));
  }
  function update(){
   status();if(!row){preview.replaceChildren();return}

@@ -1,4 +1,4 @@
-import {pictogram,pictogramPicker,resizableEditor} from './editor-pictograms.mjs?v=2300';
+import {pictogram,pictogramPicker,resizableEditor} from './editor-pictograms.mjs?v=2310';
 const LANGS=['ua','en','fr'];
 const copy={
  ua:['Розділи','Додати','Редагування','Як бачить учень','Зберегти','Є зміни','Збережено','Назва розділу','Текст','Зображення','Відео','Опубліковано','Чернетка','Скасувати зміни','Видалити блок','Вище','Нижче','Посилання на зображення','Alt (опис зображення)','Посилання на відео','Перевірити','Відтворити','Новий розділ','Скасувати незбережені зміни?','Немає матеріалів','Завантаження…','Не вдалося завантажити','Додати блок','Посилання','Змінити порядок після збереження','Введи назву та заповни посилання.','Відео готується'],
@@ -78,7 +78,7 @@ export async function renderKnowledgeEditor(target,{lang,api,videoFrame,notice,i
  function drawForm(){
   edit.replaceChildren();if(!draft)return;
   const langs=el('div','dy-re-langs');for(const c of LANGS){const q=button(c.toUpperCase(),()=>{if(!busy){code=c;draw()}},c===code?'is-active':'');q.setAttribute('aria-pressed',String(c===code));langs.append(q)}
-  edit.append(langs,field(w[7],input(draft.titles[code],v=>draft.titles[code]=v,false,140)),pictogramPicker(draft.pictogram,lang,v=>{draft.pictogram=v;update()},'book'));
+  edit.append(langs,field(w[7],input(draft.titles[code],v=>draft.titles[code]=v,false,140)),pictogramPicker(draft.pictogram,lang,v=>{draft.pictogram=v;update()},'book',api));
   const toolbar=el('nav','dy-k-tools');for(const [kind,i] of [['text',8],['image',9],['video',10]]){const addBlock=button(w[i],()=>{if(draft.blocks[code].length>=30)return;draft.blocks[code].push(kind==='text'?{kind,text:''}:kind==='image'?{kind,url:'',alt:''}:{kind,url:''});draw()},'dy-btn');addBlock.prepend(icon(kind));toolbar.append(addBlock)}
   edit.append(toolbar);
   for(const [i,b] of draft.blocks[code].entries()){

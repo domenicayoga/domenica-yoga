@@ -1,0 +1,29 @@
+/* One shell, before and after authentication. No legacy title or layout. */
+.dy-cabinet .dy-top{flex-shrink:0}
+.dy-cabinet .dy-main{flex:1}
+.dy-cabinet .dy-footer{flex-shrink:0}
+.dy-cabinet.dy-boot .dy-language-inline{display:none}
+.dy-cabinet.dy-boot .dy-language-menu{display:block}
+.dy-cabinet.dy-boot .dy-top>a:last-child:not(.brand){display:none}
+.dy-cabinet .dy-student-account:not(:empty){display:block;min-width:0}
+.dy-cabinet .dy-student-account .dy-account-inline{margin:0;display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.dy-cabinet .dy-student-account .dy-account-inline>span{display:block;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dy-cabinet .dy-student-account .dy-account-inline .dy-btn{white-space:nowrap}
+.dy-boot-status{display:flex;align-items:center;justify-content:center;gap:10px;min-height:180px;color:var(--blue,#607C91);font-size:14px}
+.dy-boot-spinner{width:20px;height:20px;border:1.5px solid #d5d4ce;border-top-color:var(--navy,#242B38);border-radius:50%;animation:dy-boot-spin .8s linear infinite;flex:none}
+@keyframes dy-boot-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.dy-boot-spinner{animation:none;border-color:var(--blue,#607C91)}}
+@media(min-width:851px){
+ .dy-cabinet .dy-top,.dy-cabinet.dy-student-ui .dy-top,.dy-cabinet.dy-studio-ui .dy-top{width:min(1180px,calc(100% - 36px));max-width:1180px;height:65px;min-height:65px;padding-block:0}
+ .dy-cabinet .dy-footer{width:min(1180px,calc(100% - 36px));max-width:1180px}
+ .dy-cabinet.dy-studio-ui .dy-main{width:min(1180px,calc(100% - 36px));max-width:1180px}
+}
+@media(max-width:720px){.dy-cabinet .dy-student-account .dy-account-inline>span{max-width:85px}}
+.dy-cms-body:empty::after{content:'';display:block;width:20px;height:20px;border:1.5px solid #d5d4ce;border-top-color:var(--navy,#242B38);border-radius:50%;margin:55px auto;animation:dy-boot-spin .8s linear infinite}
+@media(prefers-reduced-motion:reduce){.dy-cms-body:empty::after{animation:none}}
+.dy-cabinet .dy-top .dy-language-inline{display:none}
+.dy-cabinet .dy-top .dy-language-menu{display:block;position:relative;z-index:10}
+.dy-cabinet:not(.dy-auth-page) .dy-top>a:last-child:not(.brand){display:none}
+@media(max-width:720px){
+ .dy-cabinet.dy-studio-ui .dy-top .dy-student-crumbs{grid-row:2;grid-column:1/-1;align-self:start;justify-self:start}
+}

@@ -1,3 +1,4 @@
+import {pictogramList,pictogramUpload,pictogramImage} from './pictogram-upload.mjs';
 import {knowledgeAdmin,knowledgeForStudent,knowledgePlay} from './knowledge-editor.mjs';
 import {rootEditorMeta,ensureRootEditor,rootEditorRows,rootEditorStatement,rootEditorGoal} from './root-editor.mjs';
 import {rootUnlockDay,rootLesson} from './root-schedule.mjs';
@@ -57,6 +58,8 @@ async function api(req,env,url){
  if(/^\/api\/cabinet\/sales\/return\/(ua|en|fr)$/.test(path)&&['GET','POST'].includes(req.method))return Response.redirect(ORIGIN+'/'+path.split('/').pop()+'/account/',303);
  if(path==='/api/cabinet/sales/callback')return json(await callback(env,req));
  need(enabled(env),'setup',503);
+ const pictogramAsset=path.match(/^\/api\/cabinet\/pictograms\/([a-f0-9]{32})\.png$/);
+ if(pictogramAsset&&req.method==='GET')return pictogramImage(env.DB,pictogramAsset[1]);
  if(req.method!=='GET')need(req.headers.get('Origin')===ORIGIN,'invalid_origin',403);
  const a=await authenticate(req,env); const now=epoch(); const lang=langOf(url.searchParams.get('lang'));
  if(path==='/api/cabinet/me'&&req.method==='GET'){
@@ -88,6 +91,8 @@ async function api(req,env,url){
   const b=await body(req,4000);return json(await knowledgePlay(env,material,lang,b.index,stream,a.admin?null:e.ends_at));
  }
  if(path.startsWith('/api/cabinet/admin/'))need(a.admin,'forbidden',403);
+ if(path==='/api/cabinet/admin/pictograms'&&req.method==='GET')return json(await pictogramList(env.DB));
+ if(path==='/api/cabinet/admin/pictograms'&&req.method==='POST')return json(await pictogramUpload(env.DB,await body(req,190000)));
  if(/^\/api\/cabinet\/admin\/knowledge(?:\/|$)/.test(path))return json(await knowledgeAdmin(env,path.slice('/api/cabinet/admin/knowledge'.length).replace(/^\//,''),req.method,req.method==='POST'?await body(req,150000):{},stream));
 
  if(/^\/api\/cabinet\/(admin\/)?club(?:\/|$)/.test(path)&&['GET','POST'].includes(req.method))return json(await clubApi(env,a,path.slice('/api/cabinet/'.length),req.method,req.method==='POST'?await body(req):{},stream));

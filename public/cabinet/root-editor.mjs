@@ -1,4 +1,4 @@
-import {pictogram,pictogramPicker,resizableEditor} from './editor-pictograms.mjs?v=2300';
+import {pictogram,pictogramPicker,resizableEditor} from './editor-pictograms.mjs?v=2310';
 // ROOT Studio only. Existing 40 lesson IDs and localized fields are preserved.
 const C={
  ua:['Тренування','Редагування','Як бачить учень','Зберегти','Є незбережені зміни','Збережено','Тиждень','Назва','Складність','Тривалість','Інвентар','Ціль тренування','Опис','Посилання на відео','Перевірити','Чернетка','Опубліковано','Скасувати зміни','Легкий','Середній','Високий','Не задано','хв','Бонус','Залишити незбережені зміни?','Натисни «Перевірити» та запусти відео у цьому плеєрі.','Чернетка не замінює опубліковану версію.','Позначити як виконане','Відео не додано','Додати','Додати пункт списку','Нумерований пункт','Збережена чернетка','Поточна опублікована версія','Мова вмісту','Проблема з відео? Перевір дозволи на вбудовування.','Власний інвентар','Підтвердити публікацію?','Зміни відхилено','Поточний запис','Зберігаємо…'],
@@ -82,7 +82,7 @@ export function renderRootEditor(target,{lang,api,data,stored,meta,initialId,onS
   editor.replaceChildren();
   const languages=el('div','dy-re-langs');languages.setAttribute('aria-label',w[34]);
   for(const c of LANGS){const q=b(c.toUpperCase(),()=>{if(c===code||busy)return;code=c;resetVideo();drawForm();drawList();update()},c===code?'is-active':'');q.setAttribute('aria-pressed',String(c===code));languages.append(q)}editor.append(languages);
-  editor.append(addField(w[7],input('title_'+code,'text',140)),pictogramPicker(row.pictogram,lang,v=>{row.pictogram=v;update()}));
+  editor.append(addField(w[7],input('title_'+code,'text',140)),pictogramPicker(row.pictogram,lang,v=>{row.pictogram=v;update()},'workout',api));
   const pair=el('div','dy-re-pair'),level=selectField(LEVELS.map((v,i)=>[v,w[i===0?21:17+i]]),row.difficulty||'',v=>row.difficulty=v);
   const duration=input('duration','number');duration.min='1';duration.max='180';duration.step='1';
   pair.append(addField(w[8],level),addField(w[9]+' · '+w[22],duration));editor.append(pair);
