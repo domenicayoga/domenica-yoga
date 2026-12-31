@@ -33,3 +33,9 @@
 .dy-flow-editor .dy-flow-publish{display:flex;gap:7px;align-items:center;flex-shrink:0;font:inherit;font-size:13px;padding:8px 0}
 .dy-flow-editor .dy-flow-publish input{accent-color:#779A83}
 .dy-flow-editor .dy-re-preview-card .dy-text{white-space:pre-wrap}
+
+/* Studio background only. Preview/student mode retains the original background. */
+.dy-cabinet.dy-studio-ui{
+  background-color:#E3EBE6;
+  background-image:none;
+}
