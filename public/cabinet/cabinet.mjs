@@ -24,6 +24,51 @@ let adminTab=0,adminLesson=1,adminMaterial=0,adminLanguage=lang,rootEditorGuard=
 function leaveRootEditor(){if(rootEditorGuard&&!rootEditorGuard.canLeave())return false;rootEditorGuard=null;return true}
 function languageTabs(form,groups){const bar=el('div','dy-lang-tabs');const buttons=[];const select=code=>{adminLanguage=code;for(const [k,g] of Object.entries(groups))g.hidden=k!==code;for(const [k,b] of buttons){b.classList.toggle('primary',k===code);b.setAttribute('aria-pressed',String(k===code))}};for(const code of ['ua','en','fr']){const b=btn(code.toUpperCase(),()=>select(code));buttons.push([code,b]);bar.append(b)}form.append(bar,...Object.values(groups));select(adminLanguage);}
 function lessonEquipmentImages(value){const chosen=inventory.filter(([,names])=>names.some(n=>String(value||'').split(' · ').includes(n)));if(!chosen.length)return null;const grid=el('div','dy-session-equipment');for(const [id,names] of chosen){const card=el('div'),img=el('img');img.src='/assets/equipment/'+id+'.webp';img.alt=names[equipmentLang(lang)];img.loading='lazy';card.append(img,el('small','',img.alt));grid.append(card)}return grid;}
+// Student lesson: each piece of equipment has one caption; preserve custom equipment.
+const studentGearAliases={
+ roller:['рол','ролл','масажний ролик','foam roll','roller','rouleau'],
+ 'massage-balls':['м’ячі','м’ячики','масажні м’ячі','масажний м’яч','масажний м’ячик','massage ball','balles de massage'],
+ blocks:['блоки','йога блоки','блок','blocks','yoga block','briques'],
+ 'soft-ball':['м’який м’ячик','м’який м’яч','soft ball','pilates ball','ballon souple'],
+ 'fitness-ball':['фітбол','великий м’яч','exercise ball','fitball','ballon de fitness'],
+ blanket:['ковдра','рушник','blanket','towel','couverture','serviette'],
+ weights:['гантелі','пляшки','dumbbells','water bottles','haltères','bouteilles']
+};
+const gearNorm=value=>String(value||'').trim().toLowerCase().replace(/[’‘`ʼ]/g,"'").replace(/[.!]+$/,'').replace(/\s+/g,' ');
+const gearParts=value=>String(value||'').split(/\s*·\s*|,|;/).map(x=>x.trim()).filter(Boolean);
+function studentGearItems(value){
+ const seen=new Set(),items=[];
+ for(const raw of gearParts(value)){
+  const match=inventory.find(([id,names])=>[...names,...(studentGearAliases[id]||[])].some(n=>gearNorm(n)===gearNorm(raw)));
+  const key=match?'asset:'+match[0]:'text:'+gearNorm(raw);
+  if(seen.has(key))continue;seen.add(key);
+  items.push({key,id:match?.[0],label:match?match[1][equipmentLang(lang)]:raw,raw});
+ }
+ return items;
+}
+function studentEquipmentBlock(items){
+ const block=el('div','dy-student-gear'),label=el('p','dy-student-gear-label',practiceWords[3]),grid=el('div','dy-student-gear-grid');
+ for(const item of items){
+  const card=el('div','dy-student-gear-item');
+  if(item.id){
+   const image=el('img');image.src='/assets/equipment/'+item.id+'.webp';image.alt='';image.loading='lazy';image.decoding='async';
+   image.addEventListener('error',()=>image.remove());card.append(image);
+  }
+  card.append(el('span','dy-student-gear-caption',item.label));grid.append(card);
+ }
+ block.append(label,grid);return block;
+}
+function removeRepeatedGear(text,items){
+ if(!items.length)return String(text||'');
+ const keys=new Set(items.map(item=>item.key));
+ return String(text||'').split(/\r?\n/).filter(line=>{
+  const m=line.match(/^\s*(?:Дод\.\s*обладнання|Додаткове обладнання|Додатковий інвентар|Обладнання|Інвентар|Additional equipment|Extra equipment|Equipment|Matériel supplémentaire|Matériel)\s*:\s*(.+)\s*$/i);
+  if(!m)return true;
+  const listed=studentGearItems(m[1]);
+  // Drop only a pure list whose every item is already represented above.
+  return !listed.length||!listed.every(item=>keys.has(item.key));
+ }).join('\n').trim();
+}
 function equipmentPicker(form,l){const p=el('fieldset','dy-equipment-picker');p.append(el('legend','',cms.choose));const checks=[],k=equipmentLang(lang);for(const [id,names] of inventory){const label=el('label','dy-equip-option'),im=el('img'),c=el('input');im.src='/assets/equipment/'+id+'.webp';im.alt='';c.type='checkbox';c.checked=names.some((name,i)=>String(l['equipment_'+['ua','en','fr'][i]]||'').split(' · ').includes(name));label.append(im,c,el('span','',names[k]));checks.push([c,names]);p.append(label)}p.append(btn(cms.apply,()=>{for(const [i,code] of ['ua','en','fr'].entries())form.elements['equipment_'+code].value=checks.filter(([c])=>c.checked).map(([,names])=>names[i]).join(' · ')}));p.append(el('small','dy-muted',cms.custom));form.prepend(p);}
 function inventoryCards(){const g=el('div','dy-inventory');const k=equipmentLang(lang);for(const [id,names,notes] of inventory){const c=el('article','dy-inventory-card'),im=el('img');im.src='/assets/equipment/'+id+'.webp';im.alt=names[k];im.loading='lazy';im.decoding='async';c.append(im,el('strong','',names[k]),el('small','',notes[k]));g.append(c)}return g}
 function videoFrame(url,title){const player=el('div','dy-player'),f=el('iframe');f.src=url;f.title=title;f.allow='autoplay; encrypted-media; picture-in-picture; gyroscope; accelerometer';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';player.append(f);return player}
@@ -195,11 +240,38 @@ function renderStudentProfile(){
  const page=el('section','dy-student-profile');page.setAttribute('aria-labelledby','dy-profile-title');
  const inner=el('div','dy-profile-inner'),head=el('div','dy-profile-head'),title=el('h1','',profileCopy.title);title.id='dy-profile-title';title.tabIndex=-1;
  const close=btn(({ua:'← До кабінету',en:'← Back to account',fr:'← Retour à mon espace'}[lang]),closeStudentProfile);head.append(title,close);inner.append(head);
- const msg=el('p','dy-message');msg.id='dy-profile-notice';msg.hidden=true;msg.setAttribute('role','status');inner.append(msg);
- const form=el('form','dy-profile-name-form'),label=el('label','',profileCopy.name),input=el('input');input.type='text';input.name='firstName';input.autocomplete='given-name';input.maxLength=80;input.required=true;input.value=clerk.user.firstName||'';label.append(input);
- const save=el('button','dy-btn primary',t[25]);save.type='submit';form.append(label,save);
- form.addEventListener('submit',async e=>{e.preventDefault();const name=input.value.trim();if(!name){input.focus();return}save.disabled=true;try{const updated=await clerk.user.update({firstName:name});input.value=updated.firstName||name;const trigger=root.querySelector('.dy-profile-trigger');if(trigger)trigger.textContent=input.value;notice(profileCopy.saved)}catch(err){notice(err?.errors?.[0]?.longMessage||err?.message||t[36],true)}finally{save.disabled=false}});
- const email=el('p','dy-profile-email');email.append(el('span','dy-profile-email-label',({ua:'Електронна пошта',en:'Email address',fr:'Adresse e-mail'}[lang])+': '),el('span','',model.email));const identity=panel();identity.classList.add('dy-profile-identity');identity.append(form,email);inner.append(identity);
+ const msg=el('p','dy-message dy-profile-feedback');msg.id='dy-profile-notice';msg.hidden=true;msg.setAttribute('role','status');
+ const identity=panel();identity.classList.add('dy-profile-identity');
+ const nameSlot=el('div','dy-profile-name-slot');
+ const nameCopy={ua:['Редагувати ім’я','Скасувати','Не вказано'],en:['Edit name','Cancel','Not set'],fr:['Modifier le prénom','Annuler','Non renseigné']}[lang];
+ let savedName=clerk.user.firstName||'',saving=false,feedbackTimer=null;
+ function resetMessage(){clearTimeout(feedbackTimer);msg.hidden=true;msg.textContent='';msg.classList.remove('dy-error')}
+ function showName(focus=false){
+  const read=el('div','dy-profile-name-read'),label=el('span','dy-profile-email-label',profileCopy.name+':'),value=el('span','dy-profile-name-value',savedName||nameCopy[2]);
+  const edit=el('button','dy-profile-name-edit');edit.type='button';edit.setAttribute('aria-label',nameCopy[0]);edit.title=nameCopy[0];
+  edit.append(lineIcon('<path d="m15 5 4 4M4 20l5-1 11-11a1.4 1.4 0 0 0 0-2l-2-2a1.4 1.4 0 0 0-2 0L5 15z"/>'));
+  edit.onclick=()=>showEdit();read.append(label,value,edit);nameSlot.replaceChildren(read);if(focus)edit.focus();
+ }
+ function showEdit(){
+  resetMessage();const form=el('form','dy-profile-name-form'),label=el('label','',profileCopy.name),input=el('input');input.type='text';input.name='firstName';input.autocomplete='given-name';input.maxLength=80;input.required=true;input.value=savedName;label.append(input);
+  const actions=el('div','dy-profile-name-actions'),save=el('button','dy-btn primary',t[25]),cancel=el('button','dy-btn',nameCopy[1]);save.type='submit';cancel.type='button';cancel.onclick=()=>{if(!saving){resetMessage();showName(true)}};
+  actions.append(save,cancel);form.append(label,actions);nameSlot.replaceChildren(form);input.focus();input.select();
+  form.addEventListener('keydown',e=>{if(e.key==='Escape'&&!saving){e.preventDefault();cancel.click()}});
+  form.addEventListener('submit',async e=>{
+   e.preventDefault();if(saving)return;const name=input.value.trim();if(!name){input.focus();return}
+   if(name===savedName){resetMessage();showName(true);return}
+   saving=true;save.disabled=cancel.disabled=input.disabled=true;resetMessage();
+   try{
+    const updated=await clerk.user.update({firstName:name});savedName=updated.firstName||name;
+    const trigger=root.querySelector('.dy-profile-trigger');if(trigger)trigger.textContent=savedName;
+    if(nameSlot.isConnected){showName(true);notice(profileCopy.saved);const success=msg.textContent;feedbackTimer=setTimeout(()=>{if(msg.isConnected&&!msg.classList.contains('dy-error')&&msg.textContent===success)resetMessage()},3500)}
+   }catch(err){if(nameSlot.isConnected){notice(err?.errors?.[0]?.longMessage||err?.message||t[36],true);input.disabled=false;input.focus()}}
+   finally{saving=false;save.disabled=cancel.disabled=input.disabled=false}
+  });
+ }
+ showName();
+ const email=el('p','dy-profile-email');email.append(el('span','dy-profile-email-label',({ua:'Електронна пошта',en:'Email address',fr:'Adresse e-mail'}[lang])+': '),el('span','',model.email));
+ identity.append(nameSlot,email,msg);inner.append(identity);
  const heading=el('h3','',salesWords[20]),tabs=el('div','dy-profile-tabs'),sales=el('section','dy-profile-sales');inner.append(heading,tabs,sales);page.append(inner);app.append(page);
  const buttons=[];
  async function select(id){
@@ -409,7 +481,7 @@ let celebrateId=null;
 function sparkle(container){const burst=el('span','dy-sparkle');burst.setAttribute('aria-hidden','true');for(let i=0;i<12;i++){const star=el('i','','✦');star.style.setProperty('--dx',Math.cos(i*Math.PI/6)*68+'px');star.style.setProperty('--dy',Math.sin(i*Math.PI/6)*45+'px');star.style.color=['#F2B500','#607C91','#779A83'][i%3];burst.append(star)}container.append(burst);setTimeout(()=>burst.remove(),1000)}
 function videoLanguageLabel(code){return ({ua:'Українська',en:'English',fr:'Français'})[code]||''}
 function localizedPlayer(parent,path,langs,initial,title){const choices=el('div','dy-row'),holder=el('div');let version=0;const load=async code=>{const n=++version;holder.replaceChildren();try{const p=await api(path+'?lang='+encodeURIComponent(code),{});if(n!==version||!holder.isConnected)return;holder.replaceChildren(el('small','dy-muted',videoLanguageLabel(p.language)),videoFrame(p.url,title));for(const b of choices.children)b.classList.toggle('primary',b.textContent===videoLanguageLabel(p.language));return true;}catch(e){if(n===version&&holder.isConnected)holder.replaceChildren(el('p','dy-error',e.message),btn(t[37],()=>load(code)));}};if(langs?.length>1){for(const code of langs)choices.append(btn(videoLanguageLabel(code),()=>load(code),code===initial));parent.append(choices)}parent.append(holder);return load(initial||lang);}
-async function showLesson(l,scroll=true){selected=l.id;const d=document.querySelector('#dy-detail');d.replaceChildren();const head=el('div','dy-detail-nav');const previous=model.lessons.find(x=>x.id===l.id-1),next=model.lessons.find(x=>x.id===l.id+1);const arrow=(other,label,symbol)=>{if(!other||(compact()&&!other.available))return el('span');const b=btn(symbol,()=>openSession(other.id));b.setAttribute('aria-label',label);b.title=label;return b};const heading=el('div');heading.append(el('span','dy-kicker',`${lang==='ua'?'Тренування':t[8]} ${String(l.id).padStart(2,'0')} / 40`),el('h2','',l.title||`${t[8]} ${l.id}`));head.append(arrow(previous,practiceWords[5],'‹'),heading,arrow(next,practiceWords[6],'›'));d.append(head);if(!l.available){d.append(el('p','dy-locked-message',future(l)?practiceWords[1]+' '+shortDate(l.unlock):t[11]));return}const extra=extraEquipment(l);if(extra){d.append(el('p','dy-equipment-label',practiceWords[3]+': '+extra));const gear=lessonEquipmentImages(extra);if(compact()&&gear)gear.classList.add("ra-gear");if(gear)d.append(gear)}else d.append(el('p','dy-muted',practiceWords[2]));if(l.goal){const goal=el('p','dy-text dy-lesson-goal');goal.append(el('strong','',({ua:'Ціль тренування',en:'Workout goal',fr:'Objectif de la séance'})[lang]+': '),document.createTextNode(l.goal));d.append(goal)}if(l.text){const text=el(compact()?'details':'div','dy-lesson-guidance');text.append(compact()?el('summary','',labels[1]):el('h3','',practiceWords[14]),el('p','dy-text',l.text));d.append(text)}if(scroll)d.scrollIntoView({behavior:'smooth',block:'start'});const loaded=await localizedPlayer(d,`lesson/${l.id}/play`,l.videoLanguages,l.videoLanguage,l.title||t[8]);if(!loaded||selected!==l.id||!d.isConnected)return;if(l.bonus||l.hasBonusVideo){const bonus=el('details','dy-bonus');bonus.append(el('summary','',ui[8]));if(l.bonus)bonus.append(el('p','dy-text',l.bonus));if(l.hasBonusVideo)bonus.append(btn(ui[15],async()=>{await localizedPlayer(bonus,`lesson/${l.id}/bonus`,l.bonusVideoLanguages,lang,ui[8])}));d.append(bonus)}if(!model.admin||model.state==='active'){const wrap=el('div','dy-complete-wrap'),b=btn(l.completed?'✓ '+practiceWords[12]:t[12],async()=>{await api(`lesson/${l.id}/complete`,{});celebrateId=l.id;await refresh()},true);b.classList.add('dy-complete');if(l.completed){b.classList.add('is-done');b.setAttribute('aria-disabled','true');b.disabled=true}wrap.append(b);d.append(wrap);if(celebrateId===l.id&&l.completed){celebrateId=null;sparkle(wrap);wrap.append(el('small','dy-muted',practiceWords[13]))}}}
+async function showLesson(l,scroll=true){selected=l.id;const d=document.querySelector('#dy-detail');d.replaceChildren();const head=el('div','dy-detail-nav');const previous=model.lessons.find(x=>x.id===l.id-1),next=model.lessons.find(x=>x.id===l.id+1);const arrow=(other,label,symbol)=>{if(!other||(compact()&&!other.available))return el('span');const b=btn(symbol,()=>openSession(other.id));b.setAttribute('aria-label',label);b.title=label;return b};const heading=el('div');heading.append(el('span','dy-kicker',`${lang==='ua'?'Тренування':t[8]} ${String(l.id).padStart(2,'0')} / 40`),el('h2','',l.title||`${t[8]} ${l.id}`));head.append(arrow(previous,practiceWords[5],'‹'),heading,arrow(next,practiceWords[6],'›'));d.append(head);if(!l.available){d.append(el('p','dy-locked-message',future(l)?practiceWords[1]+' '+shortDate(l.unlock):t[11]));return}const extra=extraEquipment(l),gearItems=studentGearItems(extra);if(gearItems.length){d.append(studentEquipmentBlock(gearItems))}else d.append(el('p','dy-muted',practiceWords[2]));if(l.goal){const goal=el('p','dy-text dy-lesson-goal');goal.append(el('strong','',({ua:'Ціль тренування',en:'Workout goal',fr:'Objectif de la séance'})[lang]+': '),document.createTextNode(l.goal));d.append(goal)}const guidance=removeRepeatedGear(l.text,gearItems);if(guidance){const text=el(compact()?'details':'div','dy-lesson-guidance');text.append(compact()?el('summary','',labels[1]):el('h3','',practiceWords[14]),el('p','dy-text',guidance));d.append(text)}if(scroll)d.scrollIntoView({behavior:'smooth',block:'start'});const loaded=await localizedPlayer(d,`lesson/${l.id}/play`,l.videoLanguages,l.videoLanguage,l.title||t[8]);if(!loaded||selected!==l.id||!d.isConnected)return;if(l.bonus||l.hasBonusVideo){const bonus=el('details','dy-bonus');bonus.append(el('summary','',ui[8]));if(l.bonus)bonus.append(el('p','dy-text',l.bonus));if(l.hasBonusVideo)bonus.append(btn(ui[15],async()=>{await localizedPlayer(bonus,`lesson/${l.id}/bonus`,l.bonusVideoLanguages,lang,ui[8])}));d.append(bonus)}if(!model.admin||model.state==='active'){const wrap=el('div','dy-complete-wrap'),b=btn(l.completed?'✓ '+practiceWords[12]:t[12],async()=>{await api(`lesson/${l.id}/complete`,{});celebrateId=l.id;await refresh()},true);b.classList.add('dy-complete');if(l.completed){b.classList.add('is-done');b.setAttribute('aria-disabled','true');b.disabled=true}wrap.append(b);d.append(wrap);if(celebrateId===l.id&&l.completed){celebrateId=null;sparkle(wrap);wrap.append(el('small','dy-muted',practiceWords[13]))}}}
 
 function field(form,label,name,type='text',value=''){const l=el('label','',label),i=el(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type;i.name=name;i.value=value;l.append(i);form.append(l);return i}
 function submit(form,label,fn){const b=el('button','dy-btn primary',label);b.type='submit';form.append(b);form.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{const result=await fn(Object.fromEntries(new FormData(form)));if(result!==false)notice(t[35])}catch(e){notice(e.message,true)}finally{b.disabled=false}}}

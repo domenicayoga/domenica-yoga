@@ -1,0 +1,31 @@
+/* Student refinements — scoped to ROOT lesson, FLOW library and profile. */
+.dy-cabinet .dy-student-gear{margin:12px 0 18px;min-width:0}
+.dy-cabinet .dy-student-gear-label{margin:0 0 10px;text-align:center;color:#45596a;font:inherit;font-weight:400}
+.dy-cabinet .dy-student-gear-grid{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:12px 16px}
+.dy-cabinet .dy-student-gear-item{width:min(100%,260px);min-width:0;display:grid;gap:6px;justify-items:center;text-align:center}
+.dy-cabinet .dy-student-gear-item img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;aspect-ratio:auto;border-radius:9px}
+.dy-cabinet .dy-student-gear-caption{font:inherit;font-size:14px;line-height:1.35;overflow-wrap:anywhere;max-width:100%}
+@media(max-width:720px){
+ .dy-cabinet .dy-student-gear-grid{gap:12px 10px}
+ .dy-cabinet .dy-student-gear-item{width:min(220px,calc((100% - 10px)/2))}
+ .dy-cabinet .dy-student-gear-caption{font-size:12px}
+}
+
+/* Reset marketing-site section padding only in these cabinet sections. */
+.dy-cabinet.dy-student-ui .dy-practice-switch:has(+.dy-club-shell){padding-bottom:0;margin-bottom:16px}
+.dy-cabinet .dy-club-shell,.dy-cabinet .dy-club-shell>.dy-flow-library{margin:0;padding:0}
+.dy-cabinet.dy-student-ui .dy-club-shell>.dy-flow-library .dy-flow-toolbar{margin:0 0 18px}
+.dy-cabinet.dy-profile-page .dy-student-profile,.dy-cabinet.dy-profile-page .dy-profile-sales{padding:0;margin:0}
+.dy-cabinet.dy-profile-page .dy-main{padding-top:20px}
+.dy-cabinet.dy-profile-page .dy-profile-inner{gap:12px}
+.dy-cabinet.dy-profile-page .dy-profile-name-read{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.dy-cabinet.dy-profile-page .dy-profile-name-value{font-weight:500;overflow-wrap:anywhere;min-width:0}
+.dy-cabinet.dy-profile-page .dy-profile-name-edit{display:inline-grid;place-items:center;width:40px;height:40px;padding:8px;background:transparent;border:0;border-radius:8px;color:var(--navy);font:inherit;cursor:pointer;flex:none}
+.dy-cabinet.dy-profile-page .dy-profile-name-edit:hover{background:#f4f1ea}
+.dy-cabinet.dy-profile-page .dy-profile-name-edit:focus-visible{outline:2px solid #607c91;outline-offset:2px}
+.dy-cabinet.dy-profile-page .dy-profile-name-edit .dy-line-icon{width:20px;height:20px}
+.dy-cabinet.dy-profile-page .dy-profile-name-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.dy-cabinet.dy-profile-page .dy-profile-feedback{margin:0;font:inherit;font-size:13px;color:#52765e}
+.dy-cabinet.dy-profile-page .dy-profile-feedback.dy-error{color:#8e352a}
+.dy-cabinet.dy-profile-page .dy-profile-feedback[hidden]{display:none}
+@media(max-width:720px){.dy-cabinet.dy-profile-page .dy-main{padding-top:14px}}
