@@ -95,7 +95,8 @@
 .dy-cabinet.dy-student-ui .dy-practice-mark.brand-product-mark{height:auto;aspect-ratio:1;min-width:0;max-width:100%;margin:0}
 .dy-cabinet.dy-student-ui .dy-practice-card.life .dy-practice-mark{filter:grayscale(1)}
 .dy-cabinet.dy-student-ui .dy-product-name{white-space:nowrap;display:inline-block}
-.dy-cabinet.dy-student-ui .dy-product-dot{font-size:.52em;vertical-align:top;line-height:1;position:relative;top:.12em;margin-left:.06em}
+.dy-cabinet.dy-student-ui .dy-product-dot{display:inline-block;width:.18em;height:.18em;min-width:.18em;font-size:inherit;line-height:0;vertical-align:.54em;vertical-align:calc(1cap - .18em);margin-left:.07em;border-radius:50%;background:var(--yellow,#F2B500);color:transparent;overflow:hidden}
+.dy-cabinet.dy-student-ui .dy-profile-tabs .dy-btn.primary .dy-product-dot{box-shadow:0 0 0 1px var(--navy)}
 .dy-cabinet.dy-student-ui .dy-profile-trigger{font:inherit;font-weight:600;color:var(--navy);border:0;background:none;cursor:pointer;padding:6px 2px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dy-cabinet.dy-student-ui .dy-profile-trigger:hover{text-decoration:underline}
 .dy-cabinet.dy-student-ui .dy-profile-trigger:focus-visible{outline:2px solid #607c91;outline-offset:3px}
@@ -164,8 +165,9 @@
 .dy-segment.done .dy-segment-fill{background:#F2B500}
 .dy-segment.next .dy-segment-fill{background:transparent;border-color:#F2B500;box-shadow:0 0 0 .4px #F2B500}
 .dy-segment:focus-visible{outline:2px solid #607c91;outline-offset:1px;border-radius:5px}
-.dy-segment-tip{position:absolute;z-index:20;box-sizing:border-box;width:max-content;max-width:min(210px,100%);padding:7px 10px;background:#242B38;color:#fff;border-radius:7px;font:400 12px/1.35 'Favorit Book C','FavoritBookC',Manrope,Arial,sans-serif;pointer-events:none;white-space:normal;text-align:center}
-.dy-segment-tip[hidden]{display:none}
+.dy-segment .dy-segment-tip{display:none!important}
+.dy-segment-grid>.dy-segment-tip{position:absolute;z-index:20;box-sizing:border-box;width:max-content;max-width:min(210px,100%);padding:7px 10px;background:#242B38;color:#fff;border-radius:7px;font:400 12px/1.35 'Favorit Book C','FavoritBookC',Manrope,Arial,sans-serif;pointer-events:none;white-space:normal;text-align:center}
+.dy-segment-grid>.dy-segment-tip[hidden]{display:none!important}
 .dy-segment-week-number{display:block;font-size:12px;line-height:1.1;margin-top:0}
 .dy-segment.filling .dy-segment-fill{background:linear-gradient(to right,#F2B500 50%,#d1cec6 50%);background-size:200% 100%;animation:dy-segment-fill .4s ease-out both}
 @keyframes dy-segment-fill{from{background-position:100% 0}to{background-position:0 0}}
@@ -200,3 +202,34 @@
 .dy-journey-detail{margin-top:14px}
 @media(max-width:720px){.dy-cabinet.dy-student-ui .dy-top{font-size:12px;gap:7px}.dy-cabinet.dy-student-ui .dy-student-crumbs{font-size:12px}.dy-cabinet.dy-student-ui .dy-practice-picker .dy-practice-card{grid-template-columns:1fr;min-height:92px;gap:5px;padding:8px 4px}.dy-cabinet.dy-student-ui .dy-practice-copy strong{font-size:17px}.dy-cabinet.dy-student-ui .dy-practice-status{font-size:11px}.dy-cabinet.dy-student-ui .dy-student-progress-label{font-size:13px}.dy-segment-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 9px}.dy-cabinet.dy-student-ui .dy-student-deck{padding:0 10px 12px}.dy-cabinet.dy-student-ui .dy-student-deck .dy-course-nav .dy-btn{flex-direction:column;gap:4px;font-size:11px;min-height:53px}.dy-cabinet.dy-student-ui .dy-student-deck .dy-course-nav .dy-line-icon{width:18px;height:18px}.dy-cabinet.dy-student-ui .dy-journey-head h2{font-size:21px}.dy-prep-journey{grid-template-columns:repeat(auto-fit,minmax(60px,1fr))}.dy-journey-step:not(:last-child)::after{display:none}.dy-journey-title{font-size:11px}.dy-journey-links{grid-template-columns:repeat(2,minmax(0,1fr))}.dy-cabinet .dy-journey-link{font-size:12px;justify-content:flex-start}.dy-cabinet .dy-journey-link:nth-child(2n){border-right:0}}
 @media(prefers-reduced-motion:reduce){.dy-segment.filling .dy-segment-fill,.dy-segment.pulsing .dy-segment-fill{animation:none}.dy-segment.filling .dy-segment-fill{background:#F2B500}}
+
+/* v2.0.5: mobile cabinet. Keep the three product cards, never show legacy nested tips. */
+@media(max-width:720px){
+ .dy-cabinet.dy-student-ui .dy-practice-picker{gap:6px;align-items:stretch}
+ .dy-cabinet.dy-student-ui .dy-practice-picker .dy-practice-card{grid-template-columns:minmax(0,1fr);grid-template-rows:48px 1fr;align-content:start;align-items:start;justify-items:center;gap:8px;min-height:0;padding:10px 5px;text-align:center;border-radius:12px}
+ .dy-cabinet.dy-student-ui .dy-practice-mark.brand-product-mark{width:48px;height:48px}
+ .dy-cabinet.dy-student-ui .dy-practice-copy{display:grid;align-content:start;justify-items:center;width:100%;padding:0;text-align:center;gap:4px}
+ .dy-cabinet.dy-student-ui .dy-practice-copy strong{font-size:clamp(16px,4.2vw,20px)}
+ .dy-cabinet.dy-student-ui .dy-practice-status{font-size:11px;line-height:1.28;overflow-wrap:normal;word-break:normal;min-width:0}
+ .dy-cabinet.dy-student-ui .dy-practice-indicator{top:6px;right:5px}
+ .dy-cabinet.dy-student-ui .dy-practice-indicator svg,.dy-cabinet.dy-student-ui .dy-practice-indicator .dy-line-icon{width:15px;height:15px}
+ .dy-cabinet.dy-student-ui .dy-student-progress-label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+ .dy-segment-grid{gap:8px 12px}
+ .dy-cabinet .dy-segment{height:31px}
+ .dy-segment-fill{height:8px}
+ .dy-segment-grid>.dy-segment-tip{position:static;grid-column:1/-1;width:100%;max-width:100%;padding:8px 10px;overflow-wrap:anywhere;line-height:1.4;pointer-events:none}
+ .dy-cabinet.dy-student-ui .dy-student-deck .dy-course-nav .dy-btn{min-width:0;white-space:normal;word-break:normal;overflow-wrap:normal;font-size:12px;padding:8px 2px}
+ .dy-journey-title{overflow-wrap:normal;word-break:normal;font-size:12px;line-height:1.25}
+ .dy-cabinet .dy-journey-link{min-height:44px}
+}
+@media(max-width:480px){
+ .dy-segment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dy-prep-journey{display:flex;flex-wrap:wrap;justify-content:center;gap:15px 7px}
+ .dy-cabinet .dy-journey-step{flex:0 0 calc((100% - 14px)/3);min-width:0}
+ .dy-journey-circle{width:52px}
+ .dy-journey-title{font-size:11px}
+ .dy-cabinet.dy-student-ui .dy-student-deck .dy-course-nav .dy-btn{font-size:11px}
+}
+@media(hover:none) and (min-width:721px){
+ .dy-segment-grid>.dy-segment-tip{position:static;grid-column:1/-1;width:100%;max-width:100%;overflow-wrap:anywhere}
+}
