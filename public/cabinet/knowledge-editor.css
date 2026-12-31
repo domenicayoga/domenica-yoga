@@ -1,0 +1,45 @@
+/* ROOT / Knowledge only; reuse the existing editor grid and brand palette. */
+.dy-knowledge-editor .dy-re-head,.dy-knowledge-editor .dy-re-grid{grid-template-columns:minmax(0,23fr) minmax(0,42fr) minmax(0,35fr)}
+.dy-knowledge-editor .dy-re-head-cell:first-child{justify-content:space-between}
+.dy-knowledge-editor .dy-re-edit{gap:10px}
+.dy-knowledge-editor .dy-k-item{display:flex;align-items:center;gap:4px;padding:3px;border-bottom:1px solid var(--re-border)}
+.dy-knowledge-editor .dy-k-item:last-child{border-bottom:0}
+.dy-knowledge-editor .dy-k-item.is-active{background:#fff5da}
+.dy-knowledge-editor .dy-k-select{flex:1;min-width:0;display:flex;gap:8px;align-items:center;padding:10px 6px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.dy-knowledge-editor .dy-k-select .dy-line-icon{width:24px;height:24px;flex-shrink:0}
+.dy-knowledge-editor .dy-k-select svg{width:100%;height:100%;display:block}
+.dy-knowledge-editor .dy-k-select svg *{vector-effect:non-scaling-stroke;stroke-width:1.5px}
+.dy-knowledge-editor .dy-k-item-copy{min-width:0;overflow-wrap:anywhere;font-weight:500;line-height:1.3}
+.dy-knowledge-editor .dy-k-status{display:flex;align-items:center;gap:5px;font-weight:400;font-size:12px;margin-top:4px}
+.dy-knowledge-editor .dy-k-status .is-published{background:#82976a;border-color:#82976a}
+.dy-knowledge-editor .dy-k-order{display:grid;gap:2px;flex:none}
+.dy-knowledge-editor .dy-k-small{background:none;color:inherit;border:0;border-radius:5px;cursor:pointer;padding:4px 7px;font:inherit;min-width:26px}
+.dy-knowledge-editor .dy-k-small:hover{background:#eeeae2}
+.dy-knowledge-editor .dy-k-small:disabled{opacity:.35;cursor:default}
+.dy-knowledge-editor .dy-k-tools{display:flex;flex-wrap:wrap;gap:5px;justify-content:space-between;padding:4px 0 9px;border-bottom:1px solid var(--re-border)}
+.dy-knowledge-editor .dy-k-tools .dy-btn{flex:1;white-space:nowrap;margin:0}
+.dy-knowledge-editor .dy-k-block{border:1px solid var(--re-border);border-radius:8px;overflow:hidden}
+.dy-knowledge-editor .dy-k-block-head{display:flex;align-items:center;gap:4px;background:#faf9f6;padding:6px 8px;border-bottom:1px solid var(--re-border)}
+.dy-knowledge-editor .dy-k-block-head strong{flex:1;font-size:14px;font-weight:500}
+.dy-knowledge-editor .dy-k-block-body{display:grid;gap:8px;padding:9px}
+.dy-knowledge-editor .dy-k-block-body textarea{min-height:96px;resize:vertical}
+.dy-knowledge-editor .dy-k-published{display:flex;gap:7px;align-items:center;font-size:14px}
+.dy-knowledge-editor .dy-k-published input{accent-color:#52765e;width:18px;height:18px}
+.dy-knowledge-editor .dy-k-preview h3{margin:0 0 10px;font:inherit;font-weight:500;font-size:21px}
+.dy-knowledge-editor .dy-k-preview{display:grid;gap:10px}
+.dy-knowledge-text{line-height:1.55;overflow-wrap:anywhere}
+.dy-knowledge-text p{white-space:pre-wrap;margin:0 0 7px}
+.dy-knowledge-text :is(ul,ol){padding-left:22px;margin:6px 0 10px}
+.dy-knowledge-text a{color:inherit;text-decoration:underline}
+.dy-knowledge-image{display:block;width:100%;max-width:100%;height:auto;object-fit:contain;border-radius:8px;margin:10px 0}
+.dy-knowledge-player{display:grid;place-items:center;min-height:100px;aspect-ratio:16/9;background:#f4f1ea;border-radius:10px;margin:10px 0;overflow:hidden}
+.dy-knowledge-player .dy-player{width:100%;margin:0}
+.dy-knowledge-editor .dy-k-check-result .dy-player{width:100%}
+.dy-knowledge-editor.is-saving .dy-re-edit{pointer-events:none;opacity:.7}
+@media(max-width:850px){.dy-knowledge-editor .dy-re-head,.dy-knowledge-editor .dy-re-grid{grid-template-columns:minmax(0,29fr) minmax(0,71fr)}}
+@media(max-width:550px){.dy-knowledge-editor .dy-re-head,.dy-knowledge-editor .dy-re-grid{grid-template-columns:1fr}}
+.dy-knowledge-editor .dy-k-icon{display:inline-grid;width:19px;height:19px;flex:none;place-items:center}
+.dy-knowledge-editor .dy-k-icon svg{width:100%;height:100%;display:block}
+.dy-knowledge-editor .dy-k-icon svg *{vector-effect:non-scaling-stroke;stroke-width:1.5px}
+.dy-knowledge-editor .dy-k-tools .dy-btn{display:flex;align-items:center;justify-content:center;gap:6px}
+.dy-knowledge-editor .dy-k-thumb .dy-knowledge-image{max-height:160px;width:auto;max-width:100%;margin:0 auto}

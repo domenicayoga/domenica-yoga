@@ -1,3 +1,4 @@
+import {knowledgeAdmin,knowledgeForStudent,knowledgePlay} from './knowledge-editor.mjs';
 import {rootEditorMeta,ensureRootEditor,rootEditorRows,rootEditorStatement,rootEditorGoal} from './root-editor.mjs';
 import {rootUnlockDay,rootLesson} from './root-schedule.mjs';
 import {saleAnalytics} from './sales-analytics.mjs';
@@ -64,7 +65,7 @@ async function api(req,env,url){
  const {results:progress}=active?await env.DB.prepare('SELECT lesson_id FROM progress WHERE user_id=?').bind(a.id).all():{results:[]};
  const materials=active||a.admin?(await env.DB.prepare('SELECT * FROM course_materials WHERE published=1 ORDER BY section,sort_order,id').all()).results:[];
  const prepDone=active?(await env.DB.prepare('SELECT material_id FROM prep_progress WHERE user_id=?').bind(a.id).all()).results.map(x=>x.material_id):[];
- const safeMaterials=materials.map(m=>({id:m.id,section:m.section,title:m['title_'+lang]||m.title_ua||m.title_en||m.title_fr,text:m['text_'+lang]||m.text_ua||m.text_en||m.text_fr,hasVideo:!!videoChoice(m,lang).uid,videoLanguages:videoLanguages(m),videoLanguage:videoChoice(m,lang).language,completed:prepDone.includes(m.id)}));
+ const safeMaterials=materials.map(m=>({id:m.id,section:m.section,title:m['title_'+lang]||m.title_ua||m.title_en||m.title_fr,text:m['text_'+lang]||m.text_ua||m.text_en||m.text_fr,hasVideo:!!videoChoice(m,lang).uid,videoLanguages:videoLanguages(m),videoLanguage:videoChoice(m,lang).language,completed:prepDone.includes(m.id),...(m.section==='library'&&knowledgeForStudent(m,lang)?{knowledge:knowledgeForStudent(m,lang)}:{})}));
  const rootMetadata=new Map((lessons.length?await rootEditorRows(env.DB):[]).map(r=>[r.lesson_id,r]));const club=await effectiveClubAccess(env,a);const done=new Set(progress.map(x=>x.lesson_id));return json({club,materials:safeMaterials,admin:a.admin,email:a.email,state,start:e?.starts_at??null,end:e?.ends_at??null,lessons:lessons.map(l=>{const safe=publicLesson(rootLesson(l),e,now,done,lang,a.admin&&!active);return safe.available?{...safe,goal:rootEditorGoal(rootMetadata.get(l.id),lang)}:safe}),completed:done.size});
  }
  const lessonMatch=path.match(/^\/api\/cabinet\/lesson\/(\d+)\/(play|complete|bonus)$/);
@@ -80,7 +81,15 @@ async function api(req,env,url){
  if(materialMatch[2]==='play'){const chosen=videoChoice(m,lang);const playback=youtubePlayback(chosen.uid);need(playback,'unpublished',409);return json({...playback,language:chosen.language});}
  need(access(e,now)&&m.section==='prep','locked',403);const b=await body(req);if(b.completed===false){await env.DB.prepare('DELETE FROM prep_progress WHERE user_id=? AND material_id=?').bind(a.id,m.id).run()}else{await env.DB.prepare('INSERT INTO prep_progress(user_id,material_id,completed_at) VALUES(?,?,?) ON CONFLICT(user_id,material_id) DO UPDATE SET completed_at=excluded.completed_at').bind(a.id,m.id,now).run()}return json({ok:true});
  }
+ const knowledgeMatch=path.match(/^\/api\/cabinet\/knowledge\/(\d+)\/play$/);
+ if(knowledgeMatch&&req.method==='POST'){
+  const e=await enrollment(env,a);need(access(e,now)||a.admin,'locked',403);
+  const material=await env.DB.prepare("SELECT * FROM course_materials WHERE id=? AND section='library' AND published=1").bind(Number(knowledgeMatch[1])).first();need(material,'not_found',404);
+  const b=await body(req,4000);return json(await knowledgePlay(env,material,lang,b.index,stream,a.admin?null:e.ends_at));
+ }
  if(path.startsWith('/api/cabinet/admin/'))need(a.admin,'forbidden',403);
+ if(/^\/api\/cabinet\/admin\/knowledge(?:\/|$)/.test(path))return json(await knowledgeAdmin(env,path.slice('/api/cabinet/admin/knowledge'.length).replace(/^\//,''),req.method,req.method==='POST'?await body(req,150000):{},stream));
+
  if(/^\/api\/cabinet\/(admin\/)?club(?:\/|$)/.test(path)&&['GET','POST'].includes(req.method))return json(await clubApi(env,a,path.slice('/api/cabinet/'.length),req.method,req.method==='POST'?await body(req):{},stream));
  if(path==='/api/cabinet/admin/sales'&&req.method==='GET'||['/api/cabinet/admin/sales/save','/api/cabinet/admin/sales/review','/api/cabinet/admin/sales/refund','/api/cabinet/admin/sales/refund/check'].includes(path)&&req.method==='POST')return json(await salesAdmin(env,path,req.method,req.method==='POST'?await body(req):{},a.email));
  if(path==='/api/cabinet/sales/products'&&req.method==='GET')return json(await salesProducts(env,a,lang));
