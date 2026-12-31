@@ -1,3 +1,4 @@
+import {pictogram,pictogramPicker,resizableEditor} from './editor-pictograms.mjs?v=2300';
 // ROOT Studio only. Existing 40 lesson IDs and localized fields are preserved.
 const C={
  ua:['Тренування','Редагування','Як бачить учень','Зберегти','Є незбережені зміни','Збережено','Тиждень','Назва','Складність','Тривалість','Інвентар','Ціль тренування','Опис','Посилання на відео','Перевірити','Чернетка','Опубліковано','Скасувати зміни','Легкий','Середній','Високий','Не задано','хв','Бонус','Залишити незбережені зміни?','Натисни «Перевірити» та запусти відео у цьому плеєрі.','Чернетка не замінює опубліковану версію.','Позначити як виконане','Відео не додано','Додати','Додати пункт списку','Нумерований пункт','Збережена чернетка','Поточна опублікована версія','Мова вмісту','Проблема з відео? Перевір дозволи на вбудовування.','Власний інвентар','Підтвердити публікацію?','Зміни відхилено','Поточний запис','Зберігаємо…'],
@@ -12,7 +13,7 @@ const videoKey=(code,bonus=false)=>(bonus?'bonus_video_uid':'video_uid')+(code==
 const valueFor=(row,base,code)=>row[base+'_'+code]||row[base+'_ua']||row[base+'_en']||row[base+'_fr']||'';
 const hasVideo=row=>LANGS.some(c=>row[videoKey(c)]);
 export function rootEditorPayload(row){
- const out={id:Number(row.id),duration:Number(row.duration),difficulty:row.difficulty||''};
+ const out={id:Number(row.id),duration:Number(row.duration),difficulty:row.difficulty||'',pictogram:row.pictogram||''};
  for(const c of LANGS){for(const k of ['title','text','equipment','bonus','goal'])out[k+'_'+c]=row[k+'_'+c]??'';for(const bonus of [false,true])out[videoKey(c,bonus)]=row[videoKey(c,bonus)]??''}
  return out;
 }
@@ -36,7 +37,7 @@ export function renderRootEditor(target,{lang,api,data,stored,meta,initialId,onS
  const listHead=el('div','dy-re-head-cell'),editHead=el('div','dy-re-head-cell'),previewHead=el('div','dy-re-head-cell dy-re-preview-head');
  const save=b(w[3],()=>persist(),'dy-btn primary'),state=el('span','dy-re-state');state.setAttribute('role','status');
  listHead.append(el('h3','',w[0]));editHead.append(el('h3','',w[1]));previewHead.append(el('h3','',w[2]),state,save);
- head.append(listHead,editHead,previewHead);grid.append(list,editor,preview);host.append(head,grid);target.append(host);
+ head.append(listHead,editHead,previewHead);grid.append(list,editor,preview);host.append(head,grid);target.append(host);resizableEditor(host,'root',lang);
  const dirty=()=>!!row&&(JSON.stringify(rootEditorPayload(row))!==JSON.stringify(rootEditorPayload(baseline))||status!==baselineStatus);
  const canLeave=()=>!busy&&(!dirty()||window.confirm(w[24]));
  const unload=e=>{if(host.isConnected&&(dirty()||busy)){e.preventDefault();e.returnValue=''}};
@@ -61,7 +62,7 @@ export function renderRootEditor(target,{lang,api,data,stored,meta,initialId,onS
    const r=old.id===id?row:{...old,...drafts.get(old.id)},isDraft=old.id===id?status==='draft':drafts.has(old.id)||!hasVideo(old);
    const item=b('',()=>{if(old.id!==id)open(old.id)},'dy-re-item'+(old.id===id?' is-active':''));
    item.setAttribute('aria-current',old.id===id?'true':'false');item.dataset.lesson=String(old.id);
-   const label=el('span','dy-re-item-title',valueFor(r,'title',code)||w[0]+' '+r.id);
+   const label=el('span','dy-re-item-title dy-pictogram-title');label.append(pictogram(r.pictogram),el('span','',valueFor(r,'title',code)||w[0]+' '+r.id));
    const marker=el('i','dy-re-status-dot'+(isDraft?'':' is-published'));marker.title=isDraft?w[15]:w[16];
    item.append(el('span','dy-re-number',String(r.id).padStart(2,'0')),label,el('span','dy-re-minutes',r.duration+' '+w[22]),marker);items.append(item)
   }
@@ -70,7 +71,7 @@ export function renderRootEditor(target,{lang,api,data,stored,meta,initialId,onS
  }
  function refreshListRow(){
   const item=list.querySelector('[data-lesson="'+id+'"]');if(!item)return;
-  item.querySelector('.dy-re-item-title').textContent=valueFor(row,'title',code)||w[0]+' '+id;
+  item.querySelector('.dy-re-item-title').replaceChildren(pictogram(row.pictogram),el('span','',valueFor(row,'title',code)||w[0]+' '+id));
   item.querySelector('.dy-re-minutes').textContent=row.duration+' '+w[22];
   const mark=item.querySelector('i');mark.classList.toggle('is-published',status==='published');mark.title=status==='published'?w[16]:w[15];
  }
@@ -81,7 +82,7 @@ export function renderRootEditor(target,{lang,api,data,stored,meta,initialId,onS
   editor.replaceChildren();
   const languages=el('div','dy-re-langs');languages.setAttribute('aria-label',w[34]);
   for(const c of LANGS){const q=b(c.toUpperCase(),()=>{if(c===code||busy)return;code=c;resetVideo();drawForm();drawList();update()},c===code?'is-active':'');q.setAttribute('aria-pressed',String(c===code));languages.append(q)}editor.append(languages);
-  editor.append(addField(w[7],input('title_'+code,'text',140)));
+  editor.append(addField(w[7],input('title_'+code,'text',140)),pictogramPicker(row.pictogram,lang,v=>{row.pictogram=v;update()}));
   const pair=el('div','dy-re-pair'),level=selectField(LEVELS.map((v,i)=>[v,w[i===0?21:17+i]]),row.difficulty||'',v=>row.difficulty=v);
   const duration=input('duration','number');duration.min='1';duration.max='180';duration.step='1';
   pair.append(addField(w[8],level),addField(w[9]+' · '+w[22],duration));editor.append(pair);
@@ -108,7 +109,7 @@ export function renderRootEditor(target,{lang,api,data,stored,meta,initialId,onS
   if(!row)return;
   state.textContent=busy?w[40]:dirty()?w[4]:drafts.has(id)?w[32]:w[5];save.disabled=busy||!dirty();
   editor.inert=busy;list.inert=busy;refreshListRow();
-  previewTitle.replaceChildren();const dot=el('i','dy-re-level '+(row.difficulty||'unknown'));previewTitle.append(dot,document.createTextNode(valueFor(row,'title',code)||w[7]));
+  previewTitle.replaceChildren();const dot=el('i','dy-re-level '+(row.difficulty||'unknown'));previewTitle.append(pictogram(row.pictogram),dot,document.createTextNode(valueFor(row,'title',code)||w[7]));
   previewTime.textContent=(row.duration||'—')+' '+w[22];
   previewGear.replaceChildren();const gear=valueFor(row,'equipment',code);const images=lessonEquipmentImages(gear);if(images)previewGear.append(images);if(gear)previewGear.append(el('span','',gear));previewGear.hidden=!gear;
   const goal=valueFor(row,'goal',code);previewGoal.replaceChildren();if(goal)previewGoal.append(el('strong','',w[11]+': '),document.createTextNode(goal));previewGoal.hidden=!goal;

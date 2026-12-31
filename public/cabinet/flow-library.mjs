@@ -1,3 +1,4 @@
+import {pictogram} from './editor-pictograms.mjs?v=2300';
 // FLOW student library. Uses the existing authorized monthly programme API.
 const copy = {
   ua: {month:'Місяць',level:'Рівень',equipment:'Інвентар',duration:'Тривалість',levels:['Легкий','Середній','Високий'],gear:['Килимок','Рол','М’ячики','Блоки','М’який м’яч','Фітбол','Гантелі','Без інвентарю'],ranges:['До 20 хв','21–30 хв','31–45 хв','Понад 45 хв'],min:'хв',reset:'Скинути фільтри',loading:'Завантажуємо тренування…',empty:'У цьому місяці ще немає доступних записів.',noMatches:'За вибраними фільтрами тренувань немає.',locked:'Оформи доступ до FLOW, щоб переглядати тренування.',back:'До тренувань',watch:'Відкрити тренування',done:'Виконано',complete:'Позначити виконаним',undo:'Скасувати позначку',external:'Відкрити на відеоплатформі ↗',about:'Про тренування',count:n=>n+' '+(n%10===1&&n%100!==11?'запис':n%10>=2&&n%10<=4&&!(n%100>=12&&n%100<=14)?'записи':'записів')},
@@ -183,7 +184,7 @@ export async function renderClubSpace(target,{lang,api,notice,active,admin=false
     for(const r of shown){
       const card=E('button','dy-flow-card');card.type='button';card.dataset.key=rowKey(r);
       const title=E('span','dy-flow-title',r.title),action=E('span','dy-flow-play');
-      action.append(icon('play'));
+      title.classList.add('dy-pictogram-title');title.prepend(pictogram(r.pictogram));action.append(icon('play'));
       if(r.completed){const badge=E('span','dy-flow-completed');badge.append(icon('check'));action.append(badge)}
       card.append(title,action,meta(r,w));card.setAttribute('aria-label',r.title+' · '+levelLabel(r,w)+' · '+gearLabel(gearKeys(r),w)+' · '+r.duration+' '+w.min+' · '+(r.completed?w.done+' · ':'')+w.watch);
       card.addEventListener('click',()=>open(r,{fromLibrary:true}));grid.append(card);

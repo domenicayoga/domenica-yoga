@@ -1,3 +1,4 @@
+import {pictogramValue,ensurePictogram} from './pictogram.mjs';
 import {clubAccess} from './sales.mjs';
 const DAY=86400, now=()=>Math.floor(Date.now()/1000), q=(e,s,...a)=>e.DB.prepare(s).bind(...a);
 const need=(v,code='invalid',status=400)=>{if(!v)throw Object.assign(Error(code),{code,status})};
@@ -106,7 +107,7 @@ async function editorRows(e,month,meta){
  const {start}=flowMonthWindow(month),next=new Date(Date.UTC(+month.slice(0,4),+month.slice(5,7),1)).toISOString().slice(0,7),end=flowMonthWindow(next).start;
  const monthly=(await q(e,'SELECT * FROM flow_workouts WHERE month=? ORDER BY slot',month).all()).results;
  const legacy=(await q(e,'SELECT * FROM club_recordings WHERE recorded_at>=? AND recorded_at<? ORDER BY recorded_at,id',start,end).all()).results;
- return rankFlow([...monthly.map(r=>({...r,recorded_at:meta.get('m:'+month+':'+r.slot)?.recorded_at||start})),...legacy.map(r=>({...r,month,recording_id:r.id,difficulty:meta.get('r:'+r.id)?.difficulty||''}))],meta).map(r=>({...r,key:flowKey(r),recorded:parisLocal(r.recorded_at),goal:meta.get(flowKey(r))?.goal||'',equipment:r.equipment.split(',').filter(Boolean)}));
+ return rankFlow([...monthly.map(r=>({...r,recorded_at:meta.get('m:'+month+':'+r.slot)?.recorded_at||start})),...legacy.map(r=>({...r,month,recording_id:r.id,difficulty:meta.get('r:'+r.id)?.difficulty||''}))],meta).map(r=>({...r,key:flowKey(r),recorded:parisLocal(r.recorded_at),goal:meta.get(flowKey(r))?.goal||'',pictogram:meta.get(flowKey(r))?.pictogram||'',equipment:r.equipment.split(',').filter(Boolean)}));
 }
 async function flowEditorApi(e,path,b,stream,at){
  const meta=await flowMetadata(e);
@@ -144,7 +145,8 @@ async function flowEditorApi(e,path,b,stream,at){
    record=q(e,'INSERT INTO club_recordings(id,title,recorded_at,duration,kind,equipment,description,video_uid,published,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,recorded_at=excluded.recorded_at,duration=excluded.duration,kind=excluded.kind,equipment=excluded.equipment,description=excluded.description,video_uid=excluded.video_uid,published=excluded.published,updated_at=excluded.updated_at',id,title,when,duration,kind,equipment,description,uid,published,at);
   }
   const order=old&&newMonth===month?meta.get(resultKey)?.sort_order??null:null;
-  await e.DB.batch([record,q(e,'INSERT INTO flow_editor_meta(record_key,difficulty,goal,sort_order,recorded_at) VALUES(?,?,?,?,?) ON CONFLICT(record_key) DO UPDATE SET difficulty=excluded.difficulty,goal=excluded.goal,sort_order=excluded.sort_order,recorded_at=excluded.recorded_at',resultKey,difficulty,goal,order,when)]);
+  const mark=Object.hasOwn(b,'pictogram')?pictogramValue(b.pictogram):meta.get(resultKey)?.pictogram||'';await ensurePictogram(e.DB,'flow_editor_meta');
+  await e.DB.batch([record,q(e,'INSERT INTO flow_editor_meta(record_key,difficulty,goal,sort_order,recorded_at,pictogram) VALUES(?,?,?,?,?,?) ON CONFLICT(record_key) DO UPDATE SET difficulty=excluded.difficulty,goal=excluded.goal,sort_order=excluded.sort_order,recorded_at=excluded.recorded_at,pictogram=excluded.pictogram',resultKey,difficulty,goal,order,when,mark)]);
   return {ok:true,key:resultKey,month:newMonth};
  }
  need(false,'not_found',404);
@@ -183,7 +185,7 @@ async function flowApi(e,a,path,method,b,stream,at){
   return {current,programs:months.map(month=>({month,workouts:rankFlow([
    ...rows.filter(r=>r.month===month).map(r=>safeFlow(r,done.has(month+':'+r.slot))),
    ...recordings.filter(r=>flowMonthAt(r.recorded_at)===month).map(r=>safeLegacyFlow(r,legacyDone.has(r.id)))
-  ],meta).map(r=>({...r,difficulty:r.recording_id?meta.get(flowKey(r))?.difficulty||r.difficulty:r.difficulty,goal:meta.get(flowKey(r))?.goal||''}))}))};
+  ],meta).map(r=>({...r,difficulty:r.recording_id?meta.get(flowKey(r))?.difficulty||r.difficulty:r.difficulty,goal:meta.get(flowKey(r))?.goal||'',pictogram:meta.get(flowKey(r))?.pictogram||''}))}))};
  }
  if(['club/flow/play','club/flow/complete'].includes(path)&&method==='POST'){
   if(b.recording_id!==undefined){

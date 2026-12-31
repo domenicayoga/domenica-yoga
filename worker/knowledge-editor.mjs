@@ -1,3 +1,4 @@
+import {pictogramValue,ensurePictogram} from './pictogram.mjs';
 import {youtubeId,youtubePlayback} from './policy.mjs';
 const LANGS=['ua','en','fr'];
 const fail=(code='invalid',status=400)=>{throw Object.assign(Error(code),{code,status})};
@@ -55,7 +56,7 @@ export async function knowledgePlay(env,material,lang,index,stream,end){
 export async function knowledgeAdmin(env,path,method,b,stream){
  const db=env.DB;
  if(path==='preview'&&method==='POST')return playback(text(b.url,1500),stream,env);
- await ensure(db);
+ await ensure(db);await ensurePictogram(db,'course_materials');
  if(path===''&&method==='GET')return {materials:(await db.prepare("SELECT * FROM course_materials WHERE section='library' ORDER BY sort_order,id").all()).results};
  if(path==='reorder'&&method==='POST'){
   const existing=(await db.prepare("SELECT id FROM course_materials WHERE section='library'").all()).results.map(r=>r.id).sort((a,b)=>a-b);
@@ -68,12 +69,13 @@ export async function knowledgeAdmin(env,path,method,b,stream){
   const legacy=LANGS.map(c=>blocks[c].filter(x=>x.kind==='text').map(x=>x.text).join('\n\n').slice(0,7000));
   const videos=LANGS.map(c=>{const v=blocks[c].find(x=>x.kind==='video');return v?youtubeId(v.url)||null:null});
   const payload=JSON.stringify(blocks);need(payload.length<=85000);
-  const fields=[...titles,...legacy,...videos,b.published?1:0,payload];
+  const mark=Object.hasOwn(b,'pictogram')?pictogramValue(b.pictogram):id?(await db.prepare("SELECT pictogram FROM course_materials WHERE id=? AND section='library'").bind(id).first())?.pictogram||'':'';
+  const fields=[...titles,...legacy,...videos,b.published?1:0,payload,mark];
   if(id){
-   const r=await db.prepare("UPDATE course_materials SET title_ua=?,title_en=?,title_fr=?,text_ua=?,text_en=?,text_fr=?,video_uid=?,video_uid_en=?,video_uid_fr=?,published=?,knowledge_blocks=? WHERE id=? AND section='library'").bind(...fields,id).run();
+   const r=await db.prepare("UPDATE course_materials SET title_ua=?,title_en=?,title_fr=?,text_ua=?,text_en=?,text_fr=?,video_uid=?,video_uid_en=?,video_uid_fr=?,published=?,knowledge_blocks=?,pictogram=? WHERE id=? AND section='library'").bind(...fields,id).run();
    need(r.meta.changes===1,'not_found',404);return {id};
   }
-  const r=await db.prepare("INSERT INTO course_materials(section,sort_order,title_ua,title_en,title_fr,text_ua,text_en,text_fr,video_uid,video_uid_en,video_uid_fr,published,knowledge_blocks) VALUES('library',(SELECT COALESCE(MAX(sort_order),0)+1 FROM course_materials WHERE section='library'),?,?,?,?,?,?,?,?,?,?,?) RETURNING id").bind(...fields).first();
+  const r=await db.prepare("INSERT INTO course_materials(section,sort_order,title_ua,title_en,title_fr,text_ua,text_en,text_fr,video_uid,video_uid_en,video_uid_fr,published,knowledge_blocks,pictogram) VALUES('library',(SELECT COALESCE(MAX(sort_order),0)+1 FROM course_materials WHERE section='library'),?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id").bind(...fields).first();
   return {id:r.id};
  }
  fail('not_found',404);

@@ -1,3 +1,4 @@
+import {pictogram,pictogramPicker,resizableEditor} from './editor-pictograms.mjs?v=2300';
 const LANGS=['ua','en','fr'];
 const copy={
  ua:['Розділи','Додати','Редагування','Як бачить учень','Зберегти','Є зміни','Збережено','Назва розділу','Текст','Зображення','Відео','Опубліковано','Чернетка','Скасувати зміни','Видалити блок','Вище','Нижче','Посилання на зображення','Alt (опис зображення)','Посилання на відео','Перевірити','Відтворити','Новий розділ','Скасувати незбережені зміни?','Немає матеріалів','Завантаження…','Не вдалося завантажити','Додати блок','Посилання','Змінити порядок після збереження','Введи назву та заповни посилання.','Відео готується'],
@@ -15,7 +16,7 @@ function fromRow(row){
  let blocks;try{blocks=JSON.parse(row.knowledge_blocks)}catch{}
  const titles={},result={};
  for(const c of LANGS){titles[c]=row['title_'+c]||'';result[c]=Array.isArray(blocks?.[c])?blocks[c]:[...(row['text_'+c]?[{kind:'text',text:row['text_'+c]}]:[]),...(row[videoKey(c)]?[{kind:'video',url:row[videoKey(c)]}]:[])]}
- return {id:row.id||0,titles,blocks:result,published:!!row.published};
+ return {id:row.id||0,titles,blocks:result,published:!!row.published,pictogram:row.pictogram||''};
 }
 // Safe, small formatting subset; never interpret raw HTML.
 function inline(parent,str){
@@ -50,7 +51,7 @@ export async function renderKnowledgeEditor(target,{lang,api,videoFrame,notice,i
  const state=el('span','dy-re-state');state.setAttribute('role','status');
  const save=button(w[4],()=>persist(),'dy-btn primary'),add=button('+ '+w[1],()=>open({}),'dy-btn');
  listHead.append(el('h3','',w[0]),add);editHead.append(el('h3','',w[2]));previewHead.append(el('h3','',w[3]),state,save);
- head.append(listHead,editHead,previewHead);grid.append(list,edit,preview);host.append(head,grid);target.append(host);
+ head.append(listHead,editHead,previewHead);grid.append(list,edit,preview);host.append(head,grid);target.append(host);resizableEditor(host,'knowledge',lang);
  const dirty=()=>!!draft&&JSON.stringify(draft)!==JSON.stringify(baseline);
  const canLeave=()=>!busy&&(!dirty()||window.confirm(w[23]));
  const unload=e=>{if(host.isConnected&&(dirty()||busy)){e.preventDefault();e.returnValue=''}};
@@ -63,7 +64,7 @@ export async function renderKnowledgeEditor(target,{lang,api,videoFrame,notice,i
   list.replaceChildren();const items=el('div','dy-re-items');
   for(const [i,row] of materials.entries()){
    const r=row.id===draft?.id?draft:fromRow(row),active=row.id===draft?.id,item=el('div','dy-k-item'+(active?' is-active':''));
-   const select=button('',()=>{if(!active)open(row)},'dy-k-select');select.append(bookIcon(),el('span','dy-k-item-copy',titleFor(r)));
+   const select=button('',()=>{if(!active)open(row)},'dy-k-select');select.append(pictogram(r.pictogram,'book',false)||bookIcon(),el('span','dy-k-item-copy',titleFor(r)));
    const status=el('small','dy-k-status',r.published?w[11]:w[12]);status.prepend(el('i','dy-re-status-dot'+(r.published?' is-published':'')));select.lastChild.append(status);
    select.setAttribute('aria-current',String(active));const actions=el('span','dy-k-order');
    for(const [delta,label,arrow] of [[-1,w[15],'↑'],[1,w[16],'↓']]){const b=button(arrow,()=>reorder(i,delta),'dy-k-small');b.title=label;b.setAttribute('aria-label',label);b.disabled=busy||dirty()||i+delta<0||i+delta>=materials.length;actions.append(b)}
@@ -77,7 +78,7 @@ export async function renderKnowledgeEditor(target,{lang,api,videoFrame,notice,i
  function drawForm(){
   edit.replaceChildren();if(!draft)return;
   const langs=el('div','dy-re-langs');for(const c of LANGS){const q=button(c.toUpperCase(),()=>{if(!busy){code=c;draw()}},c===code?'is-active':'');q.setAttribute('aria-pressed',String(c===code));langs.append(q)}
-  edit.append(langs,field(w[7],input(draft.titles[code],v=>draft.titles[code]=v,false,140)));
+  edit.append(langs,field(w[7],input(draft.titles[code],v=>draft.titles[code]=v,false,140)),pictogramPicker(draft.pictogram,lang,v=>{draft.pictogram=v;update()},'book'));
   const toolbar=el('nav','dy-k-tools');for(const [kind,i] of [['text',8],['image',9],['video',10]]){const addBlock=button(w[i],()=>{if(draft.blocks[code].length>=30)return;draft.blocks[code].push(kind==='text'?{kind,text:''}:kind==='image'?{kind,url:'',alt:''}:{kind,url:''});draw()},'dy-btn');addBlock.prepend(icon(kind));toolbar.append(addBlock)}
   edit.append(toolbar);
   for(const [i,b] of draft.blocks[code].entries()){
@@ -101,7 +102,7 @@ export async function renderKnowledgeEditor(target,{lang,api,videoFrame,notice,i
  }
  function update(){
   state.textContent=dirty()?w[5]:w[6];save.disabled=busy||!draft||(!dirty()&&!!draft.id);add.disabled=busy;
-  drawList();preview.replaceChildren();if(!draft)return;const card=el('div','dy-re-preview-card dy-k-preview');card.append(el('h3','',titleFor(draft)));
+  drawList();preview.replaceChildren();if(!draft)return;const card=el('div','dy-re-preview-card dy-k-preview');const h=el('h3','dy-pictogram-title',titleFor(draft));h.prepend(pictogram(draft.pictogram,'book',false)||bookIcon());card.append(h);
   const blocks=draft.blocks[code].length?draft.blocks[code]:LANGS.map(c=>draft.blocks[c]).find(a=>a.length)||[];
   renderKnowledgeBlocks(card,blocks,{lang:code,title:titleFor(draft),videoFrame,play:b=>api('admin/knowledge/preview',{url:b.url})});preview.append(card)
  }
@@ -111,7 +112,7 @@ export async function renderKnowledgeEditor(target,{lang,api,videoFrame,notice,i
   if(!draft||busy)return;
   if(!Object.values(draft.titles).some(s=>s.trim())||Object.values(draft.blocks).flat().some(b=>b.kind!=='text'&&!b.url.trim())){notice(w[30],true);return}
   busy=true;host.classList.add('is-saving');for(const n of edit.querySelectorAll('input,textarea,button'))n.disabled=true;update();
-  try{const result=await api('admin/knowledge/save',draft);await load();draft=fromRow(materials.find(r=>r.id===result.id)||{id:result.id,knowledge_blocks:JSON.stringify(draft.blocks),published:draft.published,...Object.fromEntries(LANGS.map(c=>['title_'+c,draft.titles[c]]))});baseline=clone(draft);onSelect(result.id);await onSaved();notice(w[6])}
+  try{const result=await api('admin/knowledge/save',draft);await load();draft=fromRow(materials.find(r=>r.id===result.id)||{id:result.id,knowledge_blocks:JSON.stringify(draft.blocks),published:draft.published,pictogram:draft.pictogram,...Object.fromEntries(LANGS.map(c=>['title_'+c,draft.titles[c]]))});baseline=clone(draft);onSelect(result.id);await onSaved();notice(w[6])}
   catch(e){notice(e.message||w[26],true)}
   finally{busy=false;host.classList.remove('is-saving');if(host.isConnected)draw()}
  }

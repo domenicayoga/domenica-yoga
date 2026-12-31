@@ -1,3 +1,4 @@
+import {pictogram,pictogramPicker,resizableEditor} from './editor-pictograms.mjs?v=2300';
 // FLOW Studio: uses the same scoped editor styles and video component as ROOT.
 const copy={
  ua:['Записи','Редагування','Як бачить учень','Зберегти','Є незбережені зміни','Збережено','Місяць','Назва','Складність','Тривалість','Інвентар','Ціль тренування','Опис','Посилання на відео','Перевірити','Чернетка','Опубліковано','Скасувати зміни','Легкий','Середній','Високий','Не задано','хв','Дата запису (Париж)','Залишити незбережені зміни?','Натисни «Перевірити» та запусти відео.','Завантаження…','Позначити як виконане','Відео не додано','Додати','Без інвентарю','Попередній перегляд','Вище','Нижче','Джерело відео','У цьому місяці немає записів','Зберігаємо…','Змінено порядок','Інший місяць','Новий запис','Поточний запис','Відтворення потрібно перевірити вручну.'],
@@ -9,13 +10,13 @@ const B=(txt,fn,cls='dy-btn')=>{const n=E('button',cls,txt);n.type='button';n.on
 const clone=x=>JSON.parse(JSON.stringify(x));
 const gearMap={mat:'mat',roller:'roller',balls:'massage-balls',blocks:'blocks',softball:'soft-ball',fitball:'fitness-ball',weights:'weights',none:''};
 function localNow(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute}
-function draft(r){const raw=r.video_uid||'',parts=raw.split(':'),provider=raw.startsWith('yt:')?'youtube':raw.startsWith('drive:')?'drive':raw?'stream':'youtube';return {key:r.key||'',title:r.title||'',duration:r.duration||30,difficulty:r.difficulty||'',equipment:[...(r.equipment||[])],goal:r.goal||'',description:r.description||'',recorded:r.recorded,provider,video_uid:provider==='youtube'?parts[1]||'':provider==='drive'?'https://drive.google.com/file/d/'+parts[1]+'/view'+(parts[2]?'?resourcekey='+encodeURIComponent(parts[2]):''):raw,published:!!r.published}}
+function draft(r){const raw=r.video_uid||'',parts=raw.split(':'),provider=raw.startsWith('yt:')?'youtube':raw.startsWith('drive:')?'drive':raw?'stream':'youtube';return {key:r.key||'',title:r.title||'',duration:r.duration||30,difficulty:r.difficulty||'',equipment:[...(r.equipment||[])],goal:r.goal||'',description:r.description||'',recorded:r.recorded,provider,video_uid:provider==='youtube'?parts[1]||'':provider==='drive'?'https://drive.google.com/file/d/'+parts[1]+'/view'+(parts[2]?'?resourcekey='+encodeURIComponent(parts[2]):''):raw,published:!!r.published,pictogram:r.pictogram||''}}
 export function renderFlowEditor(target,{lang,api,inventory,equipmentLang,videoFrame,notice}){
  const w=copy[lang]||copy.ua,locale=lang==='ua'?'uk-UA':lang,base='admin/club/flow/editor';
  const host=E('section','dy-root-editor dy-flow-editor'),head=E('div','dy-re-head'),grid=E('div','dy-re-grid'),list=E('section','dy-re-list'),edit=E('section','dy-re-edit'),preview=E('section','dy-re-preview');
  const lh=E('div','dy-re-head-cell'),eh=E('div','dy-re-head-cell'),ph=E('div','dy-re-head-cell dy-re-preview-head'),state=E('span','dy-re-state');state.setAttribute('role','status');
  const add=B('+ '+w[29],()=>{if(canLeave())newRecord()},'dy-btn dy-re-add'),save=B(w[3],persist,'dy-btn primary');
- lh.append(E('h3','',w[0]),add);eh.append(E('h3','',w[1]));ph.append(E('h3','',w[2]),state,save);head.append(lh,eh,ph);grid.append(list,edit,preview);host.append(head,grid);target.append(host);
+ lh.append(E('h3','',w[0]),add);eh.append(E('h3','',w[1]));ph.append(E('h3','',w[2]),state,save);head.append(lh,eh,ph);grid.append(list,edit,preview);host.append(head,grid);target.append(host);resizableEditor(host,'flow',lang);
  let month='',months=[],rows=[],row=null,baseline=null,busy=false,seq=0,frame=null,verified='',failed=false;
  const dirty=()=>!!row&&JSON.stringify(row)!==JSON.stringify(baseline);
  const canLeave=()=>!busy&&(!dirty()||confirm(w[24]));
@@ -24,7 +25,7 @@ export function renderFlowEditor(target,{lang,api,inventory,equipmentLang,videoF
  const monthLabel=m=>new Intl.DateTimeFormat(locale,{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(m+'-01T12:00Z'));
  const gear=v=>inventory.find(([id])=>id===gearMap[v]);
  const gearLabel=v=>v==='none'?w[30]:gear(v)?.[1][equipmentLang(lang)]||v;
- function status(){save.disabled=busy||!row||(!dirty()&&!!row.key);add.disabled=busy||!month;for(const control of edit.querySelectorAll('input,select,textarea,button'))control.disabled=busy;state.textContent=busy?w[36]:dirty()?w[4]:row?.key?w[5]:''}
+ function status(){edit.inert=busy;save.disabled=busy||!row||(!dirty()&&!!row.key);add.disabled=busy||!month;for(const control of edit.querySelectorAll('input,select,textarea,button'))control.disabled=busy;state.textContent=busy?w[36]:dirty()?w[4]:row?.key?w[5]:''}
  function resetVideo(){seq++;frame=null;verified='';failed=false}
  function selectRecord(r){row=r?draft(r):null;baseline=clone(row);resetVideo();drawList();drawForm();update()}
  function newRecord(){selectRecord({recorded:month===localNow().slice(0,7)?localNow():month+'-01T08:00',difficulty:'easy',duration:30})}
@@ -38,7 +39,7 @@ export function renderFlowEditor(target,{lang,api,inventory,equipmentLang,videoF
   rows.forEach((r,i)=>{
    const wrap=E('div','dy-flow-record-row'),current=r.key===row?.key,entry=current?row:r,open=B('',()=>{if(!current&&canLeave())selectRecord(r)},'dy-re-item'+(current?' is-active':''));open.disabled=busy;open.setAttribute('aria-current',String(current));
    const marker=E('i','dy-re-status-dot'+(entry.published?' is-published':''));marker.title=entry.published?w[16]:w[15];
-   open.append(E('span','dy-re-number',String(i+1).padStart(2,'0')),E('span','dy-re-item-title',entry.title||w[39]),E('span','dy-re-minutes',entry.duration+' '+w[22]),marker);
+   const name=E('span','dy-re-item-title dy-pictogram-title');name.append(pictogram(entry.pictogram),E('span','',entry.title||w[39]));open.append(E('span','dy-re-number',String(i+1).padStart(2,'0')),name,E('span','dy-re-minutes',entry.duration+' '+w[22]),marker);
    const actions=E('div','dy-flow-order');for(const [d,txt] of [[-1,w[32]],[1,w[33]]]){const n=B(d<0?'↑':'↓',()=>move(i,d),'dy-flow-order-btn');n.title=txt;n.setAttribute('aria-label',txt+' '+r.title);n.disabled=busy||i+d<0||i+d>=rows.length;actions.append(n)}wrap.append(open,actions);items.append(wrap)
   });if(row&&!row.key)items.append(E('p','dy-re-week-label','+ '+w[39]));list.append(items);if(!rows.length&&!row)list.append(E('p','dy-muted',w[35]));
  }
@@ -53,11 +54,11 @@ export function renderFlowEditor(target,{lang,api,inventory,equipmentLang,videoF
   const video=field(w[13],'video_uid'),linkRow=E('div','dy-re-video-row'),input=video.lastChild;linkRow.append(input,B(w[14]+' ↗',checkVideo,'dy-re-link'));video.append(linkRow);
   const bottom=E('div','dy-re-bottom'),pub=E('label','dy-flow-publish'),toggle=E('input');toggle.type='checkbox';toggle.checked=row.published;const pubText=E('span','',row.published?w[16]:w[15]);toggle.onchange=()=>{row.published=toggle.checked;pubText.textContent=row.published?w[16]:w[15];update();drawList()};pub.append(toggle,pubText);
   bottom.append(field(w[23],'recorded','datetime-local'),pub);
-  edit.append(title,pair,fs,field(w[11],'goal'),field(w[12],'description','textarea'),field(w[34],'provider','text',[['youtube','YouTube'],['drive','Google Drive'],['stream','Cloudflare Stream']]),video,bottom,B(w[17],()=>{if(busy)return;if(!row.key){selectRecord(rows[0]||null);return}row=clone(baseline);resetVideo();drawForm();update();drawList()},'dy-re-link'));
+  edit.append(title,pictogramPicker(row.pictogram,lang,v=>{row.pictogram=v;update();drawList()}),pair,fs,field(w[11],'goal'),field(w[12],'description','textarea'),field(w[34],'provider','text',[['youtube','YouTube'],['drive','Google Drive'],['stream','Cloudflare Stream']]),video,bottom,B(w[17],()=>{if(busy)return;if(!row.key){selectRecord(rows[0]||null);return}row=clone(baseline);resetVideo();drawForm();update();drawList()},'dy-re-link'));
  }
  function update(){
   status();if(!row){preview.replaceChildren();return}
-  const card=E('div','dy-re-preview-card'),top=E('div','dy-re-preview-top'),title=E('h4'),dot=E('i','dy-re-level '+(row.difficulty||'unknown'));title.append(dot,document.createTextNode(row.title||w[7]));top.append(title,E('span','','◷ '+row.duration+' '+w[22]));card.append(top);
+  const card=E('div','dy-re-preview-card'),top=E('div','dy-re-preview-top'),title=E('h4'),dot=E('i','dy-re-level '+(row.difficulty||'unknown'));title.append(pictogram(row.pictogram),dot,document.createTextNode(row.title||w[7]));top.append(title,E('span','','◷ '+row.duration+' '+w[22]));card.append(top);
   const equipment=E('div','dy-re-preview-gear');const grouped=E('div','dy-session-equipment');for(const key of row.equipment){const g=gear(key),item=E('div');if(g){const img=E('img');img.src='/assets/equipment/'+g[0]+'.webp';img.alt='';item.append(img)}item.append(E('small','',gearLabel(key)));grouped.append(item)}equipment.append(grouped);card.append(equipment);
   if(row.goal){const p=E('p'),strong=E('strong','',w[11]+': ');p.append(strong,document.createTextNode(row.goal));card.append(p)}if(row.description)card.append(E('p','dy-text',row.description));
   const player=E('div','dy-re-video-preview');if(frame)player.append(frame);else player.append(E('span',failed?'dy-error':'',row.video_uid?w[25]:w[28]));card.append(player);
