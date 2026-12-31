@@ -76,7 +76,64 @@ const equipmentList=['mat','roller','balls','blocks','softball','fitball','weigh
 function cleanEquipment(v){need(Array.isArray(v)&&v.every(x=>equipmentList.includes(x)));const set=[...new Set(v)];need(!set.includes('none')||set.length===1);return set.join(',')}
 const safeSession=(r,at)=>({id:r.id,title:r.title,starts_at:r.starts_at,duration:r.duration,cancelled:!!r.cancelled,joinable:!r.cancelled&&!!r.meet_url&&at>=r.starts_at-900&&at<r.starts_at+r.duration*60,hasLink:!!r.meet_url});
 const safeRecording=r=>({id:r.id,title:r.title,recorded_at:r.recorded_at,duration:r.duration,kind:r.kind,equipment:r.equipment.split(',').filter(Boolean),description:r.description,expires:r.recorded_at+90*DAY});
+// FLOW: 12 intentionally numbered slots in each calendar-month programme.
+const levels=['easy','medium','hard'];
+const flowMonthAt=at=>parisLocal(at).slice(0,7);
+export function flowMonthWindow(month){
+ need(typeof month==='string'&&/^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(month),'invalid');
+ const start=parseParis(month+'-01T00:00');
+ return {start,end:start+90*DAY};
+}
+const flowVisible=(month,at)=>{const {start,end}=flowMonthWindow(month);return start<=at&&at<end};
+async function ensureFlow(e){
+ await e.DB.batch([
+  q(e,`CREATE TABLE IF NOT EXISTS flow_workouts(month TEXT NOT NULL,slot INTEGER NOT NULL CHECK(slot BETWEEN 1 AND 12),title TEXT NOT NULL,duration INTEGER NOT NULL,difficulty TEXT NOT NULL CHECK(difficulty IN ('easy','medium','hard')),kind TEXT NOT NULL,equipment TEXT NOT NULL,description TEXT NOT NULL,video_uid TEXT NOT NULL,published INTEGER NOT NULL DEFAULT 0,updated_at INTEGER NOT NULL,PRIMARY KEY(month,slot))`),
+  q(e,`CREATE TABLE IF NOT EXISTS flow_progress(user_id TEXT NOT NULL,month TEXT NOT NULL,slot INTEGER NOT NULL CHECK(slot BETWEEN 1 AND 12),completed_at INTEGER NOT NULL,PRIMARY KEY(user_id,month,slot))`)
+ ]);
+}
+const safeFlow=(r,completed)=>({month:r.month,slot:r.slot,title:r.title,duration:r.duration,difficulty:r.difficulty,kind:r.kind,equipment:r.equipment.split(',').filter(Boolean),description:r.description,available:!!r.video_uid,completed});
+async function flowApi(e,a,path,method,b,stream,at){
+ await ensureFlow(e);
+ if(path.startsWith('admin/')){
+  need(a.admin,'forbidden',403);
+  if(path==='admin/club/flow'&&method==='POST'){
+   const month=b.month||flowMonthAt(at);flowMonthWindow(month);
+   const workouts=(await q(e,'SELECT * FROM flow_workouts WHERE month=? ORDER BY slot',month).all()).results;
+   const legacy=(await q(e,'SELECT id,title,duration,kind,equipment,description,video_uid FROM club_recordings ORDER BY recorded_at DESC LIMIT 200').all()).results;
+   return {month,workouts,legacy};
+  }
+  if(path==='admin/club/flow/save'&&method==='POST'){
+   const month=b.month;flowMonthWindow(month);const slot=integer(b.slot,1,12),title=trim(b.title,140,true),duration=integer(b.duration,1,180),difficulty=trim(b.difficulty,20),kind=trim(b.kind||'mixed',30),equipment=cleanEquipment(b.equipment),description=trim(b.description,3000),uid=videoSource(b.provider||'youtube',b.video_uid),published=b.published===true?1:0;
+   need(levels.includes(difficulty)&&categories.includes(kind),'invalid');
+   if(published&&uid&&!externalVideo(uid))await stream(e,uid);
+   await q(e,`INSERT INTO flow_workouts(month,slot,title,duration,difficulty,kind,equipment,description,video_uid,published,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(month,slot) DO UPDATE SET title=excluded.title,duration=excluded.duration,difficulty=excluded.difficulty,kind=excluded.kind,equipment=excluded.equipment,description=excluded.description,video_uid=excluded.video_uid,published=excluded.published,updated_at=excluded.updated_at`,month,slot,title,duration,difficulty,kind,equipment,description,uid,published,at).run();
+   return {ok:true,month,slot};
+  }
+  need(false,'not_found',404);
+ }
+ const access=await effectiveClubAccess(e,a);need(a.admin||access.state==='active','locked',403);
+ if(path==='club/flow'&&method==='GET'){
+  const current=flowMonthAt(at),old=flowMonthAt(at-90*DAY);
+  const rows=(await q(e,'SELECT * FROM flow_workouts WHERE published=1 AND month>=? AND month<=? ORDER BY month DESC,slot',old,current).all()).results.filter(r=>flowVisible(r.month,at));
+  const progress=(await q(e,'SELECT month,slot FROM flow_progress WHERE user_id=? AND month>=? AND month<=?',a.id,old,current).all()).results;
+  const done=new Set(progress.map(r=>r.month+':'+r.slot));
+  const months=[...new Set([current,...rows.map(r=>r.month)])].sort().reverse();
+  return {current,programs:months.map(month=>({month,workouts:rows.filter(r=>r.month===month).map(r=>safeFlow(r,done.has(month+':'+r.slot)))}))};
+ }
+ if(['club/flow/play','club/flow/complete'].includes(path)&&method==='POST'){
+  const month=b.month,slot=integer(b.slot,1,12);need(flowVisible(month,at),'locked',403);
+  const row=await q(e,'SELECT * FROM flow_workouts WHERE month=? AND slot=? AND published=1',month,slot).first();need(row&&row.video_uid,'not_found',404);
+  if(path==='club/flow/play')return externalVideo(row.video_uid)||stream(e,row.video_uid,true,Math.min(flowMonthWindow(month).end,a.admin?Infinity:access.end));
+  need(typeof b.completed==='boolean','invalid');
+  if(b.completed)await q(e,'INSERT OR IGNORE INTO flow_progress(user_id,month,slot,completed_at) VALUES(?,?,?,?)',a.id,month,slot,at).run();
+  else await q(e,'DELETE FROM flow_progress WHERE user_id=? AND month=? AND slot=?',a.id,month,slot).run();
+  return {ok:true,completed:b.completed};
+ }
+ need(false,'not_found',404);
+}
 export async function clubApi(e,a,path,method,b,stream){
+ if(/^(admin\/)?club\/flow(?:\/|$)/.test(path)){if(path.startsWith('admin/'))need(a.admin,'forbidden',403);await ensureClub(e);return flowApi(e,a,path,method,b,stream,now())}
+
  const at=now();
  if(path.startsWith('admin/')){need(a.admin,'forbidden',403);await ensureClub(e);const op=path.slice(6);
   if(op==='club'&&method==='GET'){
