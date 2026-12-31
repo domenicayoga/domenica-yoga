@@ -51,18 +51,23 @@ function meta(r,w){
   time.append(icon('clock'),E('span','',r.duration+' '+w.min));
   m.append(levelPart(r,w),equipment,time);return m;
 }
-// A shareable cabinet route contains only a month and slot, never a provider URL.
+// Both monthly slots and legacy recordings have stable identifiers, never provider URLs.
+const rowKey=r=>r.recording_id?'recording:'+r.recording_id:'slot:'+r.slot;
+const rowRoute=(month,r)=>r.recording_id?{month,recording_id:r.recording_id}:{month,slot:r.slot};
 export function flowRoute(href=location.href){
   const u=new URL(href);
   if(u.searchParams.get('view')==='profile')return null;
   const month=u.searchParams.get('flowMonth'),slot=Number(u.searchParams.get('flowSlot'));
-  return /^\d{4}-(0[1-9]|1[0-2])$/.test(month||'')&&Number.isInteger(slot)&&slot>=1&&slot<=12?{month,slot}:null;
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month||''))return null;
+  const recording_id=u.searchParams.get('flowRecording');
+  if(recording_id&&recording_id.length<=60)return {month,recording_id};
+  return Number.isInteger(slot)&&slot>=1&&slot<=12?{month,slot}:null;
 }
 export function flowUrl(route=null,href=location.href){
   const u=new URL(href);
   u.hash='';
-  u.searchParams.delete('flowMonth');u.searchParams.delete('flowSlot');
-  if(route){u.searchParams.set('flowMonth',route.month);u.searchParams.set('flowSlot',route.slot)}
+  u.searchParams.delete('flowMonth');u.searchParams.delete('flowSlot');u.searchParams.delete('flowRecording');
+  if(route){u.searchParams.set('flowMonth',route.month);if(route.recording_id)u.searchParams.set('flowRecording',route.recording_id);else u.searchParams.set('flowSlot',route.slot)}
   return u;
 }
 const detailCopy={
@@ -146,7 +151,7 @@ export async function renderClubSpace(target,{lang,api,notice,active,admin=false
   host.removeAttribute('aria-busy');
   // Server supplies published programmes within the student's access window.
   // A published plan without a playable video is not a recording.
-  const programs=(data.programs||[]).map(p=>({...p,workouts:(p.workouts||[]).filter(r=>r.available===true).sort((a,b)=>a.slot-b.slot)}));
+  const programs=(data.programs||[]).map(p=>({...p,workouts:(p.workouts||[]).filter(r=>r.available===true)}));
   let month=programs.some(p=>p.month===data.current)?data.current:programs[0]?.month;
   const saved=initialRoute?history.state?.dyFlowReturn:history.state?.dyFlowLibrary;
   const filters={level:levels.includes(saved?.level)?saved.level:'',equipment:typeof saved?.equipment==='string'?saved.equipment:'',duration:ranges.includes(saved?.duration)?saved.duration:''};
@@ -176,7 +181,7 @@ export async function renderClubSpace(target,{lang,api,notice,active,admin=false
     grid.replaceChildren();
     if(!shown.length){grid.append(E('p','dy-flow-message',rows().length?w.noMatches:w.empty));return}
     for(const r of shown){
-      const card=E('button','dy-flow-card');card.type='button';card.dataset.slot=String(r.slot);
+      const card=E('button','dy-flow-card');card.type='button';card.dataset.key=rowKey(r);
       const title=E('span','dy-flow-title',r.title),action=E('span','dy-flow-play');
       action.append(icon('play'));
       if(r.completed){const badge=E('span','dy-flow-completed');badge.append(icon('check'));action.append(badge)}
@@ -189,7 +194,7 @@ export async function renderClubSpace(target,{lang,api,notice,active,admin=false
   }
   function restoreList(){
     teardown();detail.replaceChildren();detail.hidden=true;list.hidden=false;host.classList.remove('dy-flow-view-open');mode(false);draw();syncLocale(null);
-    const card=grid.querySelector('[data-slot="'+returnSlot+'"]');card?.focus({preventScroll:true});
+    const card=[...grid.querySelectorAll('[data-key]')].find(el=>el.dataset.key===returnSlot || el.dataset.key==='slot:'+returnSlot);card?.focus({preventScroll:true});
     requestAnimationFrame(()=>window.scrollTo({top:returnScroll,behavior:'instant'}));
   }
   function syncLocale(route){
@@ -213,17 +218,17 @@ export async function renderClubSpace(target,{lang,api,notice,active,admin=false
   }
   function open(r,{fromLibrary=false,routeOnly=false}={}){
     if(fromLibrary){
-      returnScroll=window.scrollY;returnSlot=r.slot;
+      returnScroll=window.scrollY;returnSlot=rowKey(r);
       if(!admin){
         const state={month,...filters,scroll:returnScroll,slot:returnSlot};
         history.replaceState({...history.state,dyFlowLibrary:state},'',location.href);
-        history.pushState({dyFlowFromLibrary:true,dyFlowReturn:state},'',flowUrl({month,slot:r.slot}));
+        history.pushState({dyFlowFromLibrary:true,dyFlowReturn:state},'',flowUrl(rowRoute(month,r)));
       }
-    }else if(!admin&&!routeOnly)history.replaceState({...history.state},'',flowUrl({month,slot:r.slot}));
+    }else if(!admin&&!routeOnly)history.replaceState({...history.state},'',flowUrl(rowRoute(month,r)));
     teardown();const token=request,selectedMonth=month;
-    list.hidden=true;detail.hidden=false;host.classList.add('dy-flow-view-open');mode(true);breadcrumb(r);syncLocale({month,slot:r.slot});detail.replaceChildren();
+    list.hidden=true;detail.hidden=false;host.classList.add('dy-flow-view-open');mode(true);breadcrumb(r);syncLocale(rowRoute(month,r));detail.replaceChildren();
     const nav=E('div','dy-flow-detail-nav'),goBack=button(d.back(backMonth(month,lang)),back,'dy-flow-detail-link dy-flow-detail-back');goBack.prepend(icon('back'));
-    const all=rows(),index=all.findIndex(x=>x.slot===r.slot),other=E('div','dy-flow-detail-pager');
+    const all=rows(),index=all.findIndex(x=>rowKey(x)===rowKey(r)),other=E('div','dy-flow-detail-pager');
     function move(row){if(row)open(row)}
     const prev=button(d.prev,()=>move(all[index-1]),'dy-flow-detail-link');prev.prepend(icon('back'));prev.disabled=index<=0;prev.hidden=index<=0;
     const next=button(d.next,()=>move(all[index+1]),'dy-flow-detail-link');const arrow=icon('back');arrow.classList.add('dy-flow-next-icon');next.append(arrow);next.disabled=index>=all.length-1;next.hidden=index>=all.length-1;
@@ -232,7 +237,7 @@ export async function renderClubSpace(target,{lang,api,notice,active,admin=false
     const info=E('div','dy-flow-info'),status=E('span','dy-flow-player-status');status.setAttribute('role','status');
     const complete=button('',async()=>{
       complete.disabled=true;
-      try{const result=await api('club/flow/complete',{month:selectedMonth,slot:r.slot,completed:!r.completed});r.completed=!!result.completed;
+      try{const result=await api('club/flow/complete',{...rowRoute(selectedMonth,r),completed:!r.completed});r.completed=!!result.completed;
         if(!detail.hidden&&token===request)setComplete();else if(!list.hidden&&host.isConnected)draw();
       }catch(e){if(token===request&&e.code==='locked')playerError(d.expired,false);else notice(e.message,true)}
       finally{if(token===request&&!blocked)complete.disabled=false}
@@ -241,7 +246,7 @@ export async function renderClubSpace(target,{lang,api,notice,active,admin=false
     setComplete();complete.disabled=true;info.append(meta(r,w),complete);detail.append(heading,nav,frame,info,status);
     let blocked=false,loadSeq=0;
     const current=()=>token===request&&frame.isConnected;
-    const storage=resumeStore(resumeScope,selectedMonth,r.slot);
+    const storage=resumeStore(resumeScope,selectedMonth,r.recording_id?'recording:'+r.recording_id:r.slot);
     function playerError(message,canRetry){
       if(!current())return;++loadSeq;disposePlayer();disposePlayer=()=>{};blocked=!canRetry;if(blocked)complete.disabled=true;
       const box=E('div','dy-flow-player-error');box.append(E('p','',message));
@@ -250,7 +255,7 @@ export async function renderClubSpace(target,{lang,api,notice,active,admin=false
     function loadVideo(){
       if(!current())return;
       const seq=++loadSeq;blocked=false;complete.disabled=true;disposePlayer();disposePlayer=()=>{};frame.replaceChildren(E('p','dy-flow-player-message',d.loading));status.replaceChildren();
-      api('club/flow/play',{month:selectedMonth,slot:r.slot}).then(v=>{
+      api('club/flow/play',rowRoute(selectedMonth,r)).then(v=>{
         if(!current()||seq!==loadSeq||blocked)return;
         if(!v?.url)throw Error(d.videoError);
         disposePlayer=mountFlowPlayer(frame,v,r,storage,()=>playerError(d.videoError,true),current,d.loading);complete.disabled=false;
@@ -268,7 +273,7 @@ export async function renderClubSpace(target,{lang,api,notice,active,admin=false
   function routeChanged(){
     const route=!admin?flowRoute():null;
     if(!route){restoreList();return}
-    const programme=programs.find(p=>p.month===route.month),row=programme?.workouts.find(r=>r.slot===route.slot);
+    const programme=programs.find(p=>p.month===route.month),row=programme?.workouts.find(r=>rowKey(r)===rowKey(route));
     if(!row){
       if(!admin)history.replaceState(null,'',flowUrl());restoreList();grid.prepend(E('p','dy-flow-message dy-error',d.unavailable));return;
     }

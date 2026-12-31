@@ -88,9 +88,14 @@ const flowVisible=(month,at)=>{const {start,end}=flowMonthWindow(month);return s
 async function ensureFlow(e){
  await e.DB.batch([
   q(e,`CREATE TABLE IF NOT EXISTS flow_workouts(month TEXT NOT NULL,slot INTEGER NOT NULL CHECK(slot BETWEEN 1 AND 12),title TEXT NOT NULL,duration INTEGER NOT NULL,difficulty TEXT NOT NULL CHECK(difficulty IN ('easy','medium','hard')),kind TEXT NOT NULL,equipment TEXT NOT NULL,description TEXT NOT NULL,video_uid TEXT NOT NULL,published INTEGER NOT NULL DEFAULT 0,updated_at INTEGER NOT NULL,PRIMARY KEY(month,slot))`),
-  q(e,`CREATE TABLE IF NOT EXISTS flow_progress(user_id TEXT NOT NULL,month TEXT NOT NULL,slot INTEGER NOT NULL CHECK(slot BETWEEN 1 AND 12),completed_at INTEGER NOT NULL,PRIMARY KEY(user_id,month,slot))`)
+  q(e,`CREATE TABLE IF NOT EXISTS flow_progress(user_id TEXT NOT NULL,month TEXT NOT NULL,slot INTEGER NOT NULL CHECK(slot BETWEEN 1 AND 12),completed_at INTEGER NOT NULL,PRIMARY KEY(user_id,month,slot))`),
+  q(e,`CREATE TABLE IF NOT EXISTS flow_recording_progress(user_id TEXT NOT NULL,recording_id TEXT NOT NULL,completed_at INTEGER NOT NULL,PRIMARY KEY(user_id,recording_id))`)
  ]);
 }
+// The existing admin writes club_recordings. Read those records directly instead
+// of copying or assigning unstable slots. Their original 90-day access remains.
+const safeLegacyFlow=(r,completed)=>({...safeRecording(r),month:flowMonthAt(r.recorded_at),recording_id:r.id,difficulty:null,available:!!r.video_uid,completed});
+const legacyEligible=(e,at,id)=>q(e,"SELECT * FROM club_recordings WHERE id=? AND published=1 AND recorded_at>? AND recorded_at<=? AND video_uid<>''",id,at-90*DAY,at).first();
 const safeFlow=(r,completed)=>({month:r.month,slot:r.slot,title:r.title,duration:r.duration,difficulty:r.difficulty,kind:r.kind,equipment:r.equipment.split(',').filter(Boolean),description:r.description,available:!!r.video_uid,completed});
 async function flowApi(e,a,path,method,b,stream,at){
  await ensureFlow(e);
@@ -117,10 +122,25 @@ async function flowApi(e,a,path,method,b,stream,at){
   const rows=(await q(e,'SELECT * FROM flow_workouts WHERE published=1 AND month>=? AND month<=? ORDER BY month DESC,slot',old,current).all()).results.filter(r=>flowVisible(r.month,at));
   const progress=(await q(e,'SELECT month,slot FROM flow_progress WHERE user_id=? AND month>=? AND month<=?',a.id,old,current).all()).results;
   const done=new Set(progress.map(r=>r.month+':'+r.slot));
-  const months=[...new Set([current,...rows.map(r=>r.month)])].sort().reverse();
-  return {current,programs:months.map(month=>({month,workouts:rows.filter(r=>r.month===month).map(r=>safeFlow(r,done.has(month+':'+r.slot)))}))};
+  const recordings=(await q(e,"SELECT * FROM club_recordings WHERE published=1 AND recorded_at>? AND recorded_at<=? AND video_uid<>'' ORDER BY recorded_at,id",at-90*DAY,at).all()).results;
+  const legacyProgress=(await q(e,'SELECT recording_id FROM flow_recording_progress WHERE user_id=?',a.id).all()).results;
+  const legacyDone=new Set(legacyProgress.map(r=>r.recording_id));
+  const months=[...new Set([current,...rows.map(r=>r.month),...recordings.map(r=>flowMonthAt(r.recorded_at))])].sort().reverse();
+  return {current,programs:months.map(month=>({month,workouts:[
+   ...rows.filter(r=>r.month===month).map(r=>safeFlow(r,done.has(month+':'+r.slot))),
+   ...recordings.filter(r=>flowMonthAt(r.recorded_at)===month).map(r=>safeLegacyFlow(r,legacyDone.has(r.id)))
+  ]}))};
  }
  if(['club/flow/play','club/flow/complete'].includes(path)&&method==='POST'){
+  if(b.recording_id!==undefined){
+   const id=trim(b.recording_id,60,true),row=await legacyEligible(e,at,id);
+   need(row&&flowMonthAt(row.recorded_at)===b.month,'not_found',404);
+   if(path==='club/flow/play')return externalVideo(row.video_uid)||stream(e,row.video_uid,true,Math.min(row.recorded_at+90*DAY,a.admin?Infinity:access.end));
+   need(typeof b.completed==='boolean','invalid');
+   if(b.completed)await q(e,'INSERT OR IGNORE INTO flow_recording_progress(user_id,recording_id,completed_at) VALUES(?,?,?)',a.id,id,at).run();
+   else await q(e,'DELETE FROM flow_recording_progress WHERE user_id=? AND recording_id=?',a.id,id).run();
+   return {ok:true,completed:b.completed};
+  }
   const month=b.month,slot=integer(b.slot,1,12);need(flowVisible(month,at),'locked',403);
   const row=await q(e,'SELECT * FROM flow_workouts WHERE month=? AND slot=? AND published=1',month,slot).first();need(row&&row.video_uid,'not_found',404);
   if(path==='club/flow/play')return externalVideo(row.video_uid)||stream(e,row.video_uid,true,Math.min(flowMonthWindow(month).end,a.admin?Infinity:access.end));
