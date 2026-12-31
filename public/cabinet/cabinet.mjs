@@ -1,6 +1,6 @@
 import {saleStarted,saleReturned,saleRefunds,isRootCourseOffer} from './sales-analytics.mjs?v=198';
 import {renderClubAdmin} from './club.mjs?v=187';
-import {renderClubSpace} from './flow-library.mjs?v=207';
+import {renderClubSpace,flowRoute,flowUrl} from './flow-library.mjs?v=208';
 import {inventory,equipmentLang} from './equipment.mjs';
 const root=document.querySelector('#dy-cabinet'), app=document.querySelector('#dy-app'), lang=root.dataset.lang;
 const salesWords=({ua:['Продажі','Продукти та ціни','Транзакції (останні 200)','Продажі вимкнено','Продажі активні','Ціна','Валюта','Днів доступу','Доступний для купівлі','Оплатити','До оплати','Підтвердити перехід до WayForPay?','Історія моїх замовлень','Поки немає транзакцій','Після оплати повернися до кабінету та онови сторінку.','Перевірка платежу виконується сервером.','Замовлення','Статус','Сума','Дата','Придбати / продовжити доступ','Оплачені замовлення (останні 200)','Експорт CSV','Перевірити вручну'],en:['Sales','Products and prices','Transactions (latest 200)','Sales disabled','Sales enabled','Price','Currency','Access days','Available for purchase','Pay','Amount due','Continue to WayForPay?','My orders','No transactions yet','After payment return to your account and refresh.','Payment is verified by the server.','Order','Status','Amount','Date','Buy / extend access','Paid orders (latest 200)','Export CSV','Manual review'],fr:['Ventes','Produits et tarifs','Transactions (200 dernières)','Ventes désactivées','Ventes actives','Prix','Devise','Jours d’accès','Disponible à l’achat','Payer','Montant dû','Continuer vers WayForPay ?','Mes commandes','Aucune transaction','Après le paiement, revenez dans votre espace et actualisez la page.','Le serveur vérifie le paiement.','Commande','Statut','Montant','Date','Acheter / prolonger l’accès','Commandes payées (200 dernières)','Exporter CSV','Vérification manuelle']}[lang]);
@@ -91,7 +91,7 @@ function auth(mode){
  updateProfileLocaleLinks();
  app.replaceChildren();
  app.append(publicPracticePicker());
- const p=panel();p.classList.add('dy-auth');const nav=el('div','dy-row');const target=el('div','');target.id='dy-clerk';p.append(nav,target);app.append(p);const url=location.origin+location.pathname+(profileRoute()?'?view=profile':'');nav.append(btn(t[1],()=>switchAuth('in'),mode!=='up'),btn(t[2],()=>switchAuth('up'),mode==='up'));const options={routing:'hash',forceRedirectUrl:url,appearance:{variables:{colorPrimary:'#242B38',colorBackground:'#FFFFFF',colorText:'#242B38',borderRadius:'12px',fontFamily:'Manrope, Arial, sans-serif'}}};if(mode==='up')clerk.mountSignUp(target,options);else clerk.mountSignIn(target,options)}
+ const p=panel();p.classList.add('dy-auth');const nav=el('div','dy-row');const target=el('div','');target.id='dy-clerk';p.append(nav,target);app.append(p);const url=flowRoute()?flowUrl(flowRoute()).href:location.origin+location.pathname+(profileRoute()?'?view=profile':'');nav.append(btn(t[1],()=>switchAuth('in'),mode!=='up'),btn(t[2],()=>switchAuth('up'),mode==='up'));const options={routing:'hash',forceRedirectUrl:url,appearance:{variables:{colorPrimary:'#242B38',colorBackground:'#FFFFFF',colorText:'#242B38',borderRadius:'12px',fontFamily:'Manrope, Arial, sans-serif'}}};if(mode==='up')clerk.mountSignUp(target,options);else clerk.mountSignIn(target,options)}
 function switchAuth(mode){const old=document.querySelector('#dy-clerk');if(old){try{clerk.unmountSignIn(old)}catch{}try{clerk.unmountSignUp(old)}catch{}}history.replaceState(null,'',location.pathname+location.search);auth(mode)}
 let firstRefresh=true;
 async function refresh(){model=await api('me?lang='+lang);if(!model.admin){saleReturned(api).catch(()=>{});saleRefunds(api).catch(()=>{});}if(firstRefresh){firstRefresh=false;localeRestore=takeLocaleNavigation();
@@ -187,7 +187,7 @@ function closeStudentProfile(){
  if(profileRoute())history.replaceState(null,'',profileUrl(false));
  render();window.scrollTo(0,0);root.querySelector('.dy-profile-trigger')?.focus({preventScroll:true});
 }
-window.addEventListener('popstate',()=>{if(model&&clerk?.session&&!model.admin&&!compact()){render();window.scrollTo(0,0)}});
+window.addEventListener('popstate',()=>{if(model&&clerk?.session&&!model.admin&&!compact()){const flow=app.querySelector('.dy-flow-library');if(flow&&!profileRoute()&&(flowRoute()||flow.classList.contains('dy-flow-view-open'))){flow.dispatchEvent(new Event('dy-flow-route'));return}render();window.scrollTo(0,0)}});
 function renderStudentProfile(){
  const page=el('section','dy-student-profile');page.setAttribute('aria-labelledby','dy-profile-title');
  const inner=el('div','dy-profile-inner'),head=el('div','dy-profile-head'),title=el('h1','',profileCopy.title);title.id='dy-profile-title';title.tabIndex=-1;
@@ -264,6 +264,7 @@ function renderClub(){
   const card=el('div','dy-club-access'),copy=el('div','dy-club-access-copy'),offers=el('div','dy-club-access-offers');
   const upcoming=state==='upcoming',renew=state==='expired'||state==='revoked';
   copy.append(el('h3','',upcoming?c.upcoming:renew?c.renew:c.join),el('p','dy-muted',upcoming?c.starts+' '+date(model.club.start)+'.':c.benefits));
+  if(!preview&&flowRoute()){const w=({ua:{expired:'Термін доступу до цього тренування завершився.',locked:'Це тренування доступне лише з активною підпискою FLOW.',back:'До записів FLOW'},en:{expired:'Access to this workout has expired.',locked:'This workout requires an active FLOW membership.',back:'Back to FLOW recordings'},fr:{expired:'L’accès à cette séance a expiré.',locked:'Cette séance nécessite un abonnement FLOW actif.',back:'Retour aux vidéos FLOW'}})[lang];copy.prepend(el('p','dy-muted',renew?w.expired:w.locked));copy.append(btn(w.back,()=>{history.replaceState(null,'',flowUrl());render()}));}
   card.append(copy,offers);app.append(card);
   if(upcoming){offers.append(contact())}
   else if(profileEnabled())offers.append(profilePurchase());
@@ -272,7 +273,7 @@ function renderClub(){
   return;
  }
  const space=el('div','dy-club-shell');app.append(space);
- renderClubSpace(space,{lang,api,notice,active:true,admin:false,videoFrame}).catch(e=>{if(space.isConnected)space.append(el('p','dy-error',e.message))});
+ renderClubSpace(space,{lang,api,notice,active:true,admin:preview,videoFrame,accessEnd:preview?null:model.club?.end,resumeScope:clerk?.user?.id||model.email}).catch(e=>{if(space.isConnected)space.append(el('p','dy-error',e.message))});
  if(!preview&&!profileEnabled()){const extra=el('div','dy-club-extras');app.append(extra);loadStudentSales(extra,CLUB_ID).catch(()=>{})}
 }
 async function loadClubOffers(target,{preview,renew}){
@@ -351,7 +352,8 @@ function compactStudentProgress(target,percent,released){
  grid.append(tip);target.classList.add('dy-student-progress');target.append(row,grid);
 }
 function render(){
- root.classList.remove('dy-auth-page');
+ root.classList.remove('dy-auth-page','dy-flow-view');
+ if(!model.admin&&!profileRoute()&&flowRoute())practiceProduct=CLUB_ID;
  root.classList.toggle('dy-profile-page',!model.admin&&!compact()&&profileRoute());
  updateProfileLocaleLinks();
  root.classList.toggle('roots-app',compact());
