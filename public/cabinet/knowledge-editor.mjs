@@ -1,3 +1,4 @@
+import {bindSortable,sortHandle,moveItem} from './editor-sortable.mjs?v=2340';
 import {pictogram,pictogramPicker,resizableEditor} from './editor-pictograms.mjs?v=2320';
 const LANGS=['ua','en','fr'];
 const copy={
@@ -68,15 +69,14 @@ export async function renderKnowledgeEditor(target,{lang,api,videoFrame,notice,i
    const select=button('',()=>{if(!active)open(row)},'dy-k-select');select.append(pictogram(r.pictogram,'book',false)||bookIcon(),el('span','dy-k-item-copy',titleFor(r)));
    const status=el('small','dy-k-status',r.published?w[11]:w[12]);status.prepend(el('i','dy-re-status-dot'+(r.published?' is-published':'')));select.lastChild.append(status);
    select.setAttribute('aria-current',String(active));const actions=el('span','dy-k-order');
-   for(const [delta,label,arrow] of [[-1,w[15],'↑'],[1,w[16],'↓']]){const b=button(arrow,()=>reorder(i,delta),'dy-k-small');b.title=label;b.setAttribute('aria-label',label);b.disabled=busy||dirty()||i+delta<0||i+delta>=materials.length;actions.append(b)}
    const remove=button("×",()=>archive(row),"dy-k-small");remove.title=delText;remove.setAttribute("aria-label",delText);remove.disabled=busy||dirty();actions.append(remove);
-   item.append(select,actions);items.append(item)
+   item.classList.add('dy-sortable-row');item.dataset.sortKey=String(row.id);select.dataset.sortSurface='';item.append(sortHandle(lang,busy||dirty()||materials.length<2),select,actions);items.append(item)
   }
-  if(!materials.length)items.append(el('p','dy-muted',w[24]));list.append(items);
+  if(!materials.length)items.append(el('p','dy-muted',w[24]));list.append(items);bindSortable(items,{group:'material-sections',canStart:()=>!busy&&!dirty(),onMove:reorder});
  }
  function field(label,control){const wrap=el('label','dy-re-field',label);wrap.append(control);return wrap}
  function input(value,change,textarea=false,max=1500){const n=el(textarea?'textarea':'input');n.value=value||'';n.maxLength=max;n.oninput=()=>{change(n.value);update()};return n}
- function move(i,d){const a=draft.blocks[code];if(i+d<0||i+d>=a.length)return;[a[i],a[i+d]]=[a[i+d],a[i]];draw()}
+ function move(from,to){if(busy||!draft)return;draft.blocks[code]=moveItem(draft.blocks[code],from,to);draw()}
  function drawForm(){
   edit.replaceChildren();if(!draft)return;
   const langs=el('div','dy-re-langs');for(const c of LANGS){const q=button(c.toUpperCase(),()=>{if(!busy){code=c;draw()}},c===code?'is-active':'');q.setAttribute('aria-pressed',String(c===code));langs.append(q)}
@@ -85,7 +85,8 @@ export async function renderKnowledgeEditor(target,{lang,api,videoFrame,notice,i
   edit.append(toolbar);
   for(const [i,b] of draft.blocks[code].entries()){
    const box=el('article','dy-k-block'),bar=el('div','dy-k-block-head');bar.append(icon(b.kind),el('strong','',w[b.kind==='text'?8:b.kind==='image'?9:10]));
-   const up=button('↑',()=>move(i,-1),'dy-k-small'),down=button('↓',()=>move(i,1),'dy-k-small'),del=button('×',()=>{if(window.confirm(w[14]+"?")){draft.blocks[code].splice(i,1);draw()}},'dy-k-small');up.title=w[15];down.title=w[16];del.title=w[14];up.disabled=i===0;down.disabled=i===draft.blocks[code].length-1;bar.append(up,down,del);box.append(bar);
+   box.dataset.sortKey=String(i);bar.dataset.sortSurface='';bar.prepend(sortHandle(lang,busy||draft.blocks[code].length<2));
+   const del=button('×',()=>{if(window.confirm(w[14]+"?")){draft.blocks[code].splice(i,1);draw()}},'dy-k-small');del.title=w[14];del.setAttribute('aria-label',w[14]);bar.append(del);box.append(bar);
    const body=el('div','dy-k-block-body');
    if(b.kind==='text'){
     const text=input(b.text,v=>b.text=v,true,7000),format=el('div','dy-re-format');text.rows=4;
@@ -100,7 +101,7 @@ export async function renderKnowledgeEditor(target,{lang,api,videoFrame,notice,i
    }
    box.append(body);edit.append(box);
   }
-  const bottom=el('div','dy-re-bottom'),label=el('label','dy-k-published'),check=el('input');check.type='checkbox';check.checked=draft.published;check.onchange=()=>{draft.published=check.checked;label.lastChild.textContent=check.checked?w[11]:w[12];update()};label.append(check,el('span','',draft.published?w[11]:w[12]));bottom.append(label,button(w[13],()=>{if(!dirty()||window.confirm(w[23])){draft=clone(baseline);draw()}},'dy-re-link'));edit.append(bottom);
+  const bottom=el('div','dy-re-bottom'),label=el('label','dy-k-published'),check=el('input');check.type='checkbox';check.checked=draft.published;check.onchange=()=>{draft.published=check.checked;label.lastChild.textContent=check.checked?w[11]:w[12];update()};label.append(check,el('span','',draft.published?w[11]:w[12]));bottom.append(label,button(w[13],()=>{if(!dirty()||window.confirm(w[23])){draft=clone(baseline);draw()}},'dy-re-link'));edit.append(bottom);bindSortable(edit,{group:'material-blocks',canStart:()=>!busy&&!!draft,onMove:move});
  }
  function update(){
   state.textContent=dirty()?w[5]:w[6];save.disabled=busy||!draft||(!dirty()&&!!draft.id);add.disabled=busy;edit.inert=busy;
@@ -109,7 +110,7 @@ export async function renderKnowledgeEditor(target,{lang,api,videoFrame,notice,i
   renderKnowledgeBlocks(card,blocks,{lang:code,title:titleFor(draft),videoFrame,play:b=>api(route+'/preview',{url:b.url})});preview.append(card)
  }
  function draw(){drawForm();update()}
- async function reorder(i,d){if(busy||dirty())return;const ids=materials.map(r=>r.id);[ids[i],ids[i+d]]=[ids[i+d],ids[i]];busy=true;update();try{await api(route+'/reorder',{ids});await load()}catch(e){notice(e.message||w[26],true)}finally{busy=false;update()}}
+ async function reorder(from,to){if(busy||dirty())return;const previous=materials;materials=moveItem(materials,from,to);const ids=materials.map(r=>r.id);busy=true;update();try{await api(route+'/reorder',{ids});await load();await onSaved();notice(w[6])}catch(e){materials=previous;notice(e.message||w[26],true)}finally{busy=false;update()}}
  async function archive(row){if(busy||dirty()||!window.confirm(delText))return;busy=true;update();try{await api(route+"/delete",{id:row.id});await load();if(draft?.id===row.id)open(materials[0]||{},true);await onSaved();notice(w[6])}catch(e){notice(e.message||w[26],true)}finally{busy=false;update()}}
  async function persist(){
   if(!draft||busy)return;

@@ -1,3 +1,4 @@
+import {bindSortable,sortHandle,moveItem} from './editor-sortable.mjs?v=2340';
 import {pictogram,pictogramPicker,resizableEditor} from './editor-pictograms.mjs?v=2320';
 // ROOT Studio only. Existing 40 lesson IDs and localized fields are preserved.
 const C={
@@ -59,7 +60,7 @@ export function renderRootEditor(target,{lang,api,data,stored,meta,initialId,onS
   status=baselineStatus=draft||!hasVideo(old)?'draft':'published';resetVideo();drawList();drawForm();update();
  }
  function slots(){return [...live.values()].filter(r=>!archived(r.id)&&Math.floor((r.id-1)/5)+1===week).sort((a,b)=>order(a.id)-order(b.id))}
- async function reorder(old,delta){if(busy||dirty())return;const rows=slots(),shown=rows.filter(filled),at=shown.findIndex(r=>r.id===old.id),other=shown[at+delta];if(!other)return;const ids=rows.map(r=>r.id),a=ids.indexOf(old.id),z=ids.indexOf(other.id);[ids[a],ids[z]]=[ids[z],ids[a]];busy=true;update();try{await api('admin/root-editor/reorder',{week,ids});ids.forEach((id,i)=>metadata.set(id,{...metadata.get(id),root_order:(week-1)*5+i+1}));await onSaved?.(true);notice(w[5])}catch(e){notice(e.message,true)}finally{busy=false;drawList();update()}}
+ async function reorder(from,to){if(busy||dirty())return;const rows=slots(),shown=rows.filter(filled),sorted=moveItem(shown,from,to);let i=0;const ids=rows.map(r=>filled(r)?sorted[i++].id:r.id),previous=new Map(ids.map(id=>[id,metadata.get(id)]));ids.forEach((id,i)=>metadata.set(id,{...metadata.get(id),root_order:(week-1)*5+i+1}));busy=true;update();try{await api('admin/root-editor/reorder',{week,ids});await onSaved?.(true);notice(w[5])}catch(e){for(const [id,value] of previous){if(value)metadata.set(id,value);else metadata.delete(id)}notice(e.message,true)}finally{busy=false;drawList();update()}}
  async function archive(old){if(busy||dirty()||!window.confirm(labels[0]))return;busy=true;update();try{await api('admin/root-editor/delete',{id:old.id});metadata.set(old.id,{...metadata.get(old.id),root_archived:1});await onSaved?.(true);if(id===old.id){const next=slots().find(filled);if(next)open(next.id,true);else{row=baseline=null;id=undefined;editor.replaceChildren();previewTitle.replaceChildren();previewCard.hidden=true}}notice(w[5])}catch(e){notice(e.message,true)}finally{busy=false;drawList();update()}}
  function drawList(){
   list.replaceChildren();const weeks=el('nav','dy-re-weeks');weeks.setAttribute('aria-label',w[6]);
@@ -73,9 +74,9 @@ export function renderRootEditor(target,{lang,api,data,stored,meta,initialId,onS
    item.setAttribute('aria-current',old.id===id?'true':'false');item.dataset.lesson=String(old.id);
    const label=el('span','dy-re-item-title dy-pictogram-title');label.append(pictogram(r.pictogram),el('span','',valueFor(r,'title',code)||w[0]+' '+r.id));
    const marker=el('i','dy-re-status-dot'+(isDraft?'':' is-published'));marker.title=isDraft?w[15]:w[16];
-   item.append(el('span','dy-re-number',String(r.id).padStart(2,'0')),label,el('span','dy-re-minutes',r.duration+' '+w[22]),marker);const wrap=el('div','dy-k-item'),actions=el('span','dy-k-order');for(const [delta,txt,arrow] of [[-1,labels[2],'↑'],[1,labels[3],'↓']]){const q=b(arrow,()=>reorder(old,delta),'dy-k-small');q.title=txt;q.setAttribute('aria-label',txt);const shown=slots().filter(filled);q.disabled=busy||dirty()||!filled(old)||!shown[shown.findIndex(x=>x.id===old.id)+delta];actions.append(q)}const remove=b('×',()=>archive(old),'dy-k-small');remove.title=labels[0];remove.disabled=busy||dirty()||!filled(old);actions.append(remove);wrap.append(item,actions);items.append(wrap)
+   item.append(el('span','dy-re-number',String(r.id).padStart(2,'0')),label,el('span','dy-re-minutes',r.duration+' '+w[22]),marker);const wrap=el('div','dy-k-item dy-sortable-row'),actions=el('span','dy-k-order');if(filled(old)){wrap.dataset.sortKey=String(old.id);item.dataset.sortSurface=''}const handle=sortHandle(lang,busy||dirty()||!filled(old)||slots().filter(filled).length<2);const remove=b('×',()=>archive(old),'dy-k-small');remove.title=labels[0];remove.disabled=busy||dirty()||!filled(old);actions.append(remove);wrap.append(handle,item,actions);items.append(wrap)
   }
-  list.append(items);
+  list.append(items);bindSortable(items,{group:'root-workouts',canStart:()=>!busy&&!dirty(),onMove:reorder});
   if(addBulk&&[...drafts.keys()].some(id=>!archived(id))){const box=el('div','dy-re-bulk');addBulk(box,[...drafts.keys()].filter(id=>!archived(id)),canLeave);list.append(box)}
  }
  function refreshListRow(){

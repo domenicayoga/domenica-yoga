@@ -1,0 +1,12 @@
+/* Only reorderable editor rows and block headers. Existing design tokens are inherited. */
+.dy-root-editor .dy-sortable-row{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center}
+.dy-root-editor .dy-sortable-row.dy-flow-record-row{grid-template-columns:20px minmax(0,1fr)}
+.dy-root-editor .dy-sort-handle{appearance:none;display:inline-flex;justify-content:center;align-items:center;width:20px;min-width:20px;height:30px;padding:0;border:0;background:transparent;color:currentColor;opacity:.38;cursor:grab;touch-action:none;flex:none}
+.dy-root-editor .dy-sort-handle::before{content:"";width:9px;height:14px;background:radial-gradient(circle,currentColor 1.15px,transparent 1.4px) 0 0/4.5px 4.5px}
+.dy-root-editor .dy-sort-handle:hover,.dy-root-editor .dy-sort-handle:focus-visible{opacity:.9}
+.dy-root-editor .dy-sort-handle:disabled{opacity:.13;cursor:default}
+.dy-root-editor [data-sort-surface]{cursor:grab}
+.dy-root-editor .dy-sort-dragging,.dy-root-editor .dy-sort-dragging *{cursor:grabbing!important;user-select:none!important}
+.dy-root-editor .dy-sort-lift{position:relative;z-index:8;box-shadow:0 6px 18px #00000024;pointer-events:none;will-change:transform;background-color:#fff}
+.dy-root-editor .dy-sort-lift.is-active{background-color:#fff7dc}
+.dy-root-editor .dy-sortable-row .dy-k-order{align-items:center;justify-content:center}

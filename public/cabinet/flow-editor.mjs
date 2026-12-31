@@ -1,3 +1,4 @@
+import {bindSortable,sortHandle,moveItem} from './editor-sortable.mjs?v=2340';
 import {pictogram,pictogramPicker,resizableEditor} from './editor-pictograms.mjs?v=2320';
 // FLOW Studio: uses the same scoped editor styles and video component as ROOT.
 const copy={
@@ -25,7 +26,7 @@ export function renderFlowEditor(target,{lang,api,inventory,equipmentLang,videoF
  const monthLabel=m=>new Intl.DateTimeFormat(locale,{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(m+'-01T12:00Z'));
  const gear=v=>inventory.find(([id])=>id===gearMap[v]);
  const gearLabel=v=>v==='none'?w[30]:gear(v)?.[1][equipmentLang(lang)]||v;
- function status(){edit.inert=busy;save.disabled=busy||!row||(!dirty()&&!!row.key);add.disabled=busy||!month;for(const control of edit.querySelectorAll('input,select,textarea,button'))control.disabled=busy;state.textContent=busy?w[36]:dirty()?w[4]:row?.key?w[5]:''}
+ function status(){edit.inert=busy;save.disabled=busy||!row||(!dirty()&&!!row.key);add.disabled=busy||!month;for(const control of edit.querySelectorAll('input,select,textarea,button'))control.disabled=busy;state.textContent=busy?w[36]:dirty()?w[4]:row?.key?w[5]:'';for(const h of list.querySelectorAll('[data-sort-handle]'))h.disabled=busy||dirty()||rows.length<2}
  function resetVideo(){seq++;frame=null;verified='';failed=false}
  function selectRecord(r){row=r?draft(r):null;baseline=clone(row);resetVideo();drawList();drawForm();update()}
  function newRecord(){selectRecord({recorded:month===localNow().slice(0,7)?localNow():month+'-01T08:00',difficulty:'easy',duration:30})}
@@ -40,10 +41,10 @@ export function renderFlowEditor(target,{lang,api,inventory,equipmentLang,videoF
    const wrap=E('div','dy-flow-record-row'),current=r.key===row?.key,entry=current?row:r,open=B('',()=>{if(!current&&canLeave())selectRecord(r)},'dy-re-item'+(current?' is-active':''));open.disabled=busy;open.setAttribute('aria-current',String(current));
    const marker=E('i','dy-re-status-dot'+(entry.published?' is-published':''));marker.title=entry.published?w[16]:w[15];
    const name=E('span','dy-re-item-title dy-pictogram-title');name.append(pictogram(entry.pictogram),E('span','',entry.title||w[39]));open.append(E('span','dy-re-number',String(i+1).padStart(2,'0')),name,E('span','dy-re-minutes',entry.duration+' '+w[22]),marker);
-   const actions=E('div','dy-flow-order');for(const [d,txt] of [[-1,w[32]],[1,w[33]]]){const n=B(d<0?'↑':'↓',()=>move(i,d),'dy-flow-order-btn');n.title=txt;n.setAttribute('aria-label',txt+' '+r.title);n.disabled=busy||i+d<0||i+d>=rows.length;actions.append(n)}wrap.append(open,actions);items.append(wrap)
-  });if(row&&!row.key)items.append(E('p','dy-re-week-label','+ '+w[39]));list.append(items);if(!rows.length&&!row)list.append(E('p','dy-muted',w[35]));
+   wrap.classList.add('dy-sortable-row');wrap.dataset.sortKey=r.key;open.dataset.sortSurface='';wrap.append(sortHandle(lang,busy||dirty()||rows.length<2),open);items.append(wrap)
+  });if(row&&!row.key)items.append(E('p','dy-re-week-label','+ '+w[39]));list.append(items);bindSortable(items,{group:'flow-workouts',canStart:()=>!busy&&!dirty(),onMove:move});if(!rows.length&&!row)list.append(E('p','dy-muted',w[35]));
  }
- async function move(i,d){if(!canLeave())return;const key=row?.key,order=rows.map(r=>r.key);[order[i],order[i+d]]=[order[i+d],order[i]];busy=true;status();drawList();try{await api(base+'/order',{month,keys:order});await fetchMonth(month,key);notice(w[37])}catch(e){notice(e.message,true)}finally{busy=false;status();drawList()}}
+ async function move(from,to){if(busy||dirty())return;const key=row?.key,previous=rows;rows=moveItem(rows,from,to);const order=rows.map(r=>r.key);busy=true;status();drawList();try{await api(base+'/order',{month,keys:order});await fetchMonth(month,key);notice(w[37])}catch(e){rows=previous;notice(e.message,true)}finally{busy=false;status();drawList()}}
  function field(label,key,type='text',options){const wrap=E('label','dy-re-field',label),n=E(options?'select':type==='textarea'?'textarea':'input');if(options){for(const [val,txt] of options){const o=E('option','',txt);o.value=val;n.append(o)}}else if(type!=='textarea')n.type=type;n.value=row[key]??'';if(key==='recorded'&&row.key.startsWith('m:')){n.min=month+'-01T00:00';const last=new Date(Date.UTC(+month.slice(0,4),+month.slice(5,7),0)).toISOString().slice(0,10);n.max=last+'T23:59'}if(key==='duration'){n.min=1;n.max=180;n.step=1}if(key==='title')n.maxLength=140;if(key==='goal')n.maxLength=400;if(key==='description')n.maxLength=3000;
   n.oninput=()=>{row[key]=type==='number'?Number(n.value):n.value;if(key==='provider'||key==='video_uid')resetVideo();update();if(key==='title'||key==='duration')drawList()};wrap.append(n);return wrap}
  function drawForm(){
