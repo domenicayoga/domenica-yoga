@@ -29,17 +29,16 @@ function normalized(raw){
 }
 function saved(row){if(!row?.knowledge_blocks)return null;try{return JSON.parse(row.knowledge_blocks)}catch{return null}}
 export function knowledgeForStudent(row,lang){
- if(row.section!=='library')return null;
+ if(!['library','prep'].includes(row.section))return null;
  const data=saved(row);if(!data)return null;
  const code=LANGS.includes(lang)?lang:'ua';
  const chosen=data[code]?.length?code:LANGS.find(c=>data[c]?.length)||code;
  return {language:chosen,blocks:(data[chosen]||[]).map((b,index)=>b.kind==='video'?{kind:'video',index}:b)};
 }
-async function ensure(db){
- const cols=(await db.prepare('PRAGMA table_info(course_materials)').all()).results;
- if(!cols.some(c=>c.name==='knowledge_blocks')){
-  try{await db.prepare('ALTER TABLE course_materials ADD COLUMN knowledge_blocks TEXT').run()}
-  catch(e){const fresh=(await db.prepare('PRAGMA table_info(course_materials)').all()).results;if(!fresh.some(c=>c.name==='knowledge_blocks'))throw e}
+export async function ensureMaterials(db){
+ for(const [name,type] of [['knowledge_blocks','TEXT'],['root_archived','INTEGER NOT NULL DEFAULT 0']]){
+  const cols=(await db.prepare('PRAGMA table_info(course_materials)').all()).results;
+  if(!cols.some(c=>c.name===name)){try{await db.prepare('ALTER TABLE course_materials ADD COLUMN '+name+' '+type).run()}catch(e){const fresh=(await db.prepare('PRAGMA table_info(course_materials)').all()).results;if(!fresh.some(c=>c.name===name))throw e}}
  }
 }
 async function playback(value,stream,env,end=null){
@@ -53,15 +52,20 @@ export async function knowledgePlay(env,material,lang,index,stream,end){
  const block=saved(material)?.[data.language]?.[index];need(block?.kind==='video','not_found',404);
  return playback(block.url,stream,env,end);
 }
-export async function knowledgeAdmin(env,path,method,b,stream){
+export async function knowledgeAdmin(env,path,method,b,stream,section="library"){
+ need(["prep","library"].includes(section));
  const db=env.DB;
  if(path==='preview'&&method==='POST')return playback(text(b.url,1500),stream,env);
- await ensure(db);await ensurePictogram(db,'course_materials');
- if(path===''&&method==='GET')return {materials:(await db.prepare("SELECT * FROM course_materials WHERE section='library' ORDER BY sort_order,id").all()).results};
+ await ensureMaterials(db);await ensurePictogram(db,'course_materials');
+ if(path===''&&method==='GET')return {materials:(await db.prepare("SELECT * FROM course_materials WHERE section=? AND root_archived=0 ORDER BY sort_order,id").bind(section).all()).results};
  if(path==='reorder'&&method==='POST'){
-  const existing=(await db.prepare("SELECT id FROM course_materials WHERE section='library'").all()).results.map(r=>r.id).sort((a,b)=>a-b);
+  const existing=(await db.prepare("SELECT id FROM course_materials WHERE section=? AND root_archived=0").bind(section).all()).results.map(r=>r.id).sort((a,b)=>a-b);
   need(Array.isArray(b.ids)&&b.ids.length===existing.length&&JSON.stringify([...b.ids].sort((a,b)=>a-b))===JSON.stringify(existing),'drafts_changed',409);
-  await db.batch(b.ids.map((id,i)=>db.prepare("UPDATE course_materials SET sort_order=? WHERE id=? AND section='library'").bind(i+1,id)));return {ok:true};
+  await db.batch(b.ids.map((id,i)=>db.prepare("UPDATE course_materials SET sort_order=? WHERE id=? AND section=? AND root_archived=0").bind(i+1,id,section)));return {ok:true};
+ }
+ if(path==='delete'&&method==='POST'){
+  const id=Number(b.id);need(Number.isSafeInteger(id)&&id>0);
+  const r=await db.prepare('UPDATE course_materials SET root_archived=1,published=0 WHERE id=? AND section=? AND root_archived=0').bind(id,section).run();need(r.meta.changes===1,'not_found',404);return {ok:true};
  }
  if(path==='save'&&method==='POST'){
   const id=Number(b.id),blocks=normalized(b.blocks),titles=LANGS.map(c=>text(b.titles?.[c]??'',140).trim());
@@ -69,13 +73,13 @@ export async function knowledgeAdmin(env,path,method,b,stream){
   const legacy=LANGS.map(c=>blocks[c].filter(x=>x.kind==='text').map(x=>x.text).join('\n\n').slice(0,7000));
   const videos=LANGS.map(c=>{const v=blocks[c].find(x=>x.kind==='video');return v?youtubeId(v.url)||null:null});
   const payload=JSON.stringify(blocks);need(payload.length<=85000);
-  const mark=Object.hasOwn(b,'pictogram')?pictogramValue(b.pictogram):id?(await db.prepare("SELECT pictogram FROM course_materials WHERE id=? AND section='library'").bind(id).first())?.pictogram||'':'';
+  const mark=Object.hasOwn(b,'pictogram')?pictogramValue(b.pictogram):id?(await db.prepare("SELECT pictogram FROM course_materials WHERE id=? AND section=? AND root_archived=0").bind(id,section).first())?.pictogram||'':'';
   const fields=[...titles,...legacy,...videos,b.published?1:0,payload,mark];
   if(id){
-   const r=await db.prepare("UPDATE course_materials SET title_ua=?,title_en=?,title_fr=?,text_ua=?,text_en=?,text_fr=?,video_uid=?,video_uid_en=?,video_uid_fr=?,published=?,knowledge_blocks=?,pictogram=? WHERE id=? AND section='library'").bind(...fields,id).run();
+   const r=await db.prepare("UPDATE course_materials SET title_ua=?,title_en=?,title_fr=?,text_ua=?,text_en=?,text_fr=?,video_uid=?,video_uid_en=?,video_uid_fr=?,published=?,knowledge_blocks=?,pictogram=? WHERE id=? AND section=? AND root_archived=0").bind(...fields,id,section).run();
    need(r.meta.changes===1,'not_found',404);return {id};
   }
-  const r=await db.prepare("INSERT INTO course_materials(section,sort_order,title_ua,title_en,title_fr,text_ua,text_en,text_fr,video_uid,video_uid_en,video_uid_fr,published,knowledge_blocks,pictogram) VALUES('library',(SELECT COALESCE(MAX(sort_order),0)+1 FROM course_materials WHERE section='library'),?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id").bind(...fields).first();
+  const r=await db.prepare("INSERT INTO course_materials(section,sort_order,title_ua,title_en,title_fr,text_ua,text_en,text_fr,video_uid,video_uid_en,video_uid_fr,published,knowledge_blocks,pictogram) VALUES(?,(SELECT COALESCE(MAX(sort_order),0)+1 FROM course_materials WHERE section=? AND root_archived=0),?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id").bind(section,section,...fields).first();
   return {id:r.id};
  }
  fail('not_found',404);

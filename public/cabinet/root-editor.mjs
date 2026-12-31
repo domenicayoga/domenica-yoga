@@ -30,13 +30,19 @@ export function renderRootEditor(target,{lang,api,data,stored,meta,initialId,onS
  const live=new Map(data.lessons.map(r=>[r.id,r]));
  const drafts=new Map(stored.lessonDrafts.map(r=>[r.id,r]));
  const metadata=new Map(meta.map(r=>[r.lesson_id,r]));
- let id=live.has(initialId)?initialId:data.lessons[0]?.id,week=Math.floor((id-1)/5)+1,code=lang;
+ const archived=id=>!!metadata.get(id)?.root_archived,order=id=>metadata.get(id)?.root_order??id;
+ const filled=r=>LANGS.some(c=>['title','text','equipment','bonus','goal'].some(k=>r[k+'_'+c]||metadata.get(r.id)?.[k+'_'+c])||r[videoKey(c)]||r[videoKey(c,true)])||!!metadata.get(r.id)?.pictogram||!!metadata.get(r.id)?.difficulty||drafts.has(r.id);
+ const available=data.lessons.filter(r=>!archived(r.id));
+ const first=available.find(filled)||available[0];
+ let id=live.has(initialId)&&!archived(initialId)&&filled(live.get(initialId))?initialId:first?.id,week=id?Math.floor((id-1)/5)+1:1,code=lang;
+ const labels={ua:['Видалити тренування?','Немає вільних слотів','Вище','Нижче'],en:['Archive workout?','No free slots','Move up','Move down'],fr:['Archiver la séance ?','Aucune place libre','Monter','Descendre']}[lang];
  let row,baseline,status,baselineStatus,busy=false,checked='',seq=0,frame=null;
  const host=el('section','dy-root-editor'),head=el('div','dy-re-head'),grid=el('div','dy-re-grid');
  const list=el('section','dy-re-list'),editor=el('section','dy-re-edit'),preview=el('section','dy-re-preview');
  const listHead=el('div','dy-re-head-cell'),editHead=el('div','dy-re-head-cell'),previewHead=el('div','dy-re-head-cell dy-re-preview-head');
  const save=b(w[3],()=>persist(),'dy-btn primary'),state=el('span','dy-re-state');state.setAttribute('role','status');
- listHead.append(el('h3','',w[0]));editHead.append(el('h3','',w[1]));previewHead.append(el('h3','',w[2]),state,save);
+ const add=b('+ '+w[29],()=>{const free=slots().find(x=>!filled(x));if(free)open(free.id);else notice(labels[1],true)},'dy-re-add');
+ listHead.append(el('h3','',w[0]),add);editHead.append(el('h3','',w[1]));previewHead.append(el('h3','',w[2]),state,save);
  head.append(listHead,editHead,previewHead);grid.append(list,editor,preview);host.append(head,grid);target.append(host);resizableEditor(host,'root',lang);
  const dirty=()=>!!row&&(JSON.stringify(rootEditorPayload(row))!==JSON.stringify(rootEditorPayload(baseline))||status!==baselineStatus);
  const canLeave=()=>!busy&&(!dirty()||window.confirm(w[24]));
@@ -52,10 +58,13 @@ export function renderRootEditor(target,{lang,api,data,stored,meta,initialId,onS
   row=clone({...old,...metadata.get(id),...draft,id});baseline=clone(row);
   status=baselineStatus=draft||!hasVideo(old)?'draft':'published';resetVideo();drawList();drawForm();update();
  }
+ function slots(){return [...live.values()].filter(r=>!archived(r.id)&&Math.floor((r.id-1)/5)+1===week).sort((a,b)=>order(a.id)-order(b.id))}
+ async function reorder(old,delta){if(busy||dirty())return;const rows=slots(),shown=rows.filter(filled),at=shown.findIndex(r=>r.id===old.id),other=shown[at+delta];if(!other)return;const ids=rows.map(r=>r.id),a=ids.indexOf(old.id),z=ids.indexOf(other.id);[ids[a],ids[z]]=[ids[z],ids[a]];busy=true;update();try{await api('admin/root-editor/reorder',{week,ids});ids.forEach((id,i)=>metadata.set(id,{...metadata.get(id),root_order:(week-1)*5+i+1}));await onSaved?.(true);notice(w[5])}catch(e){notice(e.message,true)}finally{busy=false;drawList();update()}}
+ async function archive(old){if(busy||dirty()||!window.confirm(labels[0]))return;busy=true;update();try{await api('admin/root-editor/delete',{id:old.id});metadata.set(old.id,{...metadata.get(old.id),root_archived:1});await onSaved?.(true);if(id===old.id){const next=slots().find(filled);if(next)open(next.id,true);else{row=baseline=null;id=undefined;editor.replaceChildren();previewTitle.replaceChildren();previewCard.hidden=true}}notice(w[5])}catch(e){notice(e.message,true)}finally{busy=false;drawList();update()}}
  function drawList(){
   list.replaceChildren();const weeks=el('nav','dy-re-weeks');weeks.setAttribute('aria-label',w[6]);
-  for(let n=1;n<=8;n++){const q=b(String(n),()=>{if(n===week)return;if(!canLeave())return;const first=data.lessons.find(r=>Math.floor((r.id-1)/5)+1===n);if(first)open(first.id,true)},n===week?'is-active':'');q.setAttribute('aria-pressed',String(n===week));weeks.append(q)}
-  const rows=data.lessons.filter(r=>Math.floor((r.id-1)/5)+1===week);
+  for(let n=1;n<=8;n++){const q=b(String(n),()=>{if(n===week)return;if(!canLeave())return;week=n;const first=slots().find(filled);if(first)open(first.id,true);else{row=baseline=null;id=undefined;editor.replaceChildren();previewCard.hidden=true;drawList();update()}},n===week?'is-active':'');q.setAttribute('aria-pressed',String(n===week));weeks.append(q)}
+  const rows=slots().filter(r=>filled(r)||r.id===id);add.disabled=busy||!slots().some(r=>!filled(r));
   list.append(weeks,el('p','dy-re-week-label',w[6]+' '+week+' · '+rows.length));
   const items=el('div','dy-re-items');
   for(const old of rows){
@@ -64,10 +73,10 @@ export function renderRootEditor(target,{lang,api,data,stored,meta,initialId,onS
    item.setAttribute('aria-current',old.id===id?'true':'false');item.dataset.lesson=String(old.id);
    const label=el('span','dy-re-item-title dy-pictogram-title');label.append(pictogram(r.pictogram),el('span','',valueFor(r,'title',code)||w[0]+' '+r.id));
    const marker=el('i','dy-re-status-dot'+(isDraft?'':' is-published'));marker.title=isDraft?w[15]:w[16];
-   item.append(el('span','dy-re-number',String(r.id).padStart(2,'0')),label,el('span','dy-re-minutes',r.duration+' '+w[22]),marker);items.append(item)
+   item.append(el('span','dy-re-number',String(r.id).padStart(2,'0')),label,el('span','dy-re-minutes',r.duration+' '+w[22]),marker);const wrap=el('div','dy-k-item'),actions=el('span','dy-k-order');for(const [delta,txt,arrow] of [[-1,labels[2],'↑'],[1,labels[3],'↓']]){const q=b(arrow,()=>reorder(old,delta),'dy-k-small');q.title=txt;q.setAttribute('aria-label',txt);const shown=slots().filter(filled);q.disabled=busy||dirty()||!filled(old)||!shown[shown.findIndex(x=>x.id===old.id)+delta];actions.append(q)}const remove=b('×',()=>archive(old),'dy-k-small');remove.title=labels[0];remove.disabled=busy||dirty()||!filled(old);actions.append(remove);wrap.append(item,actions);items.append(wrap)
   }
   list.append(items);
-  if(addBulk&&drafts.size){const box=el('div','dy-re-bulk');addBulk(box,[...drafts.keys()],canLeave);list.append(box)}
+  if(addBulk&&[...drafts.keys()].some(id=>!archived(id))){const box=el('div','dy-re-bulk');addBulk(box,[...drafts.keys()].filter(id=>!archived(id)),canLeave);list.append(box)}
  }
  function refreshListRow(){
   const item=list.querySelector('[data-lesson="'+id+'"]');if(!item)return;
@@ -106,9 +115,10 @@ export function renderRootEditor(target,{lang,api,data,stored,meta,initialId,onS
  previewTop.append(previewTitle,previewTime);const completion=el('div','dy-re-completion','○  '+w[27]);
  previewCard.append(previewTop,previewGear,previewGoal,previewDesc,videoHost,videoNote,completion);preview.append(previewCard);
  function update(){
-  if(!row)return;
+  if(!row){save.disabled=true;state.textContent='';return}
+  previewCard.hidden=false;
   state.textContent=busy?w[40]:dirty()?w[4]:drafts.has(id)?w[32]:w[5];save.disabled=busy||!dirty();
-  editor.inert=busy;list.inert=busy;refreshListRow();
+  editor.inert=busy;list.inert=busy;drawList();refreshListRow();
   previewTitle.replaceChildren();const dot=el('i','dy-re-level '+(row.difficulty||'unknown'));previewTitle.append(pictogram(row.pictogram),dot,document.createTextNode(valueFor(row,'title',code)||w[7]));
   previewTime.textContent=(row.duration||'—')+' '+w[22];
   previewGear.replaceChildren();const gear=valueFor(row,'equipment',code);const images=lessonEquipmentImages(gear);if(images)previewGear.append(images);if(gear)previewGear.append(el('span','',gear));previewGear.hidden=!gear;
@@ -123,17 +133,15 @@ export function renderRootEditor(target,{lang,api,data,stored,meta,initialId,onS
   catch(e){if(current!==seq||!host.isConnected)return;videoHost.replaceChildren(el('p','dy-error',e.message||w[35]));videoNote.textContent=''}
  }
  async function persist(){
-  if(busy||!dirty())return;const payload=rootEditorPayload(row);
+  if(busy||!dirty())return;const payload=rootEditorPayload(row);if(!LANGS.some(c=>payload['title_'+c].trim())){notice(w[7],true);return}
   if(!Number.isInteger(payload.duration)||payload.duration<1||payload.duration>180){notice(w[9]+' 1–180',true);return}
   if(status==='published'&&!hasVideo(row)){notice(w[28],true);return}
   if(status==='published'&&!window.confirm(w[37]))return;
   busy=true;update();
-  try{await api(status==='published'?'admin/lesson':'admin/lesson-draft',payload);if(status==='published'){live.set(id,clone(row));metadata.set(id,clone(row));drafts.delete(id)}else drafts.set(id,clone(row));baseline=clone(row);baselineStatus=status;drawList();await onSaved?.(status==='published');notice(w[5])}
+  try{await api(status==='published'?'admin/lesson':'admin/lesson-draft',payload);if(status==='published'){live.set(id,clone(row));metadata.set(id,{...metadata.get(id),...clone(row)});drafts.delete(id)}else drafts.set(id,clone(row));baseline=clone(row);baselineStatus=status;drawList();await onSaved?.(status==='published');notice(w[5])}
   catch(e){notice(e.message,true)}
   finally{busy=false;update()}
  }
- const blank=data.lessons.find(r=>!LANGS.some(c=>r['title_'+c])&&!hasVideo(r)&&!drafts.has(r.id));
- if(blank)listHead.append(b('+ '+w[29],()=>open(blank.id),'dy-re-add'));
- if(id!==undefined)open(id,true);
+ if(id!==undefined)open(id,true);else{previewCard.hidden=true;drawList();update()}
  return {canLeave,isDirty:dirty};
 }

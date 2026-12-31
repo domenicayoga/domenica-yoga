@@ -15,6 +15,7 @@ export function rootEditorMeta(value={}){
 export async function ensureRootEditor(db){
  await db.prepare("CREATE TABLE IF NOT EXISTS root_lesson_editor_meta(lesson_id INTEGER PRIMARY KEY,difficulty TEXT NOT NULL DEFAULT '',goal_ua TEXT NOT NULL DEFAULT '',goal_en TEXT NOT NULL DEFAULT '',goal_fr TEXT NOT NULL DEFAULT '')").run();
  await ensurePictogram(db,'root_lesson_editor_meta');
+ for(const [name,type] of [['root_archived','INTEGER NOT NULL DEFAULT 0'],['root_order','INTEGER']]){const cols=(await db.prepare('PRAGMA table_info(root_lesson_editor_meta)').all()).results;if(!cols.some(c=>c.name===name)){try{await db.prepare('ALTER TABLE root_lesson_editor_meta ADD COLUMN '+name+' '+type).run()}catch(e){const fresh=(await db.prepare('PRAGMA table_info(root_lesson_editor_meta)').all()).results;if(!fresh.some(c=>c.name===name))throw e}}}
 }
 export async function rootEditorRows(db){
  try{return (await db.prepare('SELECT * FROM root_lesson_editor_meta').all()).results}
@@ -29,3 +30,17 @@ export function rootEditorStatement(db,id,meta,snapshot=null){
  return db.prepare(snapshot===null?sql.replace(' ON CONFLICT',' WHERE 1 ON CONFLICT'):sql).bind(id,...keys.map(k=>meta[k]),...(snapshot===null?[]:[id,snapshot]));
 }
 export function rootEditorGoal(meta,lang){return meta?.['goal_'+lang]||meta?.goal_ua||meta?.goal_en||meta?.goal_fr||''}
+
+export async function rootEditorArchive(db,id){
+ await ensureRootEditor(db);
+ const r=await db.prepare('INSERT INTO root_lesson_editor_meta(lesson_id,root_archived) SELECT id,1 FROM lessons WHERE id=? ON CONFLICT(lesson_id) DO UPDATE SET root_archived=1 WHERE root_archived=0').bind(id).run();
+ return r.meta.changes===1;
+}
+export async function rootEditorReorder(db,week,ids){
+ await ensureRootEditor(db);
+ const start=(week-1)*5+1;
+ const existing=(await db.prepare('SELECT l.id FROM lessons l LEFT JOIN root_lesson_editor_meta m ON m.lesson_id=l.id WHERE l.id BETWEEN ? AND ? AND COALESCE(m.root_archived,0)=0 ORDER BY l.id').bind(start,start+4).all()).results.map(r=>r.id);
+ if(!Array.isArray(ids)||ids.length!==existing.length||JSON.stringify([...ids].sort((a,b)=>a-b))!==JSON.stringify(existing))return false;
+ if(ids.length)await db.batch(ids.map((id,i)=>db.prepare('INSERT INTO root_lesson_editor_meta(lesson_id,root_order) VALUES(?,?) ON CONFLICT(lesson_id) DO UPDATE SET root_order=excluded.root_order WHERE root_archived=0').bind(id,start+i)));
+ return true;
+}

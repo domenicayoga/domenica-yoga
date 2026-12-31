@@ -42,8 +42,9 @@ export function renderKnowledgeBlocks(target,blocks,{lang,play,videoFrame,title}
   if(b.kind==='video'){const holder=el('div','dy-knowledge-player'),start=button('▷ '+w[21],async()=>{start.disabled=true;try{const data=await play(b,index);if(holder.isConnected)holder.replaceChildren(videoFrame(data.url,title))}catch{if(holder.isConnected){holder.replaceChildren(el('p','dy-error',w[31]),start);start.disabled=false}}});holder.append(start);target.append(holder)}
  }
 }
-export async function renderKnowledgeEditor(target,{lang,api,videoFrame,notice,initialId,onSelect,onSaved,bookIcon}){
- const w=copy[lang]||copy.ua;
+export async function renderKnowledgeEditor(target,{lang,api,videoFrame,notice,initialId,onSelect,onSaved,bookIcon,section="library"}){
+ const w=copy[lang]||copy.ua,route=section==="prep"?"admin/preparation":"admin/knowledge";
+ const delText={ua:"Видалити розділ?",en:"Delete section?",fr:"Supprimer la section ?"}[lang];
  let materials=[],draft=null,baseline=null,code=lang,busy=true;
  const host=el('section','dy-root-editor dy-knowledge-editor'),head=el('div','dy-re-head'),grid=el('div','dy-re-grid');
  const listHead=el('div','dy-re-head-cell'),editHead=el('div','dy-re-head-cell'),previewHead=el('div','dy-re-head-cell dy-re-preview-head');
@@ -51,14 +52,14 @@ export async function renderKnowledgeEditor(target,{lang,api,videoFrame,notice,i
  const state=el('span','dy-re-state');state.setAttribute('role','status');
  const save=button(w[4],()=>persist(),'dy-btn primary'),add=button('+ '+w[1],()=>open({}),'dy-btn');
  listHead.append(el('h3','',w[0]),add);editHead.append(el('h3','',w[2]));previewHead.append(el('h3','',w[3]),state,save);
- head.append(listHead,editHead,previewHead);grid.append(list,edit,preview);host.append(head,grid);target.append(host);resizableEditor(host,'knowledge',lang);
+ head.append(listHead,editHead,previewHead);grid.append(list,edit,preview);host.append(head,grid);target.append(host);resizableEditor(host,section==='prep'?'prep':'knowledge',lang);
  const dirty=()=>!!draft&&JSON.stringify(draft)!==JSON.stringify(baseline);
  const canLeave=()=>!busy&&(!dirty()||window.confirm(w[23]));
  const unload=e=>{if(host.isConnected&&(dirty()||busy)){e.preventDefault();e.returnValue=''}};
  window.addEventListener('beforeunload',unload);
  const observer=new MutationObserver(()=>{if(!host.isConnected){window.removeEventListener('beforeunload',unload);observer.disconnect()}});observer.observe(document.body,{childList:true,subtree:true});
  const titleFor=r=>r.titles[code]||r.titles.ua||r.titles.en||r.titles.fr||w[22];
- const load=async()=>{const result=await api('admin/knowledge');materials=result.materials;};
+ const load=async()=>{const result=await api(route);materials=result.materials;};
  function open(row,force=false){if(!force&&!canLeave())return;draft=fromRow(row);baseline=clone(draft);if(draft.id)onSelect(draft.id);draw();}
  function drawList(){
   list.replaceChildren();const items=el('div','dy-re-items');
@@ -68,6 +69,7 @@ export async function renderKnowledgeEditor(target,{lang,api,videoFrame,notice,i
    const status=el('small','dy-k-status',r.published?w[11]:w[12]);status.prepend(el('i','dy-re-status-dot'+(r.published?' is-published':'')));select.lastChild.append(status);
    select.setAttribute('aria-current',String(active));const actions=el('span','dy-k-order');
    for(const [delta,label,arrow] of [[-1,w[15],'↑'],[1,w[16],'↓']]){const b=button(arrow,()=>reorder(i,delta),'dy-k-small');b.title=label;b.setAttribute('aria-label',label);b.disabled=busy||dirty()||i+delta<0||i+delta>=materials.length;actions.append(b)}
+   const remove=button("×",()=>archive(row),"dy-k-small");remove.title=delText;remove.setAttribute("aria-label",delText);remove.disabled=busy||dirty();actions.append(remove);
    item.append(select,actions);items.append(item)
   }
   if(!materials.length)items.append(el('p','dy-muted',w[24]));list.append(items);
@@ -83,7 +85,7 @@ export async function renderKnowledgeEditor(target,{lang,api,videoFrame,notice,i
   edit.append(toolbar);
   for(const [i,b] of draft.blocks[code].entries()){
    const box=el('article','dy-k-block'),bar=el('div','dy-k-block-head');bar.append(icon(b.kind),el('strong','',w[b.kind==='text'?8:b.kind==='image'?9:10]));
-   const up=button('↑',()=>move(i,-1),'dy-k-small'),down=button('↓',()=>move(i,1),'dy-k-small'),del=button('×',()=>{draft.blocks[code].splice(i,1);draw()},'dy-k-small');up.title=w[15];down.title=w[16];del.title=w[14];up.disabled=i===0;down.disabled=i===draft.blocks[code].length-1;bar.append(up,down,del);box.append(bar);
+   const up=button('↑',()=>move(i,-1),'dy-k-small'),down=button('↓',()=>move(i,1),'dy-k-small'),del=button('×',()=>{if(window.confirm(w[14]+"?")){draft.blocks[code].splice(i,1);draw()}},'dy-k-small');up.title=w[15];down.title=w[16];del.title=w[14];up.disabled=i===0;down.disabled=i===draft.blocks[code].length-1;bar.append(up,down,del);box.append(bar);
    const body=el('div','dy-k-block-body');
    if(b.kind==='text'){
     const text=input(b.text,v=>b.text=v,true,7000),format=el('div','dy-re-format');text.rows=4;
@@ -94,25 +96,26 @@ export async function renderKnowledgeEditor(target,{lang,api,videoFrame,notice,i
    }else if(b.kind==='image'){
     const thumb=el('div','dy-k-thumb'),refreshThumb=()=>{thumb.replaceChildren();const img=image(b);if(img)thumb.append(img);thumb.hidden=!img};const url=input(b.url,v=>{b.url=v;refreshThumb()});url.placeholder='/assets/… / https://…';const alt=input(b.alt,v=>{b.alt=v;refreshThumb()},false,300);body.append(thumb,field(w[17],url),field(w[18],alt));refreshThumb();
    }else{
-    const url=input(b.url,v=>b.url=v);url.placeholder='YouTube / Vimeo / Cloudflare Stream ID';const row=el('div','dy-re-video-row'),check=button(w[20],async()=>{check.disabled=true;try{const p=await api('admin/knowledge/preview',{url:b.url});if(body.isConnected)player.replaceChildren(videoFrame(p.url,titleFor(draft)))}catch(e){if(body.isConnected)player.replaceChildren(el('small','dy-error',e.message||w[31]))}finally{check.disabled=false}}),player=el('div','dy-k-check-result');url.addEventListener('input',()=>player.replaceChildren());row.append(url,check);body.append(field(w[19],row),player);
+    const url=input(b.url,v=>b.url=v);url.placeholder='YouTube / Vimeo / Cloudflare Stream ID';const row=el('div','dy-re-video-row'),check=button(w[20],async()=>{check.disabled=true;try{const p=await api(route+'/preview',{url:b.url});if(body.isConnected)player.replaceChildren(videoFrame(p.url,titleFor(draft)))}catch(e){if(body.isConnected)player.replaceChildren(el('small','dy-error',e.message||w[31]))}finally{check.disabled=false}}),player=el('div','dy-k-check-result');url.addEventListener('input',()=>player.replaceChildren());row.append(url,check);body.append(field(w[19],row),player);
    }
    box.append(body);edit.append(box);
   }
   const bottom=el('div','dy-re-bottom'),label=el('label','dy-k-published'),check=el('input');check.type='checkbox';check.checked=draft.published;check.onchange=()=>{draft.published=check.checked;label.lastChild.textContent=check.checked?w[11]:w[12];update()};label.append(check,el('span','',draft.published?w[11]:w[12]));bottom.append(label,button(w[13],()=>{if(!dirty()||window.confirm(w[23])){draft=clone(baseline);draw()}},'dy-re-link'));edit.append(bottom);
  }
  function update(){
-  state.textContent=dirty()?w[5]:w[6];save.disabled=busy||!draft||(!dirty()&&!!draft.id);add.disabled=busy;
+  state.textContent=dirty()?w[5]:w[6];save.disabled=busy||!draft||(!dirty()&&!!draft.id);add.disabled=busy;edit.inert=busy;
   drawList();preview.replaceChildren();if(!draft)return;const card=el('div','dy-re-preview-card dy-k-preview');const h=el('h3','dy-pictogram-title',titleFor(draft));h.prepend(pictogram(draft.pictogram,'book',false)||bookIcon());card.append(h);
   const blocks=draft.blocks[code].length?draft.blocks[code]:LANGS.map(c=>draft.blocks[c]).find(a=>a.length)||[];
-  renderKnowledgeBlocks(card,blocks,{lang:code,title:titleFor(draft),videoFrame,play:b=>api('admin/knowledge/preview',{url:b.url})});preview.append(card)
+  renderKnowledgeBlocks(card,blocks,{lang:code,title:titleFor(draft),videoFrame,play:b=>api(route+'/preview',{url:b.url})});preview.append(card)
  }
  function draw(){drawForm();update()}
- async function reorder(i,d){if(busy||dirty())return;const ids=materials.map(r=>r.id);[ids[i],ids[i+d]]=[ids[i+d],ids[i]];busy=true;update();try{await api('admin/knowledge/reorder',{ids});await load()}catch(e){notice(e.message||w[26],true)}finally{busy=false;update()}}
+ async function reorder(i,d){if(busy||dirty())return;const ids=materials.map(r=>r.id);[ids[i],ids[i+d]]=[ids[i+d],ids[i]];busy=true;update();try{await api(route+'/reorder',{ids});await load()}catch(e){notice(e.message||w[26],true)}finally{busy=false;update()}}
+ async function archive(row){if(busy||dirty()||!window.confirm(delText))return;busy=true;update();try{await api(route+"/delete",{id:row.id});await load();if(draft?.id===row.id)open(materials[0]||{},true);await onSaved();notice(w[6])}catch(e){notice(e.message||w[26],true)}finally{busy=false;update()}}
  async function persist(){
   if(!draft||busy)return;
   if(!Object.values(draft.titles).some(s=>s.trim())||Object.values(draft.blocks).flat().some(b=>b.kind!=='text'&&!b.url.trim())){notice(w[30],true);return}
   busy=true;host.classList.add('is-saving');for(const n of edit.querySelectorAll('input,textarea,button'))n.disabled=true;update();
-  try{const result=await api('admin/knowledge/save',draft);await load();draft=fromRow(materials.find(r=>r.id===result.id)||{id:result.id,knowledge_blocks:JSON.stringify(draft.blocks),published:draft.published,pictogram:draft.pictogram,...Object.fromEntries(LANGS.map(c=>['title_'+c,draft.titles[c]]))});baseline=clone(draft);onSelect(result.id);await onSaved();notice(w[6])}
+  try{const result=await api(route+'/save',draft);await load();draft=fromRow(materials.find(r=>r.id===result.id)||{id:result.id,knowledge_blocks:JSON.stringify(draft.blocks),published:draft.published,pictogram:draft.pictogram,...Object.fromEntries(LANGS.map(c=>['title_'+c,draft.titles[c]]))});baseline=clone(draft);onSelect(result.id);await onSaved();notice(w[6])}
   catch(e){notice(e.message||w[26],true)}
   finally{busy=false;host.classList.remove('is-saving');if(host.isConnected)draw()}
  }
