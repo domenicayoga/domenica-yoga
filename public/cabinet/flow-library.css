@@ -1,0 +1,45 @@
+/* FLOW student only. Existing cabinet widths, fonts, products and admin remain untouched. */
+.dy-flow-library{--flow-green:#52765e;--flow-border:#dcd8d0;--flow-ink:var(--navy,#242b38);width:100%;min-width:0;color:var(--flow-ink);scroll-margin-top:16px}
+.dy-flow-library [hidden]{display:none!important}
+.dy-flow-library .dy-flow-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px 20px;flex-wrap:wrap;margin:8px 0 24px}
+.dy-flow-library .dy-flow-toolbar-left,.dy-flow-library .dy-flow-toolbar-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+.dy-flow-library .dy-flow-toolbar-right{justify-content:flex-end;margin-left:auto}
+.dy-flow-library .dy-flow-filter{font:inherit;font-size:16px;font-weight:400;color:inherit;max-width:100%;min-height:44px;padding:8px 34px 8px 16px;border:1px solid var(--flow-ink);border-radius:999px;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23242b38' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 12px center/16px no-repeat;appearance:none;cursor:pointer}
+.dy-flow-library .dy-flow-filter:disabled{opacity:.6;cursor:default}
+.dy-flow-library .dy-flow-count{font-size:15px;color:#62676a;white-space:nowrap}
+.dy-flow-library .dy-flow-reset{font:inherit;font-size:14px;color:var(--flow-green);border:0;background:transparent;text-decoration:underline;cursor:pointer;padding:8px 0;min-height:44px}
+.dy-flow-library .dy-flow-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+.dy-flow-library .dy-flow-card{display:grid;grid-template-columns:minmax(0,1fr) 40px;grid-template-rows:auto auto;align-content:center;align-items:center;gap:8px 12px;position:relative;text-align:left;background:#fff;border:1px solid var(--flow-border);border-radius:16px;min-width:0;min-height:110px;width:100%;padding:20px;font:inherit;color:inherit;cursor:pointer;transition:background-color .19s,border-color .19s;box-shadow:none}
+.dy-flow-library .dy-flow-title{font-size:20px;font-weight:500;line-height:1.2;overflow-wrap:anywhere;min-width:0}
+.dy-flow-library .dy-flow-play{position:relative;display:grid;place-items:center;justify-self:end;width:40px;height:40px;color:var(--flow-green)}
+.dy-flow-library .dy-flow-play>svg{width:40px;height:40px}
+.dy-flow-library .dy-flow-completed{position:absolute;right:-2px;bottom:-2px;background:#e8f0e9;border:1px solid var(--flow-green);border-radius:50%;width:18px;height:18px;display:grid;place-items:center}
+.dy-flow-library .dy-flow-completed svg{width:13px;height:13px}
+.dy-flow-library .dy-flow-meta{grid-column:1/-1;display:flex;align-items:center;gap:6px 9px;flex-wrap:wrap;min-width:0;font-size:15px;font-weight:400;line-height:1.35}
+.dy-flow-library .dy-flow-meta-part{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%}
+.dy-flow-library .dy-flow-meta-part+.dy-flow-meta-part{border-left:1px solid #d5d0c8;padding-left:9px}
+.dy-flow-library .dy-flow-equipment{overflow-wrap:anywhere}
+.dy-flow-library .dy-flow-time,.dy-flow-library .dy-flow-level{white-space:nowrap}
+.dy-flow-library .dy-flow-time svg{width:18px;height:18px;flex:none}
+.dy-flow-library .dy-flow-dot{width:10px;height:10px;display:inline-block;border-radius:50%;flex:none;background:#8b9291}
+.dy-flow-library .dy-flow-dot.easy{background:#75a34b}
+.dy-flow-library .dy-flow-dot.medium{background:var(--yellow,#f2b500)}
+.dy-flow-library .dy-flow-dot.hard{background:#242b38}
+@media(hover:hover) and (pointer:fine){.dy-flow-library .dy-flow-card:hover{border-color:var(--flow-green);background:#f3f7f2}}
+.dy-flow-library :is(button,select,a):focus-visible{outline:2px solid var(--flow-green);outline-offset:3px}
+.dy-flow-library .dy-flow-message{grid-column:1/-1;background:#fff;border:1px solid var(--flow-border);border-radius:16px;text-align:center;padding:24px;margin:0;font-size:16px;overflow-wrap:anywhere}
+.dy-flow-library .dy-flow-detail{background:#fff;border:1px solid var(--flow-border);border-radius:16px;padding:20px;min-width:0}
+.dy-flow-library .dy-flow-detail-title{font-size:clamp(23px,3vw,30px);margin:14px 0 10px;overflow-wrap:anywhere}
+.dy-flow-library .dy-flow-back{display:inline-flex;align-items:center;gap:7px;min-height:44px;border:0;background:none;color:var(--flow-green);font:inherit;cursor:pointer;padding:0}
+.dy-flow-library .dy-flow-back svg{width:20px;height:20px}
+.dy-flow-library .dy-flow-video{margin:18px 0;min-width:0}
+.dy-flow-library .dy-flow-action{font:inherit;min-height:44px;padding:10px 20px;border:1px solid var(--flow-green);border-radius:999px;background:var(--flow-green);color:#fff;cursor:pointer}
+.dy-flow-library .dy-flow-action[aria-pressed=true]{background:#e8f0e9;color:var(--flow-green)}
+.dy-flow-library .dy-flow-action:disabled{opacity:.55;cursor:default}
+.dy-flow-library .dy-flow-external{display:inline-block;margin:4px 0;color:var(--flow-green);font-size:14px}
+.dy-flow-library .dy-flow-about{margin-top:22px}
+.dy-flow-library .dy-flow-about h3{margin:0 0 8px;font-size:19px}
+.dy-flow-library .dy-flow-about p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+@media(max-width:900px){.dy-flow-library .dy-flow-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dy-flow-library .dy-flow-toolbar-right{margin-left:0;justify-content:flex-start}}
+@media(max-width:600px){.dy-flow-library .dy-flow-grid{grid-template-columns:minmax(0,1fr);gap:10px}.dy-flow-library .dy-flow-toolbar{gap:12px;margin:6px 0 16px}.dy-flow-library .dy-flow-toolbar-left,.dy-flow-library .dy-flow-toolbar-right{width:100%;gap:8px}.dy-flow-library .dy-flow-toolbar-right{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}.dy-flow-library .dy-flow-filter{font-size:13px;min-width:0;padding:8px 24px 8px 10px;background-position:right 7px center;background-size:13px}.dy-flow-library .dy-flow-reset{grid-column:1/-1;justify-self:start;min-height:32px}.dy-flow-library .dy-flow-card{padding:16px;min-height:104px}.dy-flow-library .dy-flow-title{font-size:20px}.dy-flow-library .dy-flow-meta{font-size:14px}.dy-flow-library .dy-flow-detail{padding:14px}}
+@media(prefers-reduced-motion:reduce){.dy-flow-library .dy-flow-card{transition:none}}

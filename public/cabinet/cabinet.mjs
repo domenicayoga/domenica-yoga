@@ -1,5 +1,6 @@
 import {saleStarted,saleReturned,saleRefunds,isRootCourseOffer} from './sales-analytics.mjs?v=198';
-import {renderClubSpace,renderClubAdmin} from './club.mjs?v=187';
+import {renderClubAdmin} from './club.mjs?v=187';
+import {renderClubSpace} from './flow-library.mjs?v=207';
 import {inventory,equipmentLang} from './equipment.mjs';
 const root=document.querySelector('#dy-cabinet'), app=document.querySelector('#dy-app'), lang=root.dataset.lang;
 const salesWords=({ua:['Продажі','Продукти та ціни','Транзакції (останні 200)','Продажі вимкнено','Продажі активні','Ціна','Валюта','Днів доступу','Доступний для купівлі','Оплатити','До оплати','Підтвердити перехід до WayForPay?','Історія моїх замовлень','Поки немає транзакцій','Після оплати повернися до кабінету та онови сторінку.','Перевірка платежу виконується сервером.','Замовлення','Статус','Сума','Дата','Придбати / продовжити доступ','Оплачені замовлення (останні 200)','Експорт CSV','Перевірити вручну'],en:['Sales','Products and prices','Transactions (latest 200)','Sales disabled','Sales enabled','Price','Currency','Access days','Available for purchase','Pay','Amount due','Continue to WayForPay?','My orders','No transactions yet','After payment return to your account and refresh.','Payment is verified by the server.','Order','Status','Amount','Date','Buy / extend access','Paid orders (latest 200)','Export CSV','Manual review'],fr:['Ventes','Produits et tarifs','Transactions (200 dernières)','Ventes désactivées','Ventes actives','Prix','Devise','Jours d’accès','Disponible à l’achat','Payer','Montant dû','Continuer vers WayForPay ?','Mes commandes','Aucune transaction','Après le paiement, revenez dans votre espace et actualisez la page.','Le serveur vérifie le paiement.','Commande','Statut','Montant','Date','Acheter / prolonger l’accès','Commandes payées (200 dernières)','Exporter CSV','Vérification manuelle']}[lang]);
@@ -39,8 +40,8 @@ const studentLinePaths={
  training:'<path d="m8 16 8-8M5 10 14 19M10 5 19 14"/><rect x="3" y="12" width="3" height="9" rx="1" transform="rotate(-45 4.5 16.5)"/><rect x="18" y="3" width="3" height="9" rx="1" transform="rotate(-45 19.5 7.5)"/>',
  book:'<path d="M12 5C9 3 5 3 2 4v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-3-1-7-1-10 1Zm0 0v15"/>',
  graph:'<path d="M3 21v-5m5 5V12m5 9V8m5 13V4m-3 3 3-3 3 3"/>',
- mat:'<path d="M4 20a4 4 0 1 1 0-8c2.3 0 4 1.7 4 4s-1.7 4-4 4h13l5-8h-9M4 12l8-9a4 4 0 0 1 6 5L8 18"/><circle cx="4" cy="16" r="1.3"/>',
- check:'<path d="m5 12 4 4L19 6"/>',arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>'
+ mat:'<path d="M3.6 14.6 13.1 5.1a3.4 3.4 0 0 1 4.8 4.8l-9.5 9.5M6 20.4h11.7l4.3-6.6h-8"/><circle cx="6" cy="17" r="3.4"/><circle cx="6" cy="17" r="1.35"/>',
+ check:'<path d="m5 12 4 4L19 6"/>',arrow:'<path d="M6 12h12m-5-5 5 5-5 5"/>'
 };
 function lineIcon(path){const n=el('span','dy-line-icon');n.setAttribute('aria-hidden','true');n.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';return n}
 function preparationJourney(container){
@@ -301,33 +302,13 @@ async function loadClubHistory(target,profile=false){
 }
 
 const installed=matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
-const labels={ua:['Профіль','Опис заняття','Тиждень','Підготовка','Тренування','Знання','Прогрес'],en:['Profile','Session notes','Week','Prepare','Sessions','Library','Progress'],fr:['Profil','Conseils','Semaine','Préparer','Séances','Infos','Progrès']}[lang];
+const labels={ua:['Профіль','Опис заняття','Тиждень','План','Заняття','Знання','Прогрес'],en:['Profile','Session notes','Week','Prepare','Sessions','Library','Progress'],fr:['Profil','Conseils','Semaine','Préparer','Séances','Infos','Progrès']}[lang];
 let weekView=0;
-function rootTools(value){
- const row=el('span','ra-tools');
- const shapes=[
- [/гантел|dumbbell|haltère/i,'<g transform="rotate(-16 12 12)"><path d="M5 4h3v6H5zM16 4h3v6h-3zM8 7h8M3 7h2m14 0h2M5 14h3v6H5zM16 14h3v6h-3zM8 17h8M3 17h2m14 0h2"/></g>'],
- [/гир|гіря|kettlebell/i,'<circle cx="12" cy="15" r="7"/><path d="M7 10Q3 2 12 2T17 10M10 8V6h4v2"/>'],
- [/рол|roller|rouleau/i,'<ellipse cx="6" cy="14" rx="4" ry="6"/><path d="M5 8l12-4c5-1 8 10 2 12L7 20M6 13v2m6-6h.1m3 2h.1m2-4h.1"/>'],
- [/масаж|massage|шип/i,'<circle cx="12" cy="12" r="8" stroke-dasharray="2 1"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M9 10h.3m5 0h.3M12 14h.3"/>'],
- [/м.яч|ball|ballon/i,'<circle cx="12" cy="12" r="9"/><path d="M6 12q0-5 5-6"/>'],
- [/блок|block|brique/i,'<path d="M2 8l7-4 13 3v9l-7 4-13-3zM2 8l13 3 7-4m-7 4v9"/>'],
- [/рушник|ковдр|ковдра|towel|blanket|serviette|couverture/i,'<path d="M4 5h16v14H4a2 2 0 0 1 0-4h16M4 5v10M8 5v10"/>'],
- [/стіна|wall|mur/i,'<path d="M3 4h18v16H3zM3 9h18M3 15h18M9 4v5m6 0v6m-6 0v5"/>'],
- [/стріч|резин|гумк|band|élastique/i,'<ellipse cx="12" cy="12" rx="5" ry="10" transform="rotate(45 12 12)"/>']
- ];
- const labels=[];
- for(const raw of value.split(' · ')){
-  const name=raw.trim();
-  if(!name||/килимок|коврик|^(yoga )?mat$|tapis/i.test(name))continue;
-  const shape=shapes.find(([re])=>re.test(name));
-  if(shape)row.append(lineIcon(shape[1]));else row.append(el('small','',name));
-  labels.push(name);
- }
- row.title=labels.join(' · ');row.setAttribute('role','img');row.setAttribute('aria-label',row.title);
- return row;
-}
 function compact(){return installed && !model.admin && model.state==='active' && practiceProduct!==CLUB_ID}
+root.addEventListener('pointerdown',e=>{
+ const grid=root.querySelector('.dy-segment-grid');
+ if(grid&&!e.target.closest('.dy-segment')){const tip=grid.querySelector(':scope > .dy-segment-tip');if(tip)tip.hidden=true}
+});
 function compactStudentProgress(target,percent,released){
  const week=Math.max(1,Math.min(8,Math.ceil(released/5))),lessons=new Map(model.lessons.map(l=>[l.id,l])),next=Array.from({length:40},(_,i)=>i+1).find(id=>!lessons.get(id)?.completed);
  const text={ua:{week:'Тиждень '+week+' із 8',count:model.completed+' з 40 тренувань',open:'Відкрити'},en:{week:'Week '+week+' of 8',count:model.completed+' of 40 sessions',open:'Open'},fr:{week:'Semaine '+week+' sur 8',count:model.completed+' séances sur 40',open:'Ouvrir'}}[lang];
@@ -337,20 +318,37 @@ function compactStudentProgress(target,percent,released){
  const animated=celebrateId!=null&&lessons.get(celebrateId)?.completed&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  if(animated){const from=Math.max(0,percent-2.5);value.textContent=format(from);let start;const tick=now=>{if(!value.isConnected)return;if(start===undefined)start=now;const f=Math.min(1,(now-start)/400);value.textContent=format(from+(percent-from)*f);if(f<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
  const grid=el('div','dy-segment-grid');grid.setAttribute('aria-label',text.week+' · '+text.count+' · '+format(percent));
+ const tip=el('span','dy-segment-tip');tip.setAttribute('aria-hidden','true');tip.hidden=true;
+ let tipOwner=null,hovered=null,keyboardFocused=null,lastPointer='';
+ function hideTip(){tipOwner=null;tip.hidden=true}
+ function showTip(b){
+  tipOwner=b;tip.textContent=b.getAttribute('aria-label');tip.hidden=false;
+  const r=b.getBoundingClientRect(),g=grid.getBoundingClientRect();
+  tip.style.left=Math.max(0,Math.min(grid.clientWidth-tip.offsetWidth,r.left-g.left+(r.width-tip.offsetWidth)/2))+'px';
+  tip.style.top=(r.top-g.top-tip.offsetHeight-3)+'px';
+ }
+ grid.addEventListener('focusout',e=>{if(!grid.contains(e.relatedTarget)){keyboardFocused=null;hovered=null;hideTip()}});
+ grid.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'){hovered=null;hideTip()}});
+
  for(let w=0;w<8;w++){
   const group=el('div','dy-segment-week'),track=el('div','dy-segment-track');
   for(let d=0;d<5;d++){
    const id=w*5+d+1,l=lessons.get(id),state=l?.completed?'done':id===next?'next':'future';
    const b=el('button','dy-segment '+state+(animated&&id===celebrateId?' filling':'')+(animated&&id===next?' pulsing':''));b.type='button';
    const status=l?.available?text.open:l&&future(l)?practiceWords[1]+' '+shortDate(l.unlock):t[11];
-   const tip=el('span','dy-segment-tip', (l?.title||t[8]+' '+id)+' · '+status);tip.setAttribute('aria-hidden','true');
-   b.setAttribute('aria-label',tip.textContent);b.setAttribute('aria-disabled',String(!l?.available));b.append(el('span','dy-segment-fill'),tip);
-   if(l?.available)b.onclick=()=>openSession(id);
+   b.setAttribute('aria-label',(l?.title||t[8]+' '+id)+' · '+status);b.setAttribute('aria-disabled',String(!l?.available));b.append(el('span','dy-segment-fill'));
+   b.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch'&&matchMedia('(any-hover: hover)').matches){hovered=b;showTip(b)}});
+   b.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&hovered===b){hovered=null;if(keyboardFocused?.matches(':focus-visible'))showTip(keyboardFocused);else hideTip()}});
+   b.addEventListener('pointerdown',e=>{lastPointer=e.pointerType;keyboardFocused=null;hideTip()});
+   b.addEventListener('focus',()=>{if(b.matches(':focus-visible')){keyboardFocused=b;if(!hovered)showTip(b)}});
+   b.addEventListener('blur',()=>{if(keyboardFocused===b)keyboardFocused=null;if(tipOwner===b&&hovered!==b)hideTip()});
+   b.addEventListener('keydown',e=>{if(e.key==='Escape'){keyboardFocused=null;hideTip()}});
+   b.addEventListener('click',e=>{if(l?.available){hideTip();openSession(id)}else if(e.detail===0||lastPointer==='touch'||matchMedia('(hover: none)').matches){showTip(b)}else hideTip()});
    track.append(b)
   }
   group.append(track,el('span','dy-segment-week-number',String(w+1)));grid.append(group)
  }
- target.classList.add('dy-student-progress');target.append(row,grid);
+ grid.append(tip);target.classList.add('dy-student-progress');target.append(row,grid);
 }
 function render(){
  root.classList.remove('dy-auth-page');
@@ -362,7 +360,7 @@ function render(){
  const intro=panel();intro.classList.add('dy-course-intro','dy-compact-intro');const percent=model.completed/40*100;const pr=el('div','dy-course-progress'),copy=el('div');copy.append(el('h2','',ui[4]),el('p','',`${t[6]} ${date(model.end)}`));const ring=el('div','dy-ring',Number(percent.toFixed(1)).toLocaleString(lang==='ua'?'uk-UA':lang)+'%');ring.style.setProperty('--pct',percent+'%');pr.append(copy,ring);const released=model.lessons.filter(l=>l.unlock!=null&&!future(l)).length;const studentUI=root.classList.contains('dy-student-ui');if(studentUI)compactStudentProgress(intro,percent,released);else intro.append(pr,meter(practiceWords[10],model.completed,40,'#F2B500'),meter(practiceWords[9],released,40,'#242B38'));app.append(intro);if(!model.admin&&!studentUI)loadStudentSales(intro).catch(()=>{});
  if(compact()){
  const bar=el('div','ra-bar'),menu=el('details','ra-menu');
- const name=el('strong','', 'ROOT');name.append(el('span','ra-dot',''));
+ const name=el('strong','', 'ROOTS');name.append(el('span','','.'));
  menu.append(el('summary','',labels[0]),row,picker,intro);
  bar.append(name,el('span','ra-count',model.completed+' / 40'),menu);app.prepend(bar);
  if(selected!=null)weekView=Math.ceil(selected/5);
@@ -393,7 +391,7 @@ function render(){
   for(const l of group){
    const item=el('button','dy-catalog-row '+(l.completed?'done':l.available?'open':'locked'));item.type='button';item.disabled=!l.available;
    const num=el('span','dy-catalog-num',String(l.id).padStart(2,'0')),info=el('span','dy-catalog-info');
-   info.append(el('strong','',l.title||`${ui[1]} ${String(l.id).padStart(2,'0')}`),compact()?rootTools(extraEquipment(l)):el('small','',extraEquipment(l)||practiceWords[2]));
+   info.append(el('strong','',l.title||`${ui[1]} ${String(l.id).padStart(2,'0')}`),el('small','',extraEquipment(l)||practiceWords[2]));
    const status=el('span','dy-catalog-status',l.completed?'✓':l.available?'›':future(l)?practiceWords[1]+' '+shortDate(l.unlock):t[11]);
    item.append(num,info,status);if(l.available)item.onclick=()=>openSession(l.id);list.append(item);
   }
