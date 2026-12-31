@@ -1,10 +1,10 @@
-import {pictogram} from './editor-pictograms.mjs?v=2310';
-import {renderKnowledgeEditor,renderKnowledgeBlocks} from './knowledge-editor.mjs?v=2310';
-import {renderRootEditor} from './root-editor.mjs?v=2310';
+import {pictogram} from './editor-pictograms.mjs?v=2320';
+import {renderKnowledgeEditor,renderKnowledgeBlocks} from './knowledge-editor.mjs?v=2320';
+import {renderRootEditor} from './root-editor.mjs?v=2320';
 import {saleStarted,saleReturned,saleRefunds,isRootCourseOffer} from './sales-analytics.mjs?v=198';
 import {renderClubAdmin} from './club.mjs?v=2012';
-import {renderFlowEditor} from './flow-editor.mjs?v=2310';
-import {renderClubSpace,flowRoute,flowUrl} from './flow-library.mjs?v=2310';
+import {renderFlowEditor} from './flow-editor.mjs?v=2320';
+import {renderClubSpace,flowRoute,flowUrl} from './flow-library.mjs?v=2320';
 import {inventory,equipmentLang} from './equipment.mjs';
 const root=document.querySelector('#dy-cabinet'), app=document.querySelector('#dy-app'), lang=root.dataset.lang;
 const salesWords=({ua:['Продажі','Продукти та ціни','Транзакції (останні 200)','Продажі вимкнено','Продажі активні','Ціна','Валюта','Днів доступу','Доступний для купівлі','Оплатити','До оплати','Підтвердити перехід до WayForPay?','Історія моїх замовлень','Поки немає транзакцій','Після оплати повернися до кабінету та онови сторінку.','Перевірка платежу виконується сервером.','Замовлення','Статус','Сума','Дата','Придбати / продовжити доступ','Оплачені замовлення (останні 200)','Експорт CSV','Перевірити вручну'],en:['Sales','Products and prices','Transactions (latest 200)','Sales disabled','Sales enabled','Price','Currency','Access days','Available for purchase','Pay','Amount due','Continue to WayForPay?','My orders','No transactions yet','After payment return to your account and refresh.','Payment is verified by the server.','Order','Status','Amount','Date','Buy / extend access','Paid orders (latest 200)','Export CSV','Manual review'],fr:['Ventes','Produits et tarifs','Transactions (200 dernières)','Ventes désactivées','Ventes actives','Prix','Devise','Jours d’accès','Disponible à l’achat','Payer','Montant dû','Continuer vers WayForPay ?','Mes commandes','Aucune transaction','Après le paiement, revenez dans votre espace et actualisez la page.','Le serveur vérifie le paiement.','Commande','Statut','Montant','Date','Acheter / prolonger l’accès','Commandes payées (200 dernières)','Exporter CSV','Vérification manuelle']}[lang]);

@@ -2,10 +2,24 @@ import {approvedPictograms} from './pictogram-catalog.mjs?v=2310';
 const pathOK=v=>typeof v==='string'&&v.length<=250&&v.split('/').every(s=>s!=='.'&&s!=='..'&&/^[\p{L}\p{M}\p{N}_. ()-]+$/u.test(s))&&/\.(svg|gif|png|webp)$/i.test(v);
 const uploaded=v=>/^uploads\/[a-f0-9]{32}\.png$/.test(v);
 let uploads=[],listRequest=null;
+function discoveredFiles(){
+ try{return JSON.parse(document.querySelector('#dy-cabinet')?.dataset.pictograms||'[]').filter(pathOK)}catch{return []}
+}
+function staticValue(value,discovered=discoveredFiles()){
+ if(!pathOK(value)||uploaded(value))return value;
+ const name=value.split('/').pop();
+ // Old approved/ values remain valid; stored uploads keep their API route.
+ if(value.startsWith('approved/')&&discovered.includes(name))return name;
+ if(discovered.includes(value))return value;
+ if(discovered.includes(name))return name;
+ const matches=discovered.filter(v=>v.split('/').pop()===name);
+ if(matches.length===1)return matches[0];
+ return value.startsWith('approved/')?name:value;
+}
 function files(){
- let discovered=[];try{discovered=JSON.parse(document.querySelector('#dy-cabinet')?.dataset.pictograms||'[]').filter(pathOK)}catch{}
- const builtins=approvedPictograms.map(n=>discovered.find(v=>v===n)||'approved/'+n);
- return [...new Set([...builtins,...discovered.filter(v=>!v.startsWith('approved/')&&!builtins.includes(v)),...uploads.map(x=>x.value)])];
+ const discovered=discoveredFiles();
+ const builtins=approvedPictograms.map(n=>staticValue(n,discovered));
+ return [...new Set([...builtins,...discovered,...uploads.map(x=>x.value)])];
 }
 const translations={
  ua:['Основи руху','Дихання','Мобільність','Гнучкість','Сила','Витривалість','Відновлення','Розслаблення','Баланс','Статика','Кор','Косі м’язи','Хребет','Грудний відділ','Поперек','Таз','Кульшові суглоби','М’язи тазового дна','Ноги','Стопи','Ротація','МФР','Присідання','Кішка','Собака мордою вниз','Плечолопатковий ритм','Плечові суглоби','Стабільність таза','Стабільність лопаток','Стабільність тулуба','Діастаз'],
@@ -16,9 +30,9 @@ const words={ua:['Піктограма','Стандартна','Ширина к�
 function generic(kind){const n=document.createElement('span');n.className='dy-pictogram';n.setAttribute('aria-hidden','true');n.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+(kind==='book'?'<path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1v15"/>':'<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/>')+'</svg>';return n}
 export function pictogram(value,kind='workout',fallback=true){
  if(!pathOK(value)){if(!fallback)return null;return generic(kind)}
- const n=document.createElement('span');n.className='dy-pictogram';n.setAttribute('aria-hidden','true');const img=document.createElement('img');img.alt='';img.src=uploaded(value)?'/api/cabinet/pictograms/'+value.split('/').pop():'/assets/icons/pictograms/'+value.split('/').map(encodeURIComponent).join('/');img.decoding='async';
- const name=value.split('/').pop(),backup='/assets/icons/pictograms/approved/'+encodeURIComponent(name);let tried=value.startsWith('approved/');
- img.onerror=()=>{if(!tried&&approvedPictograms.includes(name)){tried=true;img.src=backup}else n.replaceChildren(generic(kind))};n.append(img);return n;
+ const resolved=staticValue(value);
+ const n=document.createElement('span');n.className='dy-pictogram';n.setAttribute('aria-hidden','true');const img=document.createElement('img');img.alt='';img.src=uploaded(resolved)?'/api/cabinet/pictograms/'+resolved.split('/').pop():'/assets/pictograms/'+resolved.split('/').map(encodeURIComponent).join('/');img.decoding='async';
+ img.onerror=()=>n.replaceChildren(generic(kind));n.append(img);return n;
 }
 async function loadUploads(api){if(!api)return;if(!listRequest)listRequest=api('admin/pictograms').then(r=>{uploads=r.icons.filter(x=>uploaded(x.value)&&typeof x.name==='string');return uploads}).catch(e=>{listRequest=null;throw e});return listRequest}
 async function raster(file){
@@ -34,7 +48,7 @@ async function raster(file){
 export function pictogramPicker(value,lang,change,kind='workout',api){
  const w=words[lang]||words.ua,wrap=document.createElement('div');wrap.className='dy-re-field dy-pictogram-picker';
  const heading=document.createElement('span');heading.textContent=w[0];const details=document.createElement('details'),summary=document.createElement('summary'),grid=document.createElement('div');grid.className='dy-pictogram-options';details.append(summary,grid);wrap.append(heading,details);
- let selected=value||'',uploading=false;const status=document.createElement('small');status.setAttribute('role','status');
+ let selected=staticValue(value||''),uploading=false;const status=document.createElement('small');status.setAttribute('role','status');
  function choose(name){selected=name;change(name);draw();details.open=false;summary.focus()}
  function draw(){summary.replaceChildren(pictogram(selected,kind),document.createTextNode(selected?label(selected,lang):w[1]));grid.replaceChildren();for(const name of ['',...new Set([...files(),...(pathOK(selected)?[selected]:[])])]){const b=document.createElement('button');b.type='button';b.className='dy-pictogram-option';b.setAttribute('aria-pressed',String(name===selected));b.append(pictogram(name,kind),document.createTextNode(name?label(name,lang):w[1]));b.onclick=()=>{if(!uploading)choose(name)};grid.append(b)}}
  if(api){
