@@ -275,51 +275,10 @@ function renderStudentProfile(){
  }
  showName();
  const emailSlot=el('div','dy-profile-email-slot');
- const emailCopy={
-  ua:{label:'Електронна пошта',edit:'Змінити пошту',new:'Нова електронна пошта',send:'Надіслати код',code:'Код підтвердження',confirm:'Підтвердити',sent:'Введи код, надісланий на нову пошту.',failed:'Не вдалося надіслати код. Спробуй пізніше.',invalid:'Не вдалося підтвердити пошту. Перевір код або запроси новий.',same:'Вкажи іншу адресу.',saved:'Пошту змінено.'},
-  en:{label:'Email address',edit:'Change email',new:'New email address',send:'Send code',code:'Verification code',confirm:'Confirm',sent:'Enter the code sent to your new email.',failed:'Could not send a code. Try again later.',invalid:'Could not verify the email. Check the code or request a new one.',same:'Enter a different address.',saved:'Email changed.'},
-  fr:{label:'Adresse e-mail',edit:'Modifier l’e-mail',new:'Nouvelle adresse e-mail',send:'Envoyer le code',code:'Code de confirmation',confirm:'Confirmer',sent:'Saisissez le code envoyé à votre nouvelle adresse.',failed:'Impossible d’envoyer le code. Réessayez plus tard.',invalid:'Impossible de confirmer l’adresse. Vérifiez le code ou demandez-en un nouveau.',same:'Saisissez une autre adresse.',saved:'Adresse modifiée.'}
- }[lang];
- const pencil='<path d="m15 5 4 4M4 20l5-1 11-11a1.4 1.4 0 0 0 0-2l-2-2a1.4 1.4 0 0 0-2 0L5 15z"/>';
- function showEmail(focus=false){
-  const read=el('div','dy-profile-email-read'),edit=el('button','dy-profile-name-edit');
-  edit.type='button';edit.title=emailCopy.edit;edit.setAttribute('aria-label',emailCopy.edit);edit.append(lineIcon(pencil));
-  edit.onclick=()=>editEmail();read.append(el('span','dy-profile-email-label',emailCopy.label+':'),el('span','dy-profile-email-value',model.email),edit);emailSlot.replaceChildren(read);if(focus)edit.focus();
- }
- function editEmail(){
-  const form=el('form','dy-profile-email-form'),label=el('label','',emailCopy.new),input=el('input');input.type='email';input.autocomplete='email';input.required=true;input.maxLength=254;label.append(input);
-  const local=el('p','dy-profile-feedback');local.setAttribute('role','status');local.hidden=true;
-  const actions=el('div','dy-profile-name-actions'),submit=el('button','dy-btn primary',emailCopy.send),cancel=el('button','dy-btn',nameCopy[1]);submit.type='submit';cancel.type='button';actions.append(submit,cancel);form.append(label,actions,local);
-  let busy=false,challengeId=null,requestedEmail='';
-  const feedback=(message,error=false)=>{local.hidden=false;local.textContent=message;local.classList.toggle('dy-error',error)};
-  const codeLabel=el('label','',emailCopy.code),code=el('input');code.type='text';code.autocomplete='one-time-code';code.inputMode='numeric';code.maxLength=12;codeLabel.append(code);
-  const setBusy=value=>{busy=value;submit.disabled=cancel.disabled=input.disabled=code.disabled=value};
-  const reset=()=>{if(busy)return;showEmail(true)};
-  cancel.onclick=reset;form.addEventListener('keydown',e=>{if(e.key==='Escape'&&!busy){e.preventDefault();reset()}});
-  form.addEventListener('submit',async e=>{
-   e.preventDefault();if(busy)return;setBusy(true);local.hidden=true;
-   try{
-    if(!challengeId){
-     const email=input.value.trim();if(email.toLowerCase()===String(model.email).toLowerCase()){feedback(emailCopy.same,true);return}
-     // Server must authenticate, rate-limit and bind this challenge to this student.
-     const result=await api('profile/email/request',{email});
-     if(!result?.challengeId||typeof result.challengeId!=='string')throw Error('missing_challenge');
-     if(!form.isConnected)return;
-     challengeId=result.challengeId;requestedEmail=email;input.readOnly=true;code.required=true;form.insertBefore(codeLabel,actions);submit.textContent=emailCopy.confirm;feedback(emailCopy.sent);code.disabled=false;code.focus();
-    }else{
-     // Only a successful server confirmation may change the displayed/account address.
-     const result=await api('profile/email/confirm',{challengeId,code:code.value.trim()});
-     if(result?.verified!==true||String(result.email||'').toLowerCase()!==requestedEmail.toLowerCase())throw Error('unconfirmed');
-     const latest=await api('me?lang='+lang);
-     if(String(latest.email||'').toLowerCase()!==requestedEmail.toLowerCase())throw Error('not_persisted');
-     model=latest;if(form.isConnected){render();notice(emailCopy.saved)}
-    }
-   }catch{if(form.isConnected)feedback(challengeId?emailCopy.invalid:emailCopy.failed,true)}
-   finally{setBusy(false)}
-  });
-  emailSlot.replaceChildren(form);input.focus();
- }
- showEmail();
+ const emailRead=el('div','dy-profile-email-read');
+ const emailLabel={ua:'Електронна пошта',en:'Email address',fr:'Adresse e-mail'}[lang];
+ emailRead.append(el('span','dy-profile-email-label',emailLabel+':'),el('span','dy-profile-email-value',model.email));
+ emailSlot.append(emailRead);
  identity.append(nameSlot,emailSlot,msg);inner.append(identity);
  const heading=el('h3','dy-profile-access-heading',({ua:'Доступ до практик',en:'Practice access',fr:'Accès aux pratiques'}[lang])),tabs=el('div','dy-profile-tabs'),sales=el('section','dy-profile-sales');inner.append(heading,tabs,sales);page.append(inner);app.append(page);
  const accessAction={ua:['Придбати доступ','Продовжити доступ'],en:['Buy access','Extend access'],fr:['Acheter l’accès','Prolonger l’accès']}[lang];
