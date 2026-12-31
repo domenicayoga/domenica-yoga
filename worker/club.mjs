@@ -89,6 +89,7 @@ async function ensureFlow(e){
  await e.DB.batch([
   q(e,`CREATE TABLE IF NOT EXISTS flow_workouts(month TEXT NOT NULL,slot INTEGER NOT NULL CHECK(slot BETWEEN 1 AND 12),title TEXT NOT NULL,duration INTEGER NOT NULL,difficulty TEXT NOT NULL CHECK(difficulty IN ('easy','medium','hard')),kind TEXT NOT NULL,equipment TEXT NOT NULL,description TEXT NOT NULL,video_uid TEXT NOT NULL,published INTEGER NOT NULL DEFAULT 0,updated_at INTEGER NOT NULL,PRIMARY KEY(month,slot))`),
   q(e,`CREATE TABLE IF NOT EXISTS flow_progress(user_id TEXT NOT NULL,month TEXT NOT NULL,slot INTEGER NOT NULL CHECK(slot BETWEEN 1 AND 12),completed_at INTEGER NOT NULL,PRIMARY KEY(user_id,month,slot))`),
+  q(e,`CREATE TABLE IF NOT EXISTS flow_editor_meta(record_key TEXT PRIMARY KEY, difficulty TEXT NOT NULL DEFAULT '',goal TEXT NOT NULL DEFAULT '',sort_order INTEGER,recorded_at INTEGER)`),
   q(e,`CREATE TABLE IF NOT EXISTS flow_recording_progress(user_id TEXT NOT NULL,recording_id TEXT NOT NULL,completed_at INTEGER NOT NULL,PRIMARY KEY(user_id,recording_id))`)
  ]);
 }
@@ -97,10 +98,62 @@ async function ensureFlow(e){
 const safeLegacyFlow=(r,completed)=>({...safeRecording(r),month:flowMonthAt(r.recorded_at),recording_id:r.id,difficulty:null,available:!!r.video_uid,completed});
 const legacyEligible=(e,at,id)=>q(e,"SELECT * FROM club_recordings WHERE id=? AND published=1 AND recorded_at>? AND recorded_at<=? AND video_uid<>''",id,at-90*DAY,at).first();
 const safeFlow=(r,completed)=>({month:r.month,slot:r.slot,title:r.title,duration:r.duration,difficulty:r.difficulty,kind:r.kind,equipment:r.equipment.split(',').filter(Boolean),description:r.description,available:!!r.video_uid,completed});
+// Metadata keeps original recording UUIDs and monthly slot IDs unchanged.
+const flowKey=r=>r.recording_id!==undefined?'r:'+r.recording_id:'m:'+r.month+':'+r.slot;
+const rankFlow=(rows,meta)=>rows.sort((a,b)=>(meta.get(flowKey(a))?.sort_order??1e9)-(meta.get(flowKey(b))?.sort_order??1e9));
+async function flowMetadata(e){return new Map((await q(e,'SELECT * FROM flow_editor_meta').all()).results.map(r=>[r.record_key,r]))}
+async function editorRows(e,month,meta){
+ const {start}=flowMonthWindow(month),next=new Date(Date.UTC(+month.slice(0,4),+month.slice(5,7),1)).toISOString().slice(0,7),end=flowMonthWindow(next).start;
+ const monthly=(await q(e,'SELECT * FROM flow_workouts WHERE month=? ORDER BY slot',month).all()).results;
+ const legacy=(await q(e,'SELECT * FROM club_recordings WHERE recorded_at>=? AND recorded_at<? ORDER BY recorded_at,id',start,end).all()).results;
+ return rankFlow([...monthly.map(r=>({...r,recorded_at:meta.get('m:'+month+':'+r.slot)?.recorded_at||start})),...legacy.map(r=>({...r,month,recording_id:r.id,difficulty:meta.get('r:'+r.id)?.difficulty||''}))],meta).map(r=>({...r,key:flowKey(r),recorded:parisLocal(r.recorded_at),goal:meta.get(flowKey(r))?.goal||'',equipment:r.equipment.split(',').filter(Boolean)}));
+}
+async function flowEditorApi(e,path,b,stream,at){
+ const meta=await flowMetadata(e);
+ if(path==='admin/club/flow/editor'){
+  const month=b.month||flowMonthAt(at);flowMonthWindow(month);
+  const monthly=(await q(e,'SELECT DISTINCT month FROM flow_workouts').all()).results;
+  const legacy=(await q(e,'SELECT recorded_at FROM club_recordings').all()).results;
+  const months=[...new Set([month,flowMonthAt(at),...monthly.map(r=>r.month),...legacy.map(r=>flowMonthAt(r.recorded_at))])].sort().reverse();
+  return {month,months,rows:await editorRows(e,month,meta)};
+ }
+ if(path==='admin/club/flow/editor/preview'){
+  const uid=videoSource(b.provider||'youtube',b.video_uid);need(uid,'club_invalid_video');
+  return externalVideo(uid)||stream(e,uid,true);
+ }
+ if(path==='admin/club/flow/editor/order'){
+  const month=b.month,rows=await editorRows(e,month,meta),keys=b.keys;
+  need(Array.isArray(keys)&&keys.length===rows.length&&new Set(keys).size===keys.length&&keys.every(k=>rows.some(r=>r.key===k)));
+  if(keys.length)await e.DB.batch(keys.map((key,i)=>q(e,'INSERT INTO flow_editor_meta(record_key,sort_order) VALUES(?,?) ON CONFLICT(record_key) DO UPDATE SET sort_order=excluded.sort_order',key,i)));
+  return {ok:true};
+ }
+ if(path==='admin/club/flow/editor/save'){
+  const key=trim(b.key,100),month=b.month;flowMonthWindow(month);
+  const rows=await editorRows(e,month,meta),old=key?rows.find(r=>r.key===key):null;need(!key||old,'not_found',404);
+  const title=trim(b.title,140,true),duration=integer(b.duration,1,180),difficulty=trim(b.difficulty,20),kind=trim(old?.kind||'mixed',30),equipment=cleanEquipment(b.equipment),description=trim(b.description,3000),goal=trim(b.goal,400),uid=videoSource(b.provider||'youtube',b.video_uid),published=b.published===true?1:0;
+  need((levels.includes(difficulty)||(!difficulty&&(!old||old.recording_id)))&&categories.includes(kind));
+  const when=old&&b.recorded===old.recorded?old.recorded_at:parseParis(b.recorded),newMonth=flowMonthAt(when);flowMonthWindow(newMonth);
+  need(old&&when===old.recorded_at||when>at-366*DAY&&when<at+366*DAY);
+  if(published){need(uid||old&&!old.recording_id,'club_invalid_video');if(uid&&!externalVideo(uid))await stream(e,uid)}
+  let resultKey,record;
+  if(old&&!old.recording_id){
+   need(newMonth===month,'invalid');resultKey=key;
+   record=q(e,'UPDATE flow_workouts SET title=?,duration=?,difficulty=?,kind=?,equipment=?,description=?,video_uid=?,published=?,updated_at=? WHERE month=? AND slot=?',title,duration,difficulty,kind,equipment,description,uid,published,at,month,old.slot);
+  }else{
+   const id=old?.recording_id||crypto.randomUUID();resultKey='r:'+id;
+   record=q(e,'INSERT INTO club_recordings(id,title,recorded_at,duration,kind,equipment,description,video_uid,published,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,recorded_at=excluded.recorded_at,duration=excluded.duration,kind=excluded.kind,equipment=excluded.equipment,description=excluded.description,video_uid=excluded.video_uid,published=excluded.published,updated_at=excluded.updated_at',id,title,when,duration,kind,equipment,description,uid,published,at);
+  }
+  const order=old&&newMonth===month?meta.get(resultKey)?.sort_order??null:null;
+  await e.DB.batch([record,q(e,'INSERT INTO flow_editor_meta(record_key,difficulty,goal,sort_order,recorded_at) VALUES(?,?,?,?,?) ON CONFLICT(record_key) DO UPDATE SET difficulty=excluded.difficulty,goal=excluded.goal,sort_order=excluded.sort_order,recorded_at=excluded.recorded_at',resultKey,difficulty,goal,order,when)]);
+  return {ok:true,key:resultKey,month:newMonth};
+ }
+ need(false,'not_found',404);
+}
 async function flowApi(e,a,path,method,b,stream,at){
  await ensureFlow(e);
  if(path.startsWith('admin/')){
   need(a.admin,'forbidden',403);
+  if((path==='admin/club/flow/editor'||path.startsWith('admin/club/flow/editor/'))&&method==='POST')return flowEditorApi(e,path,b,stream,at);
   if(path==='admin/club/flow'&&method==='POST'){
    const month=b.month||flowMonthAt(at);flowMonthWindow(month);
    const workouts=(await q(e,'SELECT * FROM flow_workouts WHERE month=? ORDER BY slot',month).all()).results;
@@ -126,10 +179,11 @@ async function flowApi(e,a,path,method,b,stream,at){
   const legacyProgress=(await q(e,'SELECT recording_id FROM flow_recording_progress WHERE user_id=?',a.id).all()).results;
   const legacyDone=new Set(legacyProgress.map(r=>r.recording_id));
   const months=[...new Set([current,...rows.map(r=>r.month),...recordings.map(r=>flowMonthAt(r.recorded_at))])].sort().reverse();
-  return {current,programs:months.map(month=>({month,workouts:[
+  const meta=await flowMetadata(e);
+  return {current,programs:months.map(month=>({month,workouts:rankFlow([
    ...rows.filter(r=>r.month===month).map(r=>safeFlow(r,done.has(month+':'+r.slot))),
    ...recordings.filter(r=>flowMonthAt(r.recorded_at)===month).map(r=>safeLegacyFlow(r,legacyDone.has(r.id)))
-  ]}))};
+  ],meta).map(r=>({...r,difficulty:r.recording_id?meta.get(flowKey(r))?.difficulty||r.difficulty:r.difficulty,goal:meta.get(flowKey(r))?.goal||''}))}))};
  }
  if(['club/flow/play','club/flow/complete'].includes(path)&&method==='POST'){
   if(b.recording_id!==undefined){

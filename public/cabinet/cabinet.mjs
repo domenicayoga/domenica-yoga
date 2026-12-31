@@ -1,6 +1,7 @@
 import {renderRootEditor} from './root-editor.mjs?v=2011';
 import {saleStarted,saleReturned,saleRefunds,isRootCourseOffer} from './sales-analytics.mjs?v=198';
-import {renderClubAdmin} from './club.mjs?v=187';
+import {renderClubAdmin} from './club.mjs?v=2012';
+import {renderFlowEditor} from './flow-editor.mjs?v=2012';
 import {renderClubSpace,flowRoute,flowUrl} from './flow-library.mjs?v=2010';
 import {inventory,equipmentLang} from './equipment.mjs';
 const root=document.querySelector('#dy-cabinet'), app=document.querySelector('#dy-app'), lang=root.dataset.lang;
@@ -121,7 +122,7 @@ function takeLocaleNavigation(){
  studentTab=['prep','training','library','progress'].includes(v.studentTab)?v.studentTab:'prep';
  selected=studentTab==='training'&&model.lessons?.some(l=>l.id===v.selected)?v.selected:null;
  openMaterial=['prep','library'].includes(studentTab)&&model.materials?.some(m=>m.id===v.openMaterial&&m.section===studentTab)?v.openMaterial:null;
- if(model.admin){adminTab=Number.isInteger(v.adminTab)&&v.adminTab>=0&&v.adminTab<=8?v.adminTab:0;adminLesson=Number.isInteger(v.adminLesson)&&v.adminLesson>=1&&v.adminLesson<=40?v.adminLesson:1;adminMaterial=Number.isInteger(v.adminMaterial)&&v.adminMaterial>=0?v.adminMaterial:0;adminLanguage=lang;}
+ if(model.admin){adminTab=Number.isInteger(v.adminTab)&&v.adminTab>=0&&v.adminTab<=9?v.adminTab:0;adminLesson=Number.isInteger(v.adminLesson)&&v.adminLesson>=1&&v.adminLesson<=40?v.adminLesson:1;adminMaterial=Number.isInteger(v.adminMaterial)&&v.adminMaterial>=0?v.adminMaterial:0;adminLanguage=lang;}
  return v;
 }
 function restoreLocaleScroll(){
@@ -132,7 +133,7 @@ function restoreLocaleScroll(){
  if(Number.isFinite(y))window.scrollTo({top:Math.max(0,y),behavior:'instant'});
  }));
 }
-root.querySelector('.dy-top nav')?.addEventListener('click',saveLocaleNavigation);
+root.querySelector('.dy-top nav')?.addEventListener('click',e=>{if(e.target.closest('a')&&root.classList.contains('dy-studio-ui')&&!leaveRootEditor()){e.preventDefault();return}if(!e.defaultPrevented)saveLocaleNavigation(e)});
 
 const studioProductCopy={
  ua:{title:'Мої практики',base:'ROOT.',club:'FLOW.',baseSub:'8 тижнів · 40 тренувань',clubSub:'3 тренування щотижня',active:'Доступ до',none:'Доступ не оформлено',expired:'Доступ завершився',upcoming:'Початок',clubPending:'Простір клубу готується. Розклад і записи з’являться після запуску.',clubTest:'Продаж клубу для всіх ще закритий. В тестовому режимі доступний лише дозволеній адресі.',newClub:'+ Новий абонемент',membership:'Абонемент',product:'Продукт',clubCount:'Абонементів клубу',noOffers:'Наразі немає доступних тарифів.'},
@@ -355,12 +356,13 @@ function compactStudentProgress(target,percent,released){
 }
 function render(){
  root.classList.remove('dy-auth-page','dy-flow-view');
+ root.classList.toggle('dy-studio-ui',!!model.admin&&studioMode);
  if(!model.admin&&!profileRoute()&&flowRoute())practiceProduct=CLUB_ID;
  root.classList.toggle('dy-profile-page',!model.admin&&!compact()&&profileRoute());
  updateProfileLocaleLinks();
  root.classList.toggle('roots-app',compact());
  if(compact())window.scrollTo({top:0,behavior:'instant'});
- app.replaceChildren();document.querySelector('.dy-account-inline')?.remove();const row=el('div','dy-account-inline');row.append(el('span','dy-muted',model.email),btn(t[14],async()=>{await clerk.signOut();location.reload()}));studentHeader(row,false);if(model.admin){const nav=el('div','dy-studio-nav');nav.append(btn(studioWords[0],()=>{if(!leaveRootEditor())return;studioMode=true;selected=null;render()},studioMode),btn(studioWords[1],()=>{if(!leaveRootEditor())return;studioMode=false;selected=null;render()},!studioMode));app.append(nav);if(studioMode){const admin=el('div','dy-admin');app.append(admin);loadAdmin(admin).catch(e=>notice(e.message,true)).finally(restoreLocaleScroll);return}}if(!model.admin&&!compact()&&profileRoute()){if(practiceProduct===null)practiceProduct=model.club?.state==='active'&&model.state!=='active'?CLUB_ID:BASE_ID;studentHeader(row,true);renderStudentProfile();return}const picker=practicePicker();app.append(picker);studentHeader(row,!compact());if(practiceProduct===CLUB_ID){renderClub();return}if(!model.admin&&model.state!=='active'){const p=panel();p.append(el('h2','',t[3]),el('p','',model.state==='upcoming'?t[47]+' '+date(model.start):model.state==='none'?t[15]:t[17]),contact());app.append(p);if(profileEnabled())p.append(profilePurchase());else loadStudentSales(p).catch(()=>{});return}
+ app.replaceChildren();document.querySelector('.dy-account-inline')?.remove();const row=el('div','dy-account-inline');row.append(el('span','dy-muted',model.email),btn(t[14],async()=>{if(!leaveRootEditor())return;await clerk.signOut();location.reload()}));studentHeader(row,false);if(model.admin){if(studioMode){studioHeader(row);const admin=el('div','dy-admin');app.append(admin);loadAdmin(admin).catch(e=>notice(e.message,true)).finally(restoreLocaleScroll);return}const nav=el('div','dy-studio-nav');nav.append(btn(studioWords[0],()=>{if(!leaveRootEditor())return;studioMode=true;selected=null;render()}),btn(studioWords[1],()=>{},true));app.append(nav)}if(!model.admin&&!compact()&&profileRoute()){if(practiceProduct===null)practiceProduct=model.club?.state==='active'&&model.state!=='active'?CLUB_ID:BASE_ID;studentHeader(row,true);renderStudentProfile();return}const picker=practicePicker();app.append(picker);studentHeader(row,!compact());if(practiceProduct===CLUB_ID){renderClub();return}if(!model.admin&&model.state!=='active'){const p=panel();p.append(el('h2','',t[3]),el('p','',model.state==='upcoming'?t[47]+' '+date(model.start):model.state==='none'?t[15]:t[17]),contact());app.append(p);if(profileEnabled())p.append(profilePurchase());else loadStudentSales(p).catch(()=>{});return}
  const intro=panel();intro.classList.add('dy-course-intro','dy-compact-intro');const percent=model.completed/40*100;const pr=el('div','dy-course-progress'),copy=el('div');copy.append(el('h2','',ui[4]),el('p','',`${t[6]} ${date(model.end)}`));const ring=el('div','dy-ring',Number(percent.toFixed(1)).toLocaleString(lang==='ua'?'uk-UA':lang)+'%');ring.style.setProperty('--pct',percent+'%');pr.append(copy,ring);const released=model.lessons.filter(l=>l.unlock!=null&&!future(l)).length;const studentUI=root.classList.contains('dy-student-ui');if(studentUI)compactStudentProgress(intro,percent,released);else intro.append(pr,meter(practiceWords[10],model.completed,40,'#F2B500'),meter(practiceWords[9],released,40,'#242B38'));app.append(intro);if(!model.admin&&!studentUI)loadStudentSales(intro).catch(()=>{});
  if(compact()){
  const bar=el('div','ra-bar'),menu=el('details','ra-menu');
@@ -425,12 +427,35 @@ async function loadClientDirectory(target,emailField,selectedUser,grantPanel,adm
 }
 const bulkWords=({ua:{button:'Опублікувати всі чернетки розділу',count:'Чернеток',confirm:n=>`Буде опубліковано ${n} збережених чернеток цього розділу. Перевір тексти, медичні рекомендації та відео. Не збережені у формі зміни не потраплять до публікації. Продовжити?`,success:n=>`Опубліковано: ${n}`,changed:'Список чернеток змінився. Онови сторінку та перевір його.',lesson:'Опубліковані версії тренувань оновляться. Дати відкриття визначаються автоматично за циклом 5+2. Якщо у чернетці немає відео, чинне відео зберігається.'},en:{button:'Publish all drafts in this section',count:'Drafts',confirm:n=>`Publish ${n} saved drafts in this section? Review text, safety guidance and videos first. Unsaved form edits are not included.`,success:n=>`Published: ${n}`,changed:'Drafts changed. Refresh and review the list.',lesson:'Live sessions will be updated. Release dates follow the automatic 5+2 cycle. Existing videos are retained if the draft has no video.'},fr:{button:'Publier tous les brouillons de cette rubrique',count:'Brouillons',confirm:n=>`Publier ${n} brouillons enregistrés dans cette rubrique ? Vérifiez les textes, les consignes de sécurité et les vidéos. Les modifications non enregistrées sont exclues.`,success:n=>`Publiés : ${n}`,changed:'Les brouillons ont changé. Actualisez et vérifiez la liste.',lesson:'Les séances publiées seront mises à jour. Les dates suivent le cycle automatique 5+2. Les vidéos existantes sont conservées si le brouillon est sans vidéo.'}})[lang];
 function addBulk(panel,section,ids,adminTarget){const row=el('div','dy-bulk');row.append(el('span','dy-muted',`${bulkWords.count}: ${ids.length}`));if(ids.length){const action=btn(`${bulkWords.button} (${ids.length})`,async()=>{if(!window.confirm(bulkWords.confirm(ids.length)+(section==='lessons'?'\n'+bulkWords.lesson:'')))return;const result=await api('admin/publish-section',{section,ids});await loadAdmin(adminTarget);notice(bulkWords.success(result.count))});row.append(action)}panel.append(row);if(section==='lessons'&&ids.length)panel.append(el('small','dy-muted',bulkWords.lesson));}
-async function loadAdmin(target){const [data,stored]=await Promise.all([api('admin/overview'),api('admin/drafts')]);if(!target.isConnected)return;target.replaceChildren(el('h2','dy-studio-title',studioWords[0]));const tabs=el('div','dy-cms-tabs');for(const [i,label] of [...cms.tabs,"Email",salesWords[0],studioProductCopy.club].entries()){const b=btn(label,()=>{if(!leaveRootEditor())return;adminTab=i;adminMaterial=0;return loadAdmin(target)},adminTab===i);b.setAttribute('aria-pressed',String(adminTab===i));tabs.append(b)}target.append(tabs);const body=el('div','dy-cms-body');target.append(body);
+const studioMenuCopy={ua:['Студія','Перегляд учня','Продукти','Записи','Учасники'],en:['Studio','Student preview','Products','Recordings','Members'],fr:['Studio','Aperçu élève','Produits','Enregistrements','Membres']}[lang];
+function studioHeader(row){
+ const crumbs=root.querySelector('.dy-student-crumbs');crumbs.hidden=false;crumbs.replaceChildren(el('span','dy-crumb-separator','|'),el('span','',studioMenuCopy[0]));
+ const slot=root.querySelector('.dy-student-account'),old=row.querySelector('span'),preview=btn(studioMenuCopy[1]+' '+displayName(),()=>{if(!leaveRootEditor())return;studioMode=false;selected=null;render()});
+ preview.classList.add('dy-studio-preview-trigger');old.replaceWith(preview);slot.replaceChildren(row);
+}
+function studioMenu(target){
+ const nav=el('nav','dy-studio-menu');nav.setAttribute('aria-label',studioMenuCopy[0]);
+ const choose=(i)=>{if(adminTab===i||!leaveRootEditor())return;adminTab=i;adminMaterial=0;return loadAdmin(target)};
+ const button=(label,i)=>{const b=btn(label,()=>choose(i));b.className='dy-studio-menu-btn'+(adminTab===i?' is-active':'');if(adminTab===i)b.setAttribute('aria-current','page');return b};
+ nav.append(button(cms.tabs[0],0),button(cms.tabs[1],1));
+ const caption=el('span','dy-studio-menu-label',studioMenuCopy[2]+' ›');nav.append(caption);
+ const product=(kind,active,defaultTab,items)=>{
+  const group=el('div','dy-studio-product '+kind+(active?' is-active':''));
+  const b=btn('',()=>choose(defaultTab));b.className='dy-studio-product-btn';b.append(originalMark(kind),productTitle('span',kind.toUpperCase()));group.append(b);
+  if(active){group.append(el('span','dy-studio-chevron','›'));for(const [i,label] of items)group.append(button(label,i))}nav.append(group);
+ };
+ product('root',[2,3,4,5].includes(adminTab),2,[[3,cms.tabs[3]],[2,cms.tabs[2]],[4,cms.tabs[4]],[5,cms.tabs[5]]]);
+ product('flow',[8,9].includes(adminTab),8,[[8,studioMenuCopy[3]],[9,studioMenuCopy[4]]]);
+ const life=el('a','dy-studio-product-btn life');life.href=root.dataset.lifeHref;life.append(originalMark('life'),productTitle('span','LIFE'));life.addEventListener('click',e=>{if(!leaveRootEditor())e.preventDefault()});nav.append(life,button(salesWords[0],7),button('Email',6));return nav;
+}
+async function loadAdmin(target){target.replaceChildren(studioMenu(target));const body=el('div','dy-cms-body');target.append(body);
+ if(adminTab===8){rootEditorGuard=renderFlowEditor(body,{lang,api,inventory,equipmentLang,videoFrame,notice});return}
+ if(adminTab===9){await renderClubAdmin(body,{lang,api,notice,statusLabel,section:'members'});return}
+ const [data,stored]=await Promise.all([api('admin/overview'),api('admin/drafts')]);if(!body.isConnected)return;
  if(adminTab===0){const stats=el('div','dy-studio-stats');for(const [label,value] of [[studioWords[2],data.counts.active],[studioWords[3],data.counts.total],[studioWords[4],data.lessons.length],[studioWords[5],data.lessons.filter(l=>l.video_uid||l.video_uid_en||l.video_uid_fr).length]]){const card=el('div','dy-panel');card.append(el('strong','dy-stat',String(value)),el('p','',label));stats.append(card)}body.append(stats);const p=panel();p.append(el('p','',stored.imported?cms.imported:cms.importHelp),btn(cms.tabs[5],()=>{adminTab=5;return loadAdmin(target)},true));body.append(p);return}
  if(adminTab===1){const p=el('details','dy-panel dy-crm-details');p.append(el('summary','',t[21]));const form=el('form','dy-form');const emailField=field(form,t[22],'email','email');emailField.required=true;const selectedUser=el('input');selectedUser.type='hidden';selectedUser.name='user_id';form.append(selectedUser);emailField.addEventListener('input',()=>{selectedUser.value=''});const start=field(form,t[23],'start','datetime-local',new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16));start.required=true;const days=field(form,t[24],'days','number','90');days.min=56;days.max=365;submit(form,t[25],async b=>{b.start=Math.floor(new Date(b.start).getTime()/1000);await api('admin/grant',b);await loadAdmin(target)});p.append(form);const list=el('div','dy-students');const records=el('details','dy-crm-records');records.append(el('summary','',({ua:'Усі записи доступу та запрошення',en:'All access records and invitations',fr:'Toutes les inscriptions et invitations'}[lang])),list);p.append(records);for(const s of data.students){const item=el('div','dy-student');item.append(el('strong','',s.email),el('p','',`${date(s.starts_at)} — ${date(s.ends_at)}${s.revoked?' · '+t[17]:''}`));const row=el('div','dy-row');row.append(btn(accessWords[0],()=>editAccess(body,s,target)),btn(t[26],async()=>{await api('admin/invite',{email:s.email});notice(t[35])}),btn(s.revoked?t[28]:t[27],async()=>{await api('admin/revoke',{email:s.email,revoked:!s.revoked});await loadAdmin(target)}));item.append(row);list.append(item)}body.append(p);const fallback=panel();fallback.classList.add('dy-crm-fallback');fallback.append(records);body.append(fallback);const directory=panel();body.prepend(directory);loadClientDirectory(directory,emailField,selectedUser,p,target).catch(e=>{directory.append(el('p','dy-error',e.message||t[36]))});return}
  if(adminTab===6){await loadEmailStudio(body,target);return}
  if(adminTab===7){await loadSalesStudio(body,target);return}
- if(adminTab===8){await renderClubAdmin(body,{lang,api,notice,statusLabel});return}
  if(adminTab===5){loadSourceViewer(body,stored,target);return}
  if(adminTab===3||adminTab===4){await loadMaterialsEditor(body,adminTab===3?'prep':'library',target);return}
  const metadata=await api('admin/root-editor');if(!body.isConnected)return;
