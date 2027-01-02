@@ -1,3 +1,4 @@
+import {studentsList,studentProfile,studentFlowExtend,studentRootProgress,studentFlowRestore,studentFlowProgress} from './students.mjs';
 import {overviewData,overviewSave} from './overview.mjs';
 import {pictogramList,pictogramUpload,pictogramImage} from './pictogram-upload.mjs';
 import {knowledgeAdmin,knowledgeForStudent,knowledgePlay,ensureMaterials} from './knowledge-editor.mjs';
@@ -92,6 +93,12 @@ async function api(req,env,url){
   const b=await body(req,4000);return json(await knowledgePlay(env,material,lang,b.index,stream,a.admin?null:e.ends_at));
  }
  if(path.startsWith('/api/cabinet/admin/'))need(a.admin,'forbidden',403);
+ if(path==='/api/cabinet/admin/students'&&req.method==='GET')return json(await studentsList(env,a));
+ if(path==='/api/cabinet/admin/students/profile'&&req.method==='POST')return json(await studentProfile(env,a,await body(req,12000)));
+ if(path==='/api/cabinet/admin/students/flow-extend'&&req.method==='POST')return json(await studentFlowExtend(env,a,await body(req)));
+ if(path==='/api/cabinet/admin/students/root-progress'&&req.method==='POST')return json(await studentRootProgress(env,a,await body(req)));
+ if(path==='/api/cabinet/admin/students/flow-restore'&&req.method==='POST')return json(await studentFlowRestore(env,a,await body(req)));
+ if(path==='/api/cabinet/admin/students/flow-progress'&&req.method==='POST')return json(await studentFlowProgress(env,a,await body(req)));
  if(path==='/api/cabinet/admin/overview/data'&&req.method==='GET')return json(await overviewData(env.DB));
  if(path==='/api/cabinet/admin/overview/inputs'&&req.method==='POST')return json(await overviewSave(env.DB,await body(req,400000)));
  if(path==='/api/cabinet/admin/pictograms'&&req.method==='GET')return json(await pictogramList(env.DB));

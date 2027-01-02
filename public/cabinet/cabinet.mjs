@@ -1,3 +1,4 @@
+import {renderStudents} from './students.mjs?v=2360';
 import {renderOverview} from './overview.mjs?v=2350';
 import {pictogram} from './editor-pictograms.mjs?v=2320';
 import {renderKnowledgeEditor,renderKnowledgeBlocks} from './knowledge-editor.mjs?v=2340';
@@ -547,9 +548,10 @@ async function loadAdmin(target){rememberMode();target.replaceChildren(studioMen
  if(adminTab===8){rootEditorGuard=renderFlowEditor(body,{lang,api,inventory,equipmentLang,videoFrame,notice});return}
  if(adminTab===9){await renderClubAdmin(body,{lang,api,notice,statusLabel,section:'members'});return}
  if(adminTab===0){await renderOverview(body,{api,notice,onProduct:p=>{if(p==='LIFE'){location.href=root.dataset.lifeHref;return}adminTab=p==='ROOT'?3:8;return loadAdmin(target)}});return}
+ if(adminTab===1){await renderStudents(body,{api,notice,lang,mark:originalMark,productTitle,onSales:()=>{adminTab=7;return loadAdmin(target)},onOverview:async()=>{adminTab=0;await loadAdmin(target);const d=target.querySelector('.dy-ov-sources');if(d){d.open=true;d.scrollIntoView({block:'start'})}}});return}
  const [data,stored]=await Promise.all([api('admin/overview'),api('admin/drafts')]);if(!body.isConnected)return;
 
- if(adminTab===1){const p=el('details','dy-panel dy-crm-details');p.append(el('summary','',t[21]));const form=el('form','dy-form');const emailField=field(form,t[22],'email','email');emailField.required=true;const selectedUser=el('input');selectedUser.type='hidden';selectedUser.name='user_id';form.append(selectedUser);emailField.addEventListener('input',()=>{selectedUser.value=''});const start=field(form,t[23],'start','datetime-local',new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16));start.required=true;const days=field(form,t[24],'days','number','90');days.min=56;days.max=365;submit(form,t[25],async b=>{b.start=Math.floor(new Date(b.start).getTime()/1000);await api('admin/grant',b);await loadAdmin(target)});p.append(form);const list=el('div','dy-students');const records=el('details','dy-crm-records');records.append(el('summary','',({ua:'Усі записи доступу та запрошення',en:'All access records and invitations',fr:'Toutes les inscriptions et invitations'}[lang])),list);p.append(records);for(const s of data.students){const item=el('div','dy-student');item.append(el('strong','',s.email),el('p','',`${date(s.starts_at)} — ${date(s.ends_at)}${s.revoked?' · '+t[17]:''}`));const row=el('div','dy-row');row.append(btn(accessWords[0],()=>editAccess(body,s,target)),btn(t[26],async()=>{await api('admin/invite',{email:s.email});notice(t[35])}),btn(s.revoked?t[28]:t[27],async()=>{await api('admin/revoke',{email:s.email,revoked:!s.revoked});await loadAdmin(target)}));item.append(row);list.append(item)}body.append(p);const fallback=panel();fallback.classList.add('dy-crm-fallback');fallback.append(records);body.append(fallback);const directory=panel();body.prepend(directory);loadClientDirectory(directory,emailField,selectedUser,p,target).catch(e=>{directory.append(el('p','dy-error',e.message||t[36]))});return}
+
  if(adminTab===6){await loadEmailStudio(body,target);return}
  if(adminTab===7){await loadSalesStudio(body,target);return}
  const metadata=await api('admin/root-editor');if(!body.isConnected)return;
