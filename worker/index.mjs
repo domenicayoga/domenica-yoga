@@ -1,3 +1,4 @@
+import {overviewData,overviewSave} from './overview.mjs';
 import {pictogramList,pictogramUpload,pictogramImage} from './pictogram-upload.mjs';
 import {knowledgeAdmin,knowledgeForStudent,knowledgePlay,ensureMaterials} from './knowledge-editor.mjs';
 import {rootEditorMeta,ensureRootEditor,rootEditorRows,rootEditorStatement,rootEditorGoal,rootEditorArchive,rootEditorReorder} from './root-editor.mjs';
@@ -91,6 +92,8 @@ async function api(req,env,url){
   const b=await body(req,4000);return json(await knowledgePlay(env,material,lang,b.index,stream,a.admin?null:e.ends_at));
  }
  if(path.startsWith('/api/cabinet/admin/'))need(a.admin,'forbidden',403);
+ if(path==='/api/cabinet/admin/overview/data'&&req.method==='GET')return json(await overviewData(env.DB));
+ if(path==='/api/cabinet/admin/overview/inputs'&&req.method==='POST')return json(await overviewSave(env.DB,await body(req,400000)));
  if(path==='/api/cabinet/admin/pictograms'&&req.method==='GET')return json(await pictogramList(env.DB));
  if(path==='/api/cabinet/admin/pictograms'&&req.method==='POST')return json(await pictogramUpload(env.DB,await body(req,190000)));
  const materialAdmin=path.match(/^\/api\/cabinet\/admin\/(knowledge|preparation)(?:\/(.*))?$/);
