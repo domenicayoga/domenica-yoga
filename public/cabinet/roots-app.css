@@ -75,3 +75,24 @@
 #dy-cabinet.roots-app .ra-profile-page .dy-account-inline{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 .ra-profile-page :is(summary,button,.dy-muted,.dy-practice-copy){white-space:normal;overflow-wrap:anywhere}
 .ra-profile-page table{table-layout:fixed;width:100%}
+
+/* ROOT 0.6 */
+#dy-cabinet.roots-app .dy-prep-grid .dy-prep-button{
+ display:grid!important;grid-template-columns:24px minmax(0,1fr) 14px!important;
+ column-gap:10px!important;align-items:center;padding:10px 8px;min-width:0;height:auto
+}
+#dy-cabinet.roots-app .dy-prep-button .dy-prep-title{
+ grid-column:2;min-width:0;margin:0;padding:0;white-space:normal;overflow-wrap:anywhere
+}
+#dy-cabinet.roots-app .dy-prep-button .dy-prep-icon,
+#dy-cabinet.roots-app .dy-prep-button .dy-prep-icon :is(span,svg,img,picture){
+ display:grid!important;place-items:center;position:static!important;
+ width:24px!important;height:24px!important;max-width:24px!important;
+ margin:0!important;padding:0!important;transform:none!important;object-fit:contain
+}
+#dy-cabinet.roots-app .dy-prep-button .dy-prep-toggle{grid-column:3;position:static;display:grid;place-items:center;width:14px}
+#dy-cabinet.roots-app .dy-prep-toggle :is(span,svg){display:block;width:14px;height:14px}
+#dy-cabinet.roots-app .dy-course-nav button .dy-line-icon,
+#dy-cabinet.roots-app .dy-course-nav button .dy-line-icon svg{display:block!important;width:20px;height:20px;margin:0;flex:none}
+#dy-cabinet.roots-app :is(.dy-course-nav,.dy-prep-button) .dy-line-icon svg{stroke-width:1.35}
+@media(max-width:359px){#dy-cabinet.roots-app .dy-prep-grid{grid-template-columns:minmax(0,1fr)!important}}
