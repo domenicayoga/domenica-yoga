@@ -35,7 +35,7 @@
 #dy-cabinet.roots-app{width:100%!important;margin-inline:auto!important;overflow-wrap:anywhere}
 #dy-cabinet.roots-app :is(.dy-main,#dy-app,.dy-course-area,.ra-bar,.dy-root-weeks,.dy-root-week){width:100%;min-width:0;max-width:100%}
 .ra-bar>strong .ra-dot{display:inline-block;width:.22em;height:.22em;border-radius:50%;background:var(--sun);margin-left:.08em;vertical-align:.48em;vertical-align:calc(1cap - .22em)}
-#dy-cabinet.roots-app .dy-course-nav{width:100%;grid-template-columns:1.24fr 1.36fr .88fr 1fr;gap:2px}
+#dy-cabinet.roots-app .dy-course-nav{width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
 #dy-cabinet.roots-app .dy-course-nav button{font:inherit;font-weight:500!important;font-size:clamp(11px,3.05vw,14px)!important;width:100%;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
 #dy-cabinet.roots-app .dy-prep-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 8px;width:100%}
 #dy-cabinet.roots-app .dy-prep-button{display:grid;grid-template-columns:16px minmax(0,1fr) 12px;gap:5px;align-items:center;text-align:left;min-width:0;width:100%;padding:9px 7px;min-height:54px;font:inherit}
@@ -48,3 +48,18 @@
 .roots-app .ra-tools svg{stroke-width:1.25}
 .roots-app .dy-catalog-info{min-width:0;white-space:normal}
 .roots-app .dy-catalog-status{max-width:22vw;white-space:normal}
+.root-installed,.root-installed body{background-color:#F4F1EA}
+.root-installed #dy-cabinet:is(.roots-app,.life-mobile),.root-installed #dy-cabinet:is(.roots-app,.life-mobile) :is(button,input,h1,h2,h3,summary,.ra-bar,.dy-catalog-info,.dy-prep-title){font-family:RootBook,"Favorite Book C",sans-serif}
+.root-installed #dy-cabinet:is(.roots-app,.life-mobile){padding-top:env(safe-area-inset-top,0px)!important}
+.root-installed #dy-cabinet.roots-app .dy-course-nav{background:#F4F1EA!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:0;align-items:stretch;left:0;right:0;margin-inline:auto;padding-inline:0}
+.root-installed #dy-cabinet.roots-app .dy-course-nav button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;box-sizing:border-box;width:100%!important;max-width:none;min-width:0;margin:0!important;height:54px;border:0;transform:none;font-size:clamp(11px,3vw,14px)!important;font-weight:400!important;letter-spacing:-.025em}
+#dy-cabinet.life-mobile :is(.dy-top,.dy-heading,.dy-footer){display:none!important}
+#dy-cabinet.life-mobile .dy-main{padding:0;margin:auto;width:100%}
+.life-roll{color:#242B38;max-width:520px;padding:14px 12px 50px;margin:auto;display:grid;gap:10px}
+.life-roll header,.life-roll label{display:flex;align-items:center;justify-content:space-between}
+.life-roll article{display:grid;gap:7px;background:white;border-radius:16px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
+.life-roll :is(button,input){box-sizing:border-box;min-width:0;min-height:44px;border:1px solid #242b3826;border-radius:12px;background:white;color:inherit;padding:8px 12px;font-size:16px}
+.life-roll button[aria-pressed]{text-align:left}
+.life-roll button[aria-pressed=true]{background:#F2B500}
+.life-roll summary{padding:8px;cursor:pointer}
+.life-roll p{margin:0}

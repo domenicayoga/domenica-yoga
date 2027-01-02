@@ -1,3 +1,4 @@
+import {attendance} from './attendance.mjs';
 import {studentsList,studentProfile,studentFlowExtend,studentRootProgress,studentFlowRestore,studentFlowProgress} from './students.mjs';
 import {overviewData,overviewSave} from './overview.mjs';
 import {pictogramList,pictogramUpload,pictogramImage} from './pictogram-upload.mjs';
@@ -93,6 +94,7 @@ async function api(req,env,url){
   const b=await body(req,4000);return json(await knowledgePlay(env,material,lang,b.index,stream,a.admin?null:e.ends_at));
  }
  if(path.startsWith('/api/cabinet/admin/'))need(a.admin,'forbidden',403);
+ if(path==='/api/cabinet/admin/life-attendance'&&req.method==='POST')return json(await attendance(env,a,await body(req,2000)));
  if(path==='/api/cabinet/admin/students'&&req.method==='GET')return json(await studentsList(env,a));
  if(path==='/api/cabinet/admin/students/profile'&&req.method==='POST')return json(await studentProfile(env,a,await body(req,12000)));
  if(path==='/api/cabinet/admin/students/flow-extend'&&req.method==='POST')return json(await studentFlowExtend(env,a,await body(req)));
