@@ -249,7 +249,7 @@ function closeStudentProfile(){
  if(profileRoute())history.replaceState(null,'',profileUrl(false));
  render();window.scrollTo(0,0);root.querySelector('.dy-profile-trigger')?.focus({preventScroll:true});
 }
-window.addEventListener('popstate',()=>{if(model&&clerk?.session&&!model.admin&&!compact()){const flow=app.querySelector('.dy-flow-library');if(flow&&!profileRoute()&&(flowRoute()||flow.classList.contains('dy-flow-view-open'))){flow.dispatchEvent(new Event('dy-flow-route'));return}render();window.scrollTo(0,0)}});
+window.addEventListener('popstate',()=>{if(model&&clerk?.session&&compact()){render();app.querySelector('.ra-profile-link')?.focus({preventScroll:true});return}if(model&&clerk?.session&&!model.admin&&!compact()){const flow=app.querySelector('.dy-flow-library');if(flow&&!profileRoute()&&(flowRoute()||flow.classList.contains('dy-flow-view-open'))){flow.dispatchEvent(new Event('dy-flow-route'));return}render();window.scrollTo(0,0)}});
 function renderStudentProfile(){
  const page=el('section','dy-student-profile');page.setAttribute('aria-labelledby','dy-profile-title');
  const inner=el('div','dy-profile-inner'),head=el('div','dy-profile-head'),title=el('h1','',profileCopy.title);title.id='dy-profile-title';title.tabIndex=-1;
@@ -346,7 +346,7 @@ function practicePicker(){
   const card=el('button','dy-practice-card '+(id===CLUB_ID?'club':'base'));card.type='button';card.setAttribute('aria-pressed',String(practiceProduct===id));
   const symbol=studentUI?originalMark(id===BASE_ID?'root':'flow'):el('span','dy-practice-mark');symbol.setAttribute('aria-hidden','true');
   if(!studentUI)symbol.innerHTML=id===BASE_ID?'<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M23 30 C43 17 65 43 97 30 M23 45 C43 32 65 58 97 45 M23 60 C43 47 65 73 97 60"/></svg>':'<svg viewBox="0 0 80 80"><path d="M35 17C26 27 17 38 13 48H35Z" fill="#242B38"/><path d="M40 7V48H70C67 32 54 17 40 7Z" fill="#F2B500"/><path d="M9 55Q37 60 73 52L63 64H23Z" fill="#242B38"/></svg>';
-  const content=el('span','dy-practice-copy');content.append(studentUI?productTitle('strong',title):el('strong','',title),el('small','',sub),el('span','dy-practice-status',statusLabel(access)));card.append(symbol,content);if(studentUI&&practiceProduct===id&&access?.state==='active'){const indicator=el('span','dy-practice-indicator');indicator.append(lineIcon(studentLinePaths.check));indicator.setAttribute('aria-hidden','true');card.append(indicator)}card.onclick=()=>{practiceProduct=id;selected=null;openMaterial=null;render()};grid.append(card)
+  const content=el('span','dy-practice-copy');content.append(studentUI?productTitle('strong',title):el('strong','',title),el('small','',sub),el('span','dy-practice-status',statusLabel(access)));card.append(symbol,content);if(studentUI&&practiceProduct===id&&access?.state==='active'){const indicator=el('span','dy-practice-indicator');indicator.append(lineIcon(studentLinePaths.check));indicator.setAttribute('aria-hidden','true');card.append(indicator)}card.onclick=()=>{if(compact()&&profileRoute())history.replaceState(null,'',profileUrl(false));practiceProduct=id;selected=null;openMaterial=null;render()};grid.append(card)
  }
  if(studentUI)grid.append(lifeCard());const wrap=el('section','dy-practice-switch');wrap.append(el('h2','',c.title),grid);return wrap;
 }
@@ -470,10 +470,24 @@ function render(){
  if(model.admin){if(installed)app.append(btn('← LIFE',()=>{if(leaveRootEditor()){rootStudio=false;render()}}));if(studioMode){studioHeader(row);const admin=el('div','dy-admin');app.append(admin);loadAdmin(admin).catch(e=>notice(e.message,true)).finally(restoreLocaleScroll);return}const nav=el('div','dy-studio-nav');nav.append(btn(studioWords[0],()=>{if(!leaveRootEditor())return;studioMode=true;selected=null;render()}),btn(studioWords[1],()=>{},true));app.append(nav)}if(!model.admin&&!compact()&&profileRoute()){if(practiceProduct===null)practiceProduct=model.club?.state==='active'&&model.state!=='active'?CLUB_ID:BASE_ID;studentHeader(row,true);renderStudentProfile();return}const picker=practicePicker();app.append(picker);studentHeader(row,!compact());if(practiceProduct===CLUB_ID){renderClub();return}if(!model.admin&&model.state!=='active'){const p=panel();p.append(el('h2','',t[3]),el('p','',model.state==='upcoming'?t[47]+' '+date(model.start):model.state==='none'?t[15]:t[17]),contact());app.append(p);if(profileEnabled())p.append(profilePurchase());else loadStudentSales(p).catch(()=>{});return}
  const intro=panel();intro.classList.add('dy-course-intro','dy-compact-intro');const percent=model.completed/40*100;const pr=el('div','dy-course-progress'),copy=el('div');copy.append(el('h2','',ui[4]),el('p','',`${t[6]} ${date(model.end)}`));const ring=el('div','dy-ring',Number(percent.toFixed(1)).toLocaleString(lang==='ua'?'uk-UA':lang)+'%');ring.style.setProperty('--pct',percent+'%');pr.append(copy,ring);const released=model.lessons.filter(l=>l.unlock!=null&&!future(l)).length;const studentUI=root.classList.contains('dy-student-ui');if(studentUI)compactStudentProgress(intro,percent,released);else intro.append(pr,meter(practiceWords[10],model.completed,40,'#F2B500'),meter(practiceWords[9],released,40,'#242B38'));app.append(intro);if(!model.admin&&!studentUI)loadStudentSales(intro).catch(()=>{});
  if(compact()){
- const bar=el('div','ra-bar'),menu=el('details','ra-menu');
+ const bar=el('div','ra-bar');
  const name=el('strong','', 'ROOT');name.append(el('span','ra-dot',''));
- menu.append(el('summary','',labels[0]),row,picker,intro);
- bar.append(name,el('span','ra-count',model.completed+' / 40'),menu);app.prepend(bar);
+ if(profileRoute()){
+   const page=el('section','ra-profile-page');
+   const title=el('h1','',labels[0]);title.tabIndex=-1;
+   const back=btn(({ua:'← Назад',en:'← Back',fr:'← Retour'})[lang],closeStudentProfile);
+   page.append(back,title,row,picker,intro);
+   app.replaceChildren(page);
+   title.focus({preventScroll:true});
+   return;
+ }
+ const profileButton=btn(labels[0],()=>{
+   history.pushState({dyProfileFromCabinet:true},'',profileUrl(true));
+   render();
+ });
+ profileButton.className='dy-profile-trigger ra-profile-link';
+ bar.append(name,el('span','ra-count',model.completed+' / 40'),profileButton);
+ picker.remove();intro.remove();app.prepend(bar);
  if(selected!=null)weekView=Math.ceil(selected/5);
  }
  const nav=el('div','dy-course-nav');for(const [i,key] of ['prep','training','library','progress'].entries()){const b=btn(compact()?labels[i+3]:ui[i],()=>{studentTab=key;selected=null;openMaterial=null;render()},studentTab===key);b.setAttribute('aria-pressed',String(studentTab===key));if(studentUI)b.prepend(lineIcon(studentLinePaths[['sprout','training','book','graph'][i]]));nav.append(b)}const area=el('section','dy-course-area');if(studentUI){const deck=panel();deck.classList.add('dy-student-deck');deck.append(nav,area);app.append(deck)}else app.append(nav,area);
